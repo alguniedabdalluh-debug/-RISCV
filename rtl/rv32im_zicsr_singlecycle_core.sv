@@ -22,6 +22,22 @@ module rv32im_zicsr_singlecycle_core(
  assign imem_addr=pc; assign pc_debug=pc; assign retire_count_debug=minstret[31:0];
  assign irq=reset_n && ext_irq_sync && mstatus[3] && mie[11];
 
+ // Keep Booth operand/control generation independent from the main decode
+ // process to avoid a procedural sensitivity cycle through mul_product.
+ always_comb begin
+  mul_a=(imem_rdata[19:15]==0)?32'b0:x[imem_rdata[19:15]];
+  mul_b=(imem_rdata[24:20]==0)?32'b0:x[imem_rdata[24:20]];
+  mul_signed_a=1'b1;
+  mul_signed_b=1'b1;
+  if(imem_rdata[6:0]==7'b0110011 && imem_rdata[31:25]==7'b0000001) begin
+   case(imem_rdata[14:12])
+    3'b010: begin mul_signed_a=1'b1; mul_signed_b=1'b0; end
+    3'b011: begin mul_signed_a=1'b0; mul_signed_b=1'b0; end
+    default: begin mul_signed_a=1'b1; mul_signed_b=1'b1; end
+   endcase
+  end
+ end
+
  function automatic [31:0] csr_read(input logic [11:0] c);
   case(c)
    12'h300:csr_read=mstatus;12'h304:csr_read=mie;12'h305:csr_read=mtvec;12'h340:csr_read=mscratch;
@@ -32,7 +48,7 @@ module rv32im_zicsr_singlecycle_core(
  endfunction
  always @* begin
   insn=imem_rdata; op=insn[6:0];f3=insn[14:12];f7=insn[31:25];rd=insn[11:7];rs1=insn[19:15];rs2=insn[24:20];shamt=insn[24:20];
-  a=(rs1==0)?0:x[rs1];b=(rs2==0)?0:x[rs2];mul_a=a;mul_b=b;mul_signed_a=1'b1;mul_signed_b=1'b1;imm=0;rdval=0;npc=pc+4;ea=0;
+  a=(rs1==0)?0:x[rs1];b=(rs2==0)?0:x[rs2];imm=0;rdval=0;npc=pc+4;ea=0;
   regwe=0;csrwe=0;illegal=0;exc=0;branch=0;wr_intent=0;ca=insn[31:20];csr_old=csr_read(ca);csr_new=0;
   trap_cause=0;trap_value=0;trap_target={mtvec[31:2],2'b00};dmem_addr=0;dmem_wdata=0;dmem_wstrb=0;strobe=0;lane=0;
   if(pc[1:0]!=0) begin exc=1;trap_cause=0;trap_value=pc;end
@@ -43,8 +59,6 @@ module rv32im_zicsr_singlecycle_core(
     if(f7==1) begin
      // RV32M signedness: MUL low half is independent of signedness;
      // MULH=SS, MULHSU=SU, MULHU=UU.
-     if(f3==2) begin mul_signed_a=1'b1; mul_signed_b=1'b0; end
-     else if(f3==3) begin mul_signed_a=1'b0; mul_signed_b=1'b0; end
      case(f3)
      0:rdval=mul_product[31:0];
      1:rdval=mul_product[63:32];
