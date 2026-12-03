@@ -8,7 +8,7 @@ The RV32M multiplication datapath uses `rv32m_booth_radix4`, a fully combination
 - Use the implicit low bit q[-1] = 0.
 - Extend the multiplier by two bits: sign extension for signed B, zero extension for unsigned B. The 17th group is required to handle an unsigned operand with bit 31 set correctly.
 - Each group selects 0, +A, +2A, -A, or -2A.
-- Accumulate the shifted partial products in a signed 66-bit intermediate and return the low 64 bits.
+- Accumulate the shifted partial products in a signed 68-bit intermediate and return the low 64 bits.
 - Operand A and B signedness are independently selectable, covering signed×signed, signed×unsigned, unsigned×signed, and unsigned×unsigned. RV32M uses the first, second, and fourth forms.
 
 ## Timing and area tradeoff
