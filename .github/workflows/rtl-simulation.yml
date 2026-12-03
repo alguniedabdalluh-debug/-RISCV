@@ -51,7 +51,7 @@ jobs:
           set -o pipefail
           vvp build/zicsr_ops_sim | tee build/zicsr_ops.log
       - name: Compile extended RV32I testbench
-        run: iverilog -g2012 -Wall -s tb_rv32i_extended -o build/rv32i_extended_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_rv32i_extended.sv
+        run: iverilog -g2012 -Wall -s tb_rv32i_extended -o build/rv32i_extended_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/rv32_retirement_trace_monitor.sv tb/tb_rv32i_extended.sv
       - name: Run extended RV32I tests
         run: |
           set -o pipefail
@@ -84,6 +84,7 @@ jobs:
             build/*.log
             build/retirement_trace.csv
             build/trap_retirement_trace.csv
+            build/rv32i_extended_trace.csv
             build/*.vcd
             build/*.fst
             tb/booth_radix4.gtkw
@@ -112,13 +113,16 @@ jobs:
         run: |
           python3 scripts/sail_rvfi_dii_check.py build/retirement_trace.csv \
             --sail-binary build/sail/bin/sail_riscv_sim \
-            --sail-log build/sail-rvfi-dii.log
+            --sail-log build/sail-rvfi-dii.log \
+            --extended-trace build/rv32i_extended_trace.csv
       - name: Upload Sail reference log
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: sail-rvfi-dii-reference-log
-          path: build/sail-rvfi-dii.log
+          path: |
+            build/sail-rvfi-dii.log
+            build/sail-rvfi-dii-extended.log
           if-no-files-found: ignore
 
   verilator-lint:
