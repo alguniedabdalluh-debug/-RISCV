@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 module tb_fpga_demo_top;
   logic clk = 1'b0;
-  logic reset_n = 1'b0;
+  logic reset_n = 1'b1;
   logic ext_irq = 1'b0;
   logic [7:0] led;
   logic [31:0] pc_debug, retired_count_debug;
@@ -16,8 +16,10 @@ module tb_fpga_demo_top;
   always #5 clk = ~clk;
 
   initial begin
-    // Allow the asynchronous reset to settle, then release it away from an edge.
-    #17 reset_n = 1'b1;
+    // Generate a real active-low reset edge; declaration initialization alone
+    // is not guaranteed to trigger an asynchronous-reset event in simulation.
+    #1 reset_n = 1'b0;
+    #16 reset_n = 1'b1;
 
     cycles = 0;
     while ((retired_count_debug < 17) && (cycles < 100)) begin
