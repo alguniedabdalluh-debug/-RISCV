@@ -34,7 +34,7 @@ module rv32im_zicsr_singlecycle_core #(
  function automatic [31:0] csr_read(input logic [11:0] c);
   case(c)
    12'h301:csr_read=32'b0; // MISA is present as a hardwired all-zero read-only WARL view.
-   12'hF11:csr_read=32'b0;12'hF12:csr_read=32'b0;12'hF13:csr_read=32'b0;12'hF14:csr_read=32'b0;
+   12'hF11:csr_read=32'b0;12'hF12:csr_read=32'b0;12'hF13:csr_read=32'b0;12'hF14:csr_read=32'b0;12'hF15:csr_read=32'b0; // mconfigptr: no platform configuration structure is published.
    12'h300:csr_read=mstatus;12'h304:csr_read=mie;12'h305:csr_read=mtvec;12'h340:csr_read=mscratch;
    12'h341:csr_read=mepc;12'h342:csr_read=mcause;12'h343:csr_read=mtval;12'h344:csr_read={20'b0,ext_irq_sync,11'b0};
    12'hB00:csr_read=mcycle[31:0];12'hB80:csr_read=mcycle[63:32];12'hB02:csr_read=minstret[31:0];12'hB82:csr_read=minstret[63:32];
@@ -122,7 +122,7 @@ module rv32im_zicsr_singlecycle_core #(
     else if(insn==32'h00100073)begin exc=1;trap_cause=3;trap_value=pc;end
     else if(insn==32'h30200073)npc=mepc;
     else if(f3!=0)begin
-     if(!((ca==12'h300)||(ca==12'h301)||(ca==12'h304)||(ca==12'h305)||(ca==12'h340)||(ca==12'h341)||(ca==12'h342)||(ca==12'h343)||(ca==12'h344)||(ca==12'hB00)||(ca==12'hB80)||(ca==12'hB02)||(ca==12'hB82)||(ca==12'hC00)||(ca==12'hC80)||(ca==12'hC02)||(ca==12'hC82)||(ca==12'hF11)||(ca==12'hF12)||(ca==12'hF13)||(ca==12'hF14)))illegal=1;
+     if(!((ca==12'h300)||(ca==12'h301)||(ca==12'h304)||(ca==12'h305)||(ca==12'h340)||(ca==12'h341)||(ca==12'h342)||(ca==12'h343)||(ca==12'h344)||(ca==12'hB00)||(ca==12'hB80)||(ca==12'hB02)||(ca==12'hB82)||(ca==12'hC00)||(ca==12'hC80)||(ca==12'hC02)||(ca==12'hC82)||(ca==12'hF11)||(ca==12'hF12)||(ca==12'hF13)||(ca==12'hF14)||(ca==12'hF15)))illegal=1;
      case(f3[1:0])
       1:begin csr_new=f3[2]?{27'b0,rs1}:a;wr_intent=1;end
       2:begin csr_new=csr_old|(f3[2]?{27'b0,rs1}:a);wr_intent=(rs1!=0);end
