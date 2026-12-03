@@ -54,3 +54,10 @@
 
 ## Release policy
 Do not merge or label the processor as fully compliant, error-free, or hardware-ready on the basis of these tests. Keep PR #3 as a draft until the remaining architectural, formal, platform, and hardware gates are reviewed.
+
+## Independent retirement reference — smoke-program scope
+- The retirement monitor now emits a monotonically increasing `event_seq` separately from `retired_count`, so trap events cannot duplicate event identifiers.
+- At every sampled instruction boundary, the monitor checks that the previous event's predicted next PC equals the PC actually observed at the following boundary.
+- CI runs `scripts/retirement_reference_check.py` against the 43-event `tb_top` mixed RV32IM/Zicsr trace. This separate Python interpreter decodes the captured instruction words, maintains its own GPR state, byte-addressed memory, and the exercised `mstatus`/`mscratch` state, and compares PC transitions, register results, memory lanes/strobes, and CSR effects.
+- The checker includes negative controls that corrupt a register result, next PC, and store byte-enable field; each mutation must be rejected.
+- Scope is deliberately limited to this fixed 43-event smoke program. This is not Sail integration, not random-program differential testing, and not full-core architectural verification. Unsupported instructions fail closed.
