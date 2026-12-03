@@ -40,10 +40,12 @@ module rv32im_zicsr_singlecycle_core(
    7'b0110011:begin
     regwe=1;
     if(f7==1) case(f3)
-     0:rdval=a*b;
-     1:rdval=mulh_ss(a,b);
-     2:rdval=mulh_su(a,b);
-     3:rdval=mulh_uu(a,b);
+     // The shared Booth unit computes all four RV32M multiply variants.
+     // MUL consumes the low word; the high-word variants select product[63:32].
+     0:rdval=booth_product[31:0];
+     1:rdval=booth_product[63:32];
+     2:rdval=booth_product[63:32];
+     3:rdval=booth_product[63:32];
      4:if(b==0)rdval=32'hffffffff;else if(a==32'h80000000&&b==32'hffffffff)rdval=a;else rdval=$signed(a)/$signed(b);
      5:rdval=(b==0)?32'hffffffff:a/b;
      6:if(b==0)rdval=a;else if(a==32'h80000000&&b==32'hffffffff)rdval=0;else rdval=$signed(a)%$signed(b);
