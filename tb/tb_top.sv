@@ -7,7 +7,7 @@ module tb_top;
  integer i,j,cycles;
  rv32im_zicsr_singlecycle_core dut(.*);
  always #5 clk=~clk;
- always_comb begin imem_rdata=imem[imem_addr[8:2]];dmem_rdata=dmem[dmem_addr[8:2]];end
+ always @* begin imem_rdata=imem[imem_addr[8:2]];dmem_rdata=dmem[dmem_addr[8:2]];end
  always @(posedge clk) if(reset_n) for(j=0;j<4;j=j+1) if(dmem_wstrb[j]) dmem[dmem_addr[8:2]][8*j+:8]<=dmem_wdata[8*j+:8];
  function automatic [31:0] R(input [6:0] f7,input [4:0] r2,input [4:0] r1,input [2:0] f3,input [4:0] rd);
   R={f7,r2,r1,f3,rd,7'b0110011};
@@ -63,8 +63,14 @@ module tb_top;
   imem[34]={20'h00001,5'd30,7'b0010111}; // AUIPC
   imem[35]=I(12'h300,0,1,0,7'b1110011); // CSRRW x0,mstatus,x0
   imem[36]=I(12'h300,0,2,31,7'b1110011); // CSRRS x31,mstatus,x0
+  imem[37]=I(12'h340,1,1,0,7'b1110011); // CSRRW mscratch,x1
+  imem[38]=I(12'h340,0,2,2,7'b1110011); // CSRRS x2,mscratch,x0
+  imem[39]=I(12'h340,2,3,3,7'b1110011); // CSRRC x3,mscratch,x2
+  imem[40]=I(12'h340,5,5,4,7'b1110011); // CSRRWI x4,mscratch,5
+  imem[41]=I(12'h340,2,6,5,7'b1110011); // CSRRSI x5,mscratch,2
+  imem[42]=I(12'h340,1,7,6,7'b1110011); // CSRRCI x6,mscratch,1
   #12 reset_n=1;
-  repeat(45) @(posedge clk);
+  repeat(50) @(posedge clk);
   #1;
   ck(dut.x[3]==13,"ADD");ck(dut.x[4]==7,"SUB");ck(dut.x[5]==80,"SLL");
   ck(dut.x[6]==1,"SLT");ck(dut.x[7]==1,"SLTU");ck(dut.x[8]==9,"XOR");
@@ -73,7 +79,10 @@ module tb_top;
   ck(dut.x[16]==30,"MUL");ck(dut.x[17]==0,"MULH");ck(dut.x[18]==0,"MULHSU");ck(dut.x[19]==0,"MULHU");
   ck(dut.x[20]==3,"DIV");ck(dut.x[21]==3,"DIVU");ck(dut.x[22]==1,"REM");ck(dut.x[23]==1,"REMU");
   ck(dut.x[25]==10,"LW");ck(dut.x[26]==3,"LBU");ck(dut.x[27]==3,"LHU");ck(dut.x[28]==7,"BEQ");
-  ck(dut.x[29]==32'h12345000,"LUI");ck(dut.x[30]==32'h00001088,"AUIPC");ck(dut.x[31]==0,"CSR read");
+  ck(dut.x[29]==32'h12345000,"LUI");ck(dut.x[30]==32'h00001088,"AUIPC");ck(dut.x[31]==32'h00001800,"CSR read / machine-only MPP");
+  ck(dut.x[2]==10,"CSRRW/CSRRS readback");ck(dut.x[3]==10,"CSRRC old value");
+  ck(dut.x[4]==0,"CSRRWI old value");ck(dut.x[5]==5,"CSRRSI old value");
+  ck(dut.x[6]==7,"CSRRCI old value");ck(dut.mscratch==6,"CSR writeback sequence");
   $display("PASS: RV32IM/Zicsr directed smoke test; retired=%0d",retire_count_debug);$finish;
  end
 endmodule
