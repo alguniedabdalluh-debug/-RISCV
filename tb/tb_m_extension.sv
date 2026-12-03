@@ -51,6 +51,8 @@ module tb_m_extension;
   endtask
 
   initial begin
+    $dumpfile("build/rv32m_core.vcd");
+    $dumpvars(0,dut);
     p=0; result_count=0; seed=32'h6a09e667;
     for(i=0;i<4096;i=i+1) begin imem[i]=32'h00000013; dmem[i]=0; end
 
