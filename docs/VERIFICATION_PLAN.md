@@ -19,8 +19,8 @@ This is a formal proof of the compressor-tree sum invariant only. It does NOT pr
 
 ## Architectural verification still required
 1. Review the 53-instruction profile against the unmodified ISA specifications. This is a selected subset, not a claim of complete RV32I compliance; FENCE is excluded.
-2. Determine which official RISC-V Architectural Certification Tests can run against the selected subset. Do not claim ACT certification from a partial compatible test subset.
-3. Add an independent full-core retirement trace (PC, instruction, rd/write data, memory effects, trap/CSR state) and compare it with a trusted ISA reference model.
+2. ACT4 audit: no complete published certification profile matches this selected subset; FENCE is excluded and the machine-mode implementation is restricted. Only individually reviewed exploratory unprivileged test files may be considered; no ACT certification is claimed. See [ARCHITECTURAL_TRACE_AND_ACT_AUDIT.md](ARCHITECTURAL_TRACE_AND_ACT_AUDIT.md).
+3. A first-stage testbench retirement monitor now records PC, instruction, next PC, rd/write data, memory effects, trap details, and CSR transitions; it checks x0, retirement accounting, and suppression of ordinary side effects on synchronous traps. The independent ISA-reference comparison and deliberate mismatch-injection tests are still required. See [ARCHITECTURAL_TRACE_AND_ACT_AUDIT.md](ARCHITECTURAL_TRACE_AND_ACT_AUDIT.md).
 4. Expand seeded randomized tests for branches, load/store, CSR read-modify-write, and trap sequences.
 5. Add assertions/scoreboards for x0, retirement accounting, no side effects on trap, and CSR state transitions.
 
