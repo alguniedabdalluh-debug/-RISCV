@@ -23,7 +23,7 @@
 - Yosys hierarchy/process/structural check: passed with zero reported structural problems. It reports expected array-to-register lowering warnings for the explicitly indexed partial-product/compressor arrays and register file.
 - First strict Verilator lint attempt failed on a missing module timescale; the timescale was added in commit `28b081a`.
 - First GTKWave conversion attempt failed; the conversion commands were corrected to the documented `vcd2fst` and `fst2vcd -o` forms, and waveform dumping was limited to the directed sweep. Full random regression still runs after waveform dumping stops.
-- The corrected full CI run is [47015308564](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47015308564); its status must be checked before claiming all gates pass.
+- Later corrected runs are [47015308564](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47015308564), [47015728747](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47015728747), and [47015831590](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47015831590). The current full workflow is [47015987202](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47015987202), which includes the latest Booth, core-waveform, strict-lint, GTKWave conversion, and Yosys generic synthesis-comparison jobs; it is queued/pending at the time of this status update.
 
 ## Open verification gates
 - Official RISC-V architectural certification tests with a DUT configuration and executable test harness.
