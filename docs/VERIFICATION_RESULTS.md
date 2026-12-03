@@ -113,3 +113,8 @@ Do not merge or label the processor as fully compliant, error-free, or hardware-
 - The `mip` CSR no longer rejects every write attempt. The machine external-interrupt pending bit is read-only and reflects the synchronized platform input; writes to this read-only field view are accepted at the CSR level and have no effect. Unimplemented pending fields remain zero.
 - New `tb/tb_mip_write_permissions.sv` checks CSRRW/CSRRS/CSRRC/CSRRSI/CSRRCI writes without illegal-instruction traps, then verifies that writing zero or one does not clear or synthesize the external MEIP level.
 - **Status: pending CI.** Verify the new Icarus run before marking this behavior passed.
+## Machine counter CSR regression — pending
+- Writable machine counter CSRs are now implemented: `mcycle/mcycleh` at `0xB00/0xB80` and `minstret/minstreth` at `0xB02/0xB82`. Read-only shadows `cycle/cycleh/instret/instreth` remain at `0xC00/0xC80/0xC02/0xC82`.
+- The sequential logic gives explicit counter writes priority over automatic updates for the addressed counter; an `minstret` write does not get overwritten by the same-cycle retirement increment.
+- New `tb/tb_machine_counters.sv` programs low/high writes and reads through the shadow aliases and checks the architectural values and no-trap behavior.
+- **Status: pending CI.** Verify on the final PR-head SHA before claiming success.
