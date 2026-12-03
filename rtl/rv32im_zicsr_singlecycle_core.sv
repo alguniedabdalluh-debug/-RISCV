@@ -16,6 +16,14 @@ module rv32im_zicsr_singlecycle_core(
  logic [3:0] strobe; logic [7:0] lane;
  integer i;
  assign imem_addr=pc; assign pc_debug=pc; assign retire_count_debug=minstret[31:0];
+ // Keep instruction decode and multiplier operands outside the main combinational
+ // decode process. This makes the Booth input cone visibly acyclic to lint tools.
+ assign insn=imem_rdata;
+ assign op=insn[6:0]; assign f3=insn[14:12]; assign f7=insn[31:25];
+ assign rd=insn[11:7]; assign rs1=insn[19:15]; assign rs2=insn[24:20];
+ assign shamt=insn[24:20];
+ assign a=(rs1==0)?32'b0:x[rs1];
+ assign b=(rs2==0)?32'b0:x[rs2];
  assign irq=reset_n && ext_irq_sync && mstatus[3] && mie[11];
  assign booth_signed_a=(f3==3'b001)||(f3==3'b010);
  assign booth_signed_b=(f3==3'b001);
@@ -30,8 +38,7 @@ module rv32im_zicsr_singlecycle_core(
   endcase
  endfunction
  always @* begin
-  insn=imem_rdata; op=insn[6:0];f3=insn[14:12];f7=insn[31:25];rd=insn[11:7];rs1=insn[19:15];rs2=insn[24:20];shamt=insn[24:20];
-  a=(rs1==0)?0:x[rs1];b=(rs2==0)?0:x[rs2];imm=0;rdval=0;npc=pc+4;ea=0;
+  imm=0;rdval=0;npc=pc+4;ea=0;
   regwe=0;csrwe=0;illegal=0;exc=0;branch=0;wr_intent=0;ca=insn[31:20];csr_old=csr_read(ca);csr_new=0;
   trap_cause=0;trap_value=0;trap_target={mtvec[31:2],2'b00};dmem_addr=0;dmem_wdata=0;dmem_wstrb=0;strobe=0;lane=0;
   if(pc[1:0]!=0) begin exc=1;trap_cause=0;trap_value=pc;end
