@@ -95,7 +95,7 @@ jobs:
       - name: Build Booth multiplier test with Verilator
         run: |
           mkdir -p build
-          verilator --binary --timing --trace -Wall -Wno-fatal --top-module tb_booth_multiplier --Mdir build/obj_dir rtl/rv32m_booth_multiplier.sv tb/tb_booth_multiplier.sv
+          verilator --binary --timing --trace -Wall --top-module tb_booth_multiplier --Mdir build/obj_dir rtl/rv32m_booth_multiplier.sv tb/tb_booth_multiplier.sv
       - name: Run Booth multiplier test with Verilator
         run: |
           set -o pipefail
@@ -105,7 +105,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: verilator-booth-waveform
-          path: build/booth_multiplier.vcd
+          path: |
+            build/booth_multiplier.vcd
+            waves/booth_multiplier.gtkw
           if-no-files-found: ignore
 
   gtkwave-waveform-validation:
@@ -138,4 +140,5 @@ jobs:
             build/booth_multiplier.fst
             build/booth_roundtrip.vcd
             build/gtkwave_sim.log
+            waves/booth_multiplier.gtkw
           if-no-files-found: ignore
