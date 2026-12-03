@@ -69,3 +69,9 @@ The project's Harris & Harris material, Single-Cycle lecture/lab, architecture d
 - GitHub Actions run [#444](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47189101624), commit `8a53d0b0b78d02b9aa8725874b534baa75b01a02`, passed all seven jobs: Icarus simulation, Verilator lint/stress, Yosys structural check, FPGA demo simulation, direct DUT/Sail tandem, Sail trace replay, and CSA invariant proof.
 - The new test emitted: `PASS: external IRQ synchronization, global masking, trap stacking, deassertion, and MRET`.
 - This is a verification-only change; no processor RTL was modified. The test covers a focused interrupt scenario, not exhaustive interrupt/privilege verification.
+
+## CSR write-intent correction — pending CI verification
+- A code review found a Zicsr architectural defect: CSRRS/CSRRC register-source write intent was incorrectly derived from the source register value (`a != 0`) rather than the encoded source register index. A nonzero source register containing zero must still request a CSR write; this distinction matters for read-only CSR access traps.
+- RTL is corrected to derive CSRRS/CSRRC write intent from `rs1 != x0`. The same encoded field is the zimm value for immediate forms.
+- Added `tb/tb_zicsr_write_intent.sv`: positive controls verify x0/zimm=0 suppress writes to read-only `mcycle`; negative tests verify CSRRS/CSRRC with `rs1=x3` and `x3=0`, plus CSRRSI/CSRRCI with nonzero zimm, raise illegal-instruction traps without destination-register or memory side effects.
+- Added the test to the Icarus CI workflow. This section must remain pending until a run on the exact resulting commit completes successfully.
