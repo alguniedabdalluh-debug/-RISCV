@@ -1,23 +1,32 @@
 # RISC-V Graduation Project
 
-This repository is the working home for the graduation-project implementation.
+## Approved design target
+- 32-bit RISC-V core.
+- Selected profile: 53 instructions (39 selected RV32I with FENCE excluded, 8 RV32M, 6 Zicsr).
+- MRET is implemented as an additional machine-control instruction and is not counted in the 53.
+- SystemVerilog RTL; Intel Quartus is the intended FPGA toolchain.
+- FPGA board/device remains unselected.
 
-## Current accepted design baseline
-- Architecture: RISC-V, 32-bit.
-- Target: RV32IM + Zicsr, single-cycle.
-- Instruction matrix: 53 instructions in the latest approved baseline (not the older 60-instruction target).
-- HDL intended by the latest reference: SystemVerilog.
-- FPGA board: not selected yet.
-- FPGA toolchain target: Intel Quartus.
+## Current implementation
+The repository now contains an initial single-cycle RTL implementation, self-checking testbenches, and a GitHub Actions workflow. The active hardening work is on `hardening/rv32im-zicsr-v1` and is tracked in draft PR #1. Do not treat the RTL as a finished or fully compliant processor yet.
+
+## Verification snapshot
+Latest passing run: [GitHub Actions #39](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47013182185).
+- 640 RV32M differential results.
+- 800 RV32I register-ALU differential results.
+- Directed RV32I, CSR, trap, MRET, and interrupt tests.
+- Strict Verilator lint passed without RTL warnings.
+
+See `docs/VERIFICATION_RESULTS.md` and `docs/IMPLEMENTATION_STATUS.md` for evidence and remaining gates.
 
 ## Repository map
-- `docs/`: approved architecture decisions, study guide, audit, and test matrices.
-- `rtl/`: intended location for synthesizable SystemVerilog source.
-- `tb/`: intended location for self-checking testbenches.
-- `.github/workflows/`: automated simulation workflow.
+- `docs/`: architecture decisions, design guide, audit, instruction matrix, verification plan and results.
+- `rtl/`: synthesizable SystemVerilog core.
+- `tb/`: self-checking directed and differential testbenches.
+- `.github/workflows/`: automated simulation and lint.
 
-## Important source-status note
-The current library contains a legacy student Quartus project with a multi-cycle FSM, as well as the newer single-cycle 53-instruction design reference documents. The legacy RTL is **not** silently copied into `rtl/`, because it is not the approved single-cycle target and would misrepresent project progress. The latest reference package currently supplies specifications, matrices, and audit documentation, but no verified complete RTL implementation for the approved target. Add the approved single-cycle RTL and testbench before expecting the simulation workflow to pass.
-
-## Verification policy
-A passing Python reference-model check is not an RTL simulation. RTL verification must be demonstrated by a simulator run (Icarus Verilog or another compatible SystemVerilog simulator) and retained logs/artifacts.
+## Important limitations
+- FENCE is excluded from this selected 53-instruction profile; this is not the complete unmodified RV32IM ISA.
+- No formal verification or official architectural-suite pass has been established.
+- No Quartus synthesis, timing closure, board programming, or hardware bring-up has been performed.
+- Combinational multiply/divide timing must be measured on the final FPGA device.
