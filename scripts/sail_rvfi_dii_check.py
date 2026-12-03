@@ -9,12 +9,10 @@ DUT smoke program starts at zero.
 """
 import argparse
 import csv
-import os
 import socket
 import struct
 import subprocess
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -68,7 +66,7 @@ def sail_version_and_isa(binary):
     isa = subprocess.run([str(binary), "--rv32", "--print-isa-string"],
                          check=True, text=True, capture_output=True).stdout.strip()
     # All instructions in this prefix include the M extension.
-    if "rv32" not in isa.lower() or "m" not in isa.lower():
+    if not isa.lower().startswith("rv32im"):
         raise RuntimeError(f"Sail RV32 configuration does not advertise M: {isa!r}")
     return version, isa
 
