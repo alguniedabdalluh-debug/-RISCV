@@ -48,6 +48,12 @@ jobs:
         run: |
           set -o pipefail
           vvp build/trap_sim | tee build/trap_csr.log
+      - name: Compile external interrupt masking regression
+        run: iverilog -g2012 -Wall -s tb_interrupt_mask -o build/interrupt_mask_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_interrupt_mask.sv
+      - name: Run external interrupt masking regression
+        run: |
+          set -o pipefail
+          vvp build/interrupt_mask_sim | tee build/interrupt_mask.log
       - name: Compile Zicsr operations testbench
         run: iverilog -g2012 -Wall -s tb_zicsr_ops -o build/zicsr_ops_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_zicsr_ops.sv
       - name: Run Zicsr operations tests

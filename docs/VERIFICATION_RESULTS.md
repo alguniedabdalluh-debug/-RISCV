@@ -92,3 +92,10 @@ Do not merge or label the processor as fully compliant, error-free, or hardware-
 - The extended trace executed 62 events. Sail and the DUT matched memory access byte addresses, byte masks, read/write data, and load destination values for SW, SB, SH, LB, LH, LBU, and LHU cases.
 - DUT bus values are 32-bit aligned words with lane-shifted write data and strobes. The checker normalizes these to the byte-addressed RVFI-DII representation before comparing.
 - The data-memory testbench is still a 1 KiB array, and the directed test covers three words at offsets 0x40, 0x44, and 0x48. This is not a full 64 KiB memory-map validation.
+
+
+## External interrupt mask regression — passed
+- CI run [#444](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47189101624), commit `8a53d0b0b78d02b9aa8725874b534baa75b01a02`, passed all seven jobs.
+- New Icarus testbench `tb/tb_interrupt_mask.sv` passed. It verifies synchronized external IRQ behavior while global MIE is masked, real CSR enable, direct trap entry, `mepc`/`mcause`, MIE/MPIE/MPP stacking, level deassertion, MRET return, and absence of a spurious retrap.
+- Existing 441-instruction direct DUT/Sail tandem, 138-instruction EndOfTrace reset probe, Booth stress, FPGA demo, Verilator lint, Yosys structural checks, and formal CSA invariant all passed again in the same run.
+- This does not add asynchronous interrupt comparison to the direct Sail DII campaign; the new interrupt regression is a local self-checking RTL simulation. It is bounded evidence, not exhaustive privilege/interrupt verification.
