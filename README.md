@@ -49,6 +49,7 @@ The exact ratified specification snapshot, selected instruction profile, machine
 
 - PR #8 head `494b5bf241e9e5dc1e4039a127f4280f9bdc33e0` passed all seven GitHub Actions jobs in [CI #477](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47215443512).
 - The run includes the new instruction/load/store access-fault regression, plus Icarus, Verilator, Yosys, FPGA-demo, formal CSA invariant, and Sail/DII checks.
+- The five access-fault cases are local self-checking RTL scenarios; the bounded Sail/DII campaign continues to compare normal in-range memory operations and does not claim Sail equivalence for fault injection.
 - The FPGA top reset-release synchronizer passed its separate system test in [CI #476](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47214027072).
 - The repository ISA profile currently covers 53 instructions. Earlier graduation-project planning specified 60; the seven-instruction scope difference remains open and is not represented as complete.
 
