@@ -74,7 +74,8 @@ module tb_rv32i_extended;
     emit(enc_i(12'h01f,5'd2,3'b001,5'd6,7'b0010011));        // SLLI x6,x2,31
     emit(enc_i(12'h01f,5'd1,3'b101,5'd7,7'b0010011));        // SRLI x7,x1,31
 
-    emit(enc_i(12'd64,5'd0,3'b000,5'd8,7'b0010011));         // base = 64
+    emit({20'h80000,5'd8,7'b0110111});                       // base = 0x80000000
+    emit(enc_i(12'd64,5'd8,3'b000,5'd8,7'b0010011));         // base = 0x80000040
     emit({20'h89abd,5'd9,7'b0110111});                       // LUI x9
     emit(enc_i(12'hdef,5'd9,3'b000,5'd9,7'b0010011));        // ADDI x9,x9,-529
     emit(enc_s(12'd0,5'd9,5'd8,3'b010));                     // SW
