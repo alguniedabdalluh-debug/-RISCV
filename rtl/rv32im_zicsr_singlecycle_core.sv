@@ -23,7 +23,7 @@ module rv32im_zicsr_singlecycle_core(
  endfunction
  function automatic [31:0] mulh_su(input logic [31:0] lhs,rhs);
   /* verilator lint_off UNUSEDSIGNAL */
-  logic signed [63:0] product; /* verilator lint_on UNUSEDSIGNAL */
+  logic signed [63:0] product;
   begin product=$signed({{32{lhs[31]}},lhs})*$signed({32'b0,rhs});mulh_su=product[63:32];end
  /* verilator lint_on UNUSEDSIGNAL */
  endfunction
