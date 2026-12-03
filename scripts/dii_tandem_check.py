@@ -211,22 +211,32 @@ def build_program(hex_path):
     # followed by matching LB/LBU, LH/LHU, or LW loads.
     memory_sources = [r for r in range(1, 32) if r != 22]
     for index in range(64):
-        page = index % 16
+        page = index // 4
+        upper_half = ((index // 2) % 2) == 1
+        base_page = page + 1 if upper_half else page
         store_f3 = index % 3  # SB, SH, SW, evenly distributed
         width = 1 << store_f3
-        offset = rng.randrange(4096) & ~(width - 1)
+        if upper_half:
+            # Signed 12-bit offsets reach the upper half of this page from
+            # the next page boundary (including page 15 via 0x80010000).
+            offset = (-rng.randrange(1, 2049)) & ~(width - 1)
+        else:
+            # Positive signed 12-bit offsets reach the lower half.
+            offset = rng.randrange(2048) & ~(width - 1)
+        if not (-2048 <= offset <= 2047):
+            raise AssertionError(f"generated out-of-range signed offset: {offset}")
         load_f3 = (
             rng.choice((0, 4)) if store_f3 == 0 else
             rng.choice((1, 5)) if store_f3 == 1 else 2
         )
         rs2 = rng.choice(memory_sources)
         rd = rng.choice(memory_sources)
-        words.append(enc_lui(22, 0x80000 + page))
+        words.append(enc_lui(22, 0x80000 + base_page))
         words.append(enc_s(offset, rs2, 22, store_f3))
         words.append(enc_i(offset, 22, load_f3, rd, 0x03))
 
     print(f"INFO: deterministic DII stress seed=0x{stress_seed:08x}; "
-          "128 randomized ALU/M instructions and 64 memory round trips across 16 pages")
+          "128 randomized ALU/M instructions and 64 memory round trips across all 16 pages and both halves")
     return words
 
 
