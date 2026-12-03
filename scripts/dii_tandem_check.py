@@ -244,8 +244,8 @@ def build_program(hex_path):
         if not (-2048 <= offset <= 2047):
             raise AssertionError(f"generated out-of-range signed offset: {offset}")
         load_f3 = (
-            rng.choice((0, 4)) if store_f3 == 0 else
-            rng.choice((1, 5)) if store_f3 == 1 else 2
+            (0 if ((index // 3) % 2 == 0) else 4) if store_f3 == 0 else
+            (1 if ((index // 3) % 2 == 0) else 5) if store_f3 == 1 else 2
         )
         rs2 = rng.choice(memory_sources)
         rd = rng.choice(memory_sources)
