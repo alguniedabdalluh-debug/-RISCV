@@ -11,11 +11,11 @@
 The repository now contains an initial single-cycle RTL implementation, self-checking testbenches, and a GitHub Actions workflow. The active hardening work is on `hardening/rv32im-zicsr-v1` and is tracked in draft PR #1. Do not treat the RTL as a finished or fully compliant processor yet.
 
 ## Verification snapshot
-Latest passing run: [GitHub Actions #39](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47013182185).
+Latest passing run: [GitHub Actions #49](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47013649175).
 - 640 RV32M differential results.
 - 800 RV32I register-ALU differential results.
 - Directed RV32I, CSR, trap, MRET, and interrupt tests.
-- Strict Verilator lint passed without RTL warnings.
+- Strict Verilator lint passed without RTL warnings; Yosys structural check found zero problems and no inferred latches.
 
 See `docs/VERIFICATION_RESULTS.md` and `docs/IMPLEMENTATION_STATUS.md` for evidence and remaining gates.
 
