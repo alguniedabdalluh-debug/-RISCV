@@ -6,7 +6,7 @@ module rv32im_zicsr_singlecycle_core(
  output logic trap_taken,output logic [31:0] pc_debug,output logic [31:0] retire_count_debug
 );
  logic [31:0] pc,x[0:31],mstatus,mie,mtvec,mscratch,mepc,mcause,mtval;
- (* ASYNC_REG = "TRUE" *) logic ext_irq_meta,ext_irq_sync;
+ (* ASYNC_REG = "TRUE", altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED" *) logic ext_irq_meta,ext_irq_sync;
  logic [63:0] mcycle,minstret;
  logic [31:0] insn,a,b,imm,rdval,npc,ea,csr_old,csr_new,trap_target,trap_cause,trap_value;
  logic [4:0] rs1,rs2,rd,shamt; logic [6:0] op,f7; logic [2:0] f3;
