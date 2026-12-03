@@ -102,20 +102,21 @@ retirement-trace replay:
   against an independently maintained scoreboard derived from Sail-validated
   prior destination results.
 - The EndOfTrace command resets core architectural state and clears all 16,384
-  words of the 64 KiB DUT RAM. The test probes the first and last words after
-  reset.
+  words of the 64 KiB DUT RAM. The reset probe rereads the first, middle and
+  final demo words, plus all 64 unique words written by the DII memory stress.
 - The DII order counter is separate from `minstret`, because a synchronous
   trap is an execution event but does not increment the architectural
   retired-instruction counter. The endpoint reports `intr=0` because this
   DII test path does not inject asynchronous interrupts.
 
-CI run [#395](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47150504153)
-passed all seven jobs. Its direct tandem job matched 440 instruction events
-and an eight-instruction EndOfTrace reset probe. The DII stream includes all 19
+CI run [#406](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47151848262)
+passed all seven jobs. Its direct tandem job matched 441 instruction events
+and a 138-instruction EndOfTrace reset probe, including post-reset zero checks
+for all 64 unique memory words written by the DII stress campaign. The DII stream includes all 19
 selected RV32I register/immediate ALU operations, all eight RV32M operations,
 all six Zicsr operations, branch/jump/U-type coverage, 128 seeded random ALU/M
-instructions, 64 memory round trips over all 16 pages and both halves of the
-64 KiB region, and four synchronous trap/MRET scenarios.
+instructions, 64 unique memory round trips over all 16 pages and both halves
+of the 64 KiB region, and four synchronous trap/MRET scenarios.
 
 Sail is run with its compressed extension disabled for this comparison so its
 instruction alignment matches the DUT's IALIGN=32. The stream does not compare
