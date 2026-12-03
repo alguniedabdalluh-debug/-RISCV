@@ -19,8 +19,6 @@ from pathlib import Path
 PREFIX_EVENTS = 23
 SAIL_VERSION = "0.13.1"
 PACKET_BYTES = 88  # RVFI-DII v1 execution packet: 704 bits
-MASK64 = (1 << 64) - 1
-
 
 def recv_exact(sock, size):
     chunks = []
