@@ -23,12 +23,12 @@ The FPGA top has only clock, active-low reset, external interrupt, and eight LED
 
 ## Verification snapshot
 
-**CI run #395: all seven jobs passed**
+**CI run #406: all seven jobs passed**
 
-[GitHub Actions run #395](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47150504153), commit `dd200ef7d13c92644c005fc5b4feb3308ce4c622`, passed:
+[GitHub Actions run #406](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47151848262), commit `b460db1e969f152559933e0f17a290ef28a19908`, passed:
 
 1. Icarus simulation and directed regression: 45-event smoke test, independent Python architectural oracle, four negative-control mutations, 1,600 RV32M results, 800 RV32I ALU results, trap/CSR/MRET/interrupt tests, all six Zicsr operations, and a 70-event extended RV32I trace.
-2. Direct DUT/Sail RVFI-DII tandem: 440 matching injected instructions and an eight-instruction EndOfTrace reset probe. Coverage includes all selected R/I register/immediate ALU operations, all eight RV32M operations, all six Zicsr operations, branch/jump/U-type behavior, 128 seeded random ALU/M operations, 64 memory round trips over all 16 pages and both halves of 64 KiB, and four synchronous trap/MRET scenarios.
+2. Direct DUT/Sail RVFI-DII tandem: 441 matching injected instructions and a 138-instruction EndOfTrace reset probe. Coverage includes all selected R/I register/immediate ALU operations, all eight RV32M operations, all six Zicsr operations, branch/jump/U-type behavior, 128 seeded random ALU/M operations, 64 unique non-zero memory writes round-tripped over all 16 pages and both halves of 64 KiB, byte/halfword lanes covered, then all 64 words re-read as zero after EndOfTrace; four synchronous trap/MRET scenarios.
 3. Verilator lint and independent Booth testbench.
 4. FPGA demo system simulation and top-level structural check.
 5. Yosys structural/generic synthesis checks.
@@ -64,6 +64,6 @@ The direct DII endpoint is a simulation-only adapter, not the upstream TestRIG v
 
 - `feature/booth-radix4-multiplier`: Booth multiplier implementation.
 - `feature/fpga-demo-system`: board-neutral FPGA demo top and Quartus starter project; Draft PR [#5](https://github.com/alguniedabdalluh-debug/-RISCV/pull/5).
-- `feature/test-rig-dii-endpoint`: direct DUT DII endpoint and Sail tandem verification extension; currently separate from PR #5.
+- `feature/test-rig-dii-endpoint`: direct DUT DII endpoint and Sail tandem verification extension; Draft PR [#6](https://github.com/alguniedabdalluh-debug/-RISCV/pull/6), targeting `feature/fpga-demo-system`.
 
-PR #3 and PR #5 remain Draft/unmerged. The DII extension is also not merged; it is reviewed separately before it can become part of the project baseline.
+PR #3, PR #5 and PR #6 remain Draft/unmerged. Do not merge until code, documentation, board constraints and the required verification gates have been reviewed.
