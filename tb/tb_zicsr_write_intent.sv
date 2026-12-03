@@ -52,7 +52,7 @@ module tb_zicsr_write_intent;
 
   task automatic check_denied_write(
     input logic [31:0] attempted_instruction,
-    input [255:0] test_name
+    input [1023:0] test_name
   );
     begin
       reset_n = 1'b0;
