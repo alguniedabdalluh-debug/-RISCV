@@ -7,9 +7,9 @@ Its intervening memory instructions are replaced with NOPs to preserve PC;
 their effects are not checked.
 
 The extended RV32I trace checks ALU, all six branch conditions, JAL, JALR,
-LUI/AUIPC, and PC progression. Load/store instructions are replaced with NOPs
-because this first DII integration has not yet aligned Sail and DUT memory
-maps/data models. Their effects are not checked.
+LUI/AUIPC, and byte-lane loads/stores. The DUT testbench maps data memory into
+the 64 KiB Sail/TestRIG region at 0x80000000. Bus-level DUT read/write values
+and strobes are normalized to the byte-addressed RVFI-DII representation.
 
 This is bounded tandem checking, not full-program or full-core equivalence.
 """
