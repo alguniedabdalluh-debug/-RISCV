@@ -5,7 +5,7 @@
 - The FPGA top asynchronously asserts reset and releases it synchronously after two rising clock edges; the new system-level reset test passed in CI #476.
 - The core and wrappers now implement instruction/data access-fault signaling (causes 1/5/7), with a five-case regression passed in CI #477.
 - The four CSR hardening regressions for write intent, mandatory identification/configuration CSRs, MIP field-level writes, and machine counters passed in CI #475.
-- **Scope alignment remains open:** repository instruction profile = 53, while earlier graduation-project planning specified 60. The missing seven must be explicitly selected before claiming 60-instruction completion.
+- **Scope is fixed at 53 instructions.** The target is 39 selected RV32I instructions (FENCE excluded), eight RV32M instructions, and six Zicsr operations. MRET is additional machine-control behavior outside the 53-instruction count. There is no 60-instruction target or missing seven-instruction gap.
 
 ## Architecture baseline
 - 32-bit RV32 single-cycle SystemVerilog core.

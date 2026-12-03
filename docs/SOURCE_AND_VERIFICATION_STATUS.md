@@ -66,7 +66,7 @@ This is a bounded direct tandem campaign, not exhaustive verification of all pos
 - No Quartus Analysis & Synthesis, Fitter, TimeQuest timing analysis, device utilization, Fmax, or timing closure has been run.
 - No .sof programming image or physical FPGA bring-up has been produced.
 - No actual FPGA board/device has been selected; no pinout, I/O standard, clock frequency, or external memory interface can be finalized yet.
-- Repository profile remains 53 instructions, not the previously requested 60-instruction target; the seven additional instructions have not yet been defined/implemented.
+- The project target and repository profile are both exactly 53 instructions: 39 selected RV32I (FENCE excluded), eight RV32M, and six Zicsr operations. MRET is additional machine-control behavior and is not counted in the 53.
 
 ## Current branch / review status
 - Active hardening PR #8: [Draft PR #8](https://github.com/alguniedabdalluh-debug/-RISCV/pull/8), branch `quality/rv32-csr-write-intent`; latest tested commit is `494b5bf241e9e5dc1e4039a127f4280f9bdc33e0`.

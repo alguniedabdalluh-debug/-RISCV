@@ -9,7 +9,7 @@
 
 ## Design baseline
 - 32-bit RV32 single-cycle SystemVerilog core.
-- Selected repository profile: 53 instructions = 39 selected RV32I (FENCE excluded), 8 RV32M, and 6 Zicsr. Earlier graduation-project planning specified 60 instructions; the seven-instruction difference remains an explicit scope-alignment item and must not be counted as implemented until those instructions are selected, coded, and tested.
+- Selected and final project profile: exactly 53 instructions = 39 selected RV32I (FENCE excluded), 8 RV32M, and 6 Zicsr. MRET is an additional machine-control instruction outside the 53-instruction count. The 53-instruction profile is the intended final target, not a partial 60-instruction target.
 - MRET is an additional machine-control instruction and is not counted in the 53.
 - Board/device remains unselected; no Quartus device fit, TimeQuest timing closure, or physical FPGA test is claimed.
 

@@ -51,7 +51,7 @@ The exact ratified specification snapshot, selected instruction profile, machine
 - The run includes the new instruction/load/store access-fault regression, plus Icarus, Verilator, Yosys, FPGA-demo, formal CSA invariant, and Sail/DII checks.
 - The five access-fault cases are local self-checking RTL scenarios; the bounded Sail/DII campaign continues to compare normal in-range memory operations and does not claim Sail equivalence for fault injection.
 - The FPGA top reset-release synchronizer passed its separate system test in [CI #476](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47214027072).
-- The repository ISA profile currently covers 53 instructions. Earlier graduation-project planning specified 60; the seven-instruction scope difference remains open and is not represented as complete.
+- The project specification and repository ISA profile both target exactly 53 instructions: 39 selected RV32I instructions (FENCE excluded), eight RV32M instructions, and six Zicsr operations. MRET is an additional machine-control instruction and is not counted in the 53.
 
 ## Repository map
 
