@@ -25,8 +25,7 @@ the DUT trace for:
 - instruction word;
 - trap flag (must be clear for this non-trapping prefix);
 - destination register address and 32-bit write value;
-- PC before and after execution;
-- contiguous RVFI instruction order.
+- PC before and after execution.
 
 Sail's DII model starts at `0x80000000`, whereas this DUT smoke test starts at
 zero. The checker therefore validates Sail's sequential PC progression at its
@@ -35,9 +34,12 @@ bytes. It does not falsely compare the two absolute address spaces.
 
 The DII v1 response is 704 bits (88 bytes). The client sends 64-bit little-endian
 instruction packets with command value 1, then decodes the documented v1
-fields: order, instruction, trap, rd address/value, and PC read/write data.
-The default DII trace format is v1; no implicit protocol-version negotiation is
-assumed.
+fields: instruction, trap, rd address/value, and PC read/write data. It
+intentionally does not use `rvfi_order`: inspection of the pinned 0.13.1 Sail
+DII sources shows that the packet is zero-initialized and this field is not
+populated by the current v1 DII path. The checker therefore uses the explicit
+DUT trace row index for pairing and checks the PC stream instead. The default
+DII trace format is v1; no implicit protocol-version negotiation is assumed.
 
 ## Reproducibility and CI
 
