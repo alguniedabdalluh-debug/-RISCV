@@ -54,7 +54,12 @@ module rv32_retirement_trace_monitor #(
   end
 
   always @(posedge clk) begin
-    if (reset_n) begin
+    if (!reset_n) begin
+      // The trap regression intentionally resets the DUT between independent cases.
+      // Keep event_seq global, but restart per-reset retirement accounting.
+      expected_retired = 0;
+      have_previous_event = 0;
+    end else begin
       if (have_previous_event && (previous_next_pc !== pc)) begin
         $display("FAIL: control-flow transition mismatch after event %0d expected_pc=%08x actual_pc=%08x",
                  event_seq-1, previous_next_pc, pc);
