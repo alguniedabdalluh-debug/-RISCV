@@ -22,8 +22,8 @@
 - Waveform and synthesis report artifacts are attached to the successful GitHub Actions run.
 
 ## Remaining engineering gates
-- No formal proof or official RISC-V ACT run yet.
-- No full retirement-trace comparison against an independent ISA reference model.
+- Only the Booth carry-save sum-preservation invariant has been formally proved; no full multiplier equivalence or full-core formal proof has been established. No official RISC-V ACT run yet.
+- No single full-profile retirement-trace comparison against an independent ISA reference model; existing Sail comparisons cover a 34-event smoke trace and a 62-event extended RV32I trace.
 - Current directed/random test suites are not exhaustive.
 - No Quartus Analysis & Synthesis, Fitter, TimeQuest, timing closure, device utilization, or Fmax report; board/device and timing constraints are not selected.
 - No physical FPGA programming or board-level bring-up.
@@ -40,4 +40,8 @@ The project's Harris & Harris material, Single-Cycle lecture/lab, architecture d
 - Added platform-neutral top-level with 256 x 32-bit instruction ROM and 16K x 32-bit data RAM (64 KiB), mapped from 0x80000000 by default.
 - Added demo firmware and a self-checking system testbench for arithmetic, SW/LW, reset vector, register reset, and RAM retention.
 - Added Quartus .qpf/.qsf starter project without guessing FPGA device, pin assignments, I/O standards, or clock constraints.
-- CI run #310 is the first validation of this integration; final status must be checked before reporting a pass. Quartus synthesis/Fitter/TimeQuest and physical board tests are still not performed.
+- Latest complete CI evidence: [run #347](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47042353827), commit `dc4dbd0fd7f13efd175f84b653ee65dd739093ec`, all six jobs passed (Icarus suite, Verilator lint/stress, Yosys, CSA formal, FPGA demo, Sail trace replay).
+- The FPGA demo firmware contains 19 words: 18 retired RV32I instructions followed by a self-loop. It checks arithmetic, SW/LW at word 16, the final RAM word, initialized byte/halfword lane updates at word 0, reset vector, x0, retirement reset, and RAM retention.
+- The demo testbench passed with Verilator; the top-level Yosys structural check reported zero problems and no inferred latches.
+- The current Sail integration replays DUT-captured traces through Sail 0.13.1; it is not a DUT-side DII socket or official TestRIG vengine implementation.
+- PR #5 remains Draft and unmerged. Quartus Analysis & Synthesis, Fitter, TimeQuest, device timing, .sof generation, and physical board tests remain unperformed.
