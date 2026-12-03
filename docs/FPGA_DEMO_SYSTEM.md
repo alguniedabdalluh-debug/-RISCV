@@ -4,6 +4,13 @@
 
 This is a board-neutral integration target for the selected single-cycle RV32 processor. It is intended to validate the processor, ROM/RAM connection, byte enables, reset vector, and a small executable firmware image before a specific FPGA board is selected.
 
+The external FPGA top-level ports are intentionally limited to `clk`,
+active-low `reset_n`, `ext_irq`, and `led[7:0]`. The PC and retirement
+counter remain internal observability signals for simulation; they are not
+exposed as 64 additional FPGA I/O pins. The eight LEDs display selected low
+bits of the retirement counter and instruction PC. This is a diagnostic
+display, not a clock-calibrated heartbeat.
+
 - Core: `rtl/rv32im_zicsr_singlecycle_core.sv`
 - Multiplier: `rtl/rv32m_booth_radix4.sv`
 - Top-level: `rtl/rv32_fpga_demo_top.sv`
@@ -84,20 +91,26 @@ Expected results after 18 retired instructions:
 9. Retention of RAM words 0, 16, and 16383 across core reset.
 10. A global simulation timeout.
 
+## FPGA top-level I/O contract
+
+| Direction | Port | Purpose |
+|---|---|---|
+| Input | `clk` | Board oscillator input; constrain only after confirming its frequency |
+| Input | `reset_n` | Active-low core reset |
+| Input | `ext_irq` | Optional active-high external interrupt request; synchronize/source policy must follow the core contract |
+| Output | `led[7:0]` | Diagnostic status bits |
+ 
+`pc_debug` and `retired_count_debug` are internal logic signals in the FPGA
+top. The testbench reads them hierarchically, avoiding unnecessary external
+pin assignments on boards with limited user I/O.
+
 ## Verification evidence and limits
 
-On 2026-12-03, GitHub Actions run [#347](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47042353827), for commit `dc4dbd0fd7f13efd175f84b653ee65dd739093ec`, completed with all six jobs successful:
+On 2026-12-03, GitHub Actions run [#432](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47153682461), commit `0cb7cece05c50418f05cd2c9476e6f66a758dc42`, completed with all seven jobs successful. The FPGA demo-specific job compiled the SystemVerilog top and testbench with Icarus, built and ran the self-checking system simulation with Verilator, and passed the Yosys structural check with no latches or structural errors. The system test checks the 18 retired firmware instructions, word 0/16/final RAM values, byte/halfword lane operations, x0, reset vector, PC, retirement count reset, and retention of RAM data across core reset.
 
-- Icarus simulation suite and retirement-reference checks.
-- Verilator lint and Booth testbench.
-- Yosys structural checks.
-- Formal CSA sum-preservation invariant.
-- FPGA demo Verilator simulation and Yosys structural check.
-- Sail RISC-V 0.13.1 reference replay.
+The same run also passed the Icarus core regression, Verilator lint and Booth simulation, Yosys synthesis/structure, the Booth CSA formal invariant, Sail trace replay, and the separate direct DUT/Sail DII tandem job. The DII adapter is simulation-only and is not in the FPGA synthesis source list.
 
-The FPGA demo simulation printed its PASS line. The Yosys wrapper check reported zero structural problems and no inferred latches. The Booth reference check covered 401,024 signedness comparisons (100,256 operand pairs × four signedness modes). Sail replay matched 45 smoke events, including all six Zicsr operations, and 70 extended RV32I events, including ALU, all six branches, jumps, byte-lane memory behavior, and directed accesses at the final word of the 64 KiB region. The smoke test explicitly writes MPP=Machine before comparing mstatus reads, aligning the restricted machine-mode DUT state with the Sail reference state for this sequence.
-
-These results are not a claim of full ISA certification. The complete 53-instruction selected profile has not yet been run as one independent full-core architectural suite. The current Sail flow replays DUT-captured traces through Sail; it is not a direct DUT-side TestRIG DII socket implementation. No official RISC-V ACT certification, complete RVFI implementation, full-core formal proof, or complete CSR/trap/interrupt differential campaign is claimed.
+These results are not a claim of full ISA certification. No official RISC-V ACT certification, complete RVFI implementation, full-core formal proof, or external TestRIG vengine run is claimed. No Quartus Analysis & Synthesis, Fitter, TimeQuest, device timing/utilization, generated .sof programming file, or physical board test has been performed. The board and FPGA device remain unselected.
 
 ## Quartus setup after board selection
 

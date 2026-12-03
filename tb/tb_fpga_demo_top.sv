@@ -4,13 +4,11 @@ module tb_fpga_demo_top;
   logic reset_n = 1'b1;
   logic ext_irq = 1'b0;
   logic [7:0] led;
-  logic [31:0] pc_debug, retired_count_debug;
   integer cycles;
 
   rv32_fpga_demo_top dut (
     .clk(clk), .reset_n(reset_n), .ext_irq(ext_irq),
-    .led(led), .pc_debug(pc_debug),
-    .retired_count_debug(retired_count_debug)
+    .led(led)
   );
 
   always #5 clk = ~clk;
@@ -22,13 +20,13 @@ module tb_fpga_demo_top;
     #16 reset_n = 1'b1;
 
     cycles = 0;
-    while ((retired_count_debug < 18) && (cycles < 100)) begin
+    while ((dut.retired_count_debug < 18) && (cycles < 100)) begin
       @(posedge clk);
       cycles = cycles + 1;
     end
     @(negedge clk);
 
-    if (retired_count_debug < 18)
+    if (dut.retired_count_debug < 18)
       $fatal(1, "Timeout: firmware did not retire all 18 expected instructions");
     if (dut.u_core.x[0] !== 32'd0)
       $fatal(1, "Architectural x0 register changed: %h", dut.u_core.x[0]);
@@ -58,18 +56,18 @@ module tb_fpga_demo_top;
       $fatal(1, "Byte-lane RAM word 0 incorrect: %h", dut.dmem[0]);
     if (dut.dmem[16] !== 32'd12)
       $fatal(1, "Word 16 was unexpectedly changed by byte-lane stores: %h", dut.dmem[16]);
-    if (pc_debug !== 32'h80000048)
-      $fatal(1, "Unexpected PC after demo program: %h", pc_debug);
+    if (dut.pc_debug !== 32'h80000048)
+      $fatal(1, "Unexpected PC after demo program: %h", dut.pc_debug);
 
     // Verify reset vector and GPR reset. Data RAM is intentionally retained.
     #2 reset_n = 1'b0;
     #1;
-    if (pc_debug !== 32'h80000000)
-      $fatal(1, "Reset vector mismatch: %h", pc_debug);
+    if (dut.pc_debug !== 32'h80000000)
+      $fatal(1, "Reset vector mismatch: %h", dut.pc_debug);
     if (dut.u_core.x[1] !== 32'd0)
       $fatal(1, "GPR reset failed");
-    if (retired_count_debug !== 32'd0)
-      $fatal(1, "Retirement counter did not reset: %0d", retired_count_debug);
+    if (dut.retired_count_debug !== 32'd0)
+      $fatal(1, "Retirement counter did not reset: %0d", dut.retired_count_debug);
     if (dut.dmem[0] !== 32'h05a55a0c)
       $fatal(1, "RAM word 0 was not retained across reset: %h", dut.dmem[0]);
     if (dut.dmem[16] !== 32'd12)
@@ -78,7 +76,7 @@ module tb_fpga_demo_top;
       $fatal(1, "RAM last word was not retained across reset: %h", dut.dmem[16383]);
 
     $display("PASS FPGA demo: RV32I arithmetic, RAM boundary SW/LW, SB/LBU, SH/LHU, reset vector and RAM retention");
-    $display("TRACE retired=%0d pc=%08x led=%02x", retired_count_debug, pc_debug, led);
+    $display("TRACE retired=%0d pc=%08x led=%02x", dut.retired_count_debug, dut.pc_debug, led);
     $finish;
   end
 

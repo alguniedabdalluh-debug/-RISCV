@@ -2,17 +2,73 @@
 
 Updated: 2026-12-03
 
-## Current repository contents
-The repository currently contains the accepted single-cycle RV32IM + Zicsr 53-instruction baseline documents, instruction matrix, validation matrix, and an initial GitHub Actions simulation workflow.
+## Approved design target
+- 32-bit single-cycle RISC-V processor implemented in SystemVerilog.
+- Selected profile: 39 selected RV32I instructions (FENCE excluded), eight RV32M instructions, and six Zicsr operations: 53 instructions total.
+- MRET is an additional machine-control instruction and is not counted in the 53.
+- Intel Quartus is the intended FPGA toolchain. The FPGA board and exact device remain unselected.
 
-## RTL status
-The available older Quartus student archive is a multi-cycle design and is not the approved target. It is intentionally not placed in the active `rtl/` tree. The newer approved reference package currently contains documentation and matrices, not a complete verified RTL implementation.
+## Active RTL
+- `rtl/rv32im_zicsr_singlecycle_core.sv`: single-cycle core, configurable reset vector, selected RV32I operations, RV32M, Zicsr, machine-mode exception/interrupt handling, and MRET.
+- `rtl/rv32m_booth_radix4.sv`: combinational radix-4 modified Booth multiplier used for MUL, MULH, MULHSU, and MULHU.
+- `rtl/rv32_fpga_demo_top.sv`: board-neutral FPGA demonstration top with a 256 x 32-bit instruction ROM and 16K x 32-bit data RAM (64 KiB).
+- `rtl/rv32_dii_endpoint_top.sv`: simulation-only direct instruction-injection endpoint. This is deliberately not included in the FPGA Quartus source set.
 
-## CI status
-The workflow installs Icarus Verilog and compiles/runs a top-level testbench named `tb_top`. Until approved RTL files and `tb_top` are added, the workflow is expected to stop at the source-presence check. This is deliberate: a green CI badge without actually simulating the processor would be misleading.
+## Firmware and FPGA project
+- `firmware/demo.hex`: 19-word demonstration program; 18 RV32I instructions retire and the final instruction loops at the terminal PC.
+- `tb/tb_fpga_demo_top.sv`: self-checking system test for arithmetic, word and byte-lane memory access, final RAM word, x0, reset vector, retirement count, and RAM retention.
+- `RISCV_FPGA_Demo.qpf/.qsf`: Quartus starter project. It includes RTL and firmware HEX assignments but intentionally omits DEVICE, pin, I/O-standard, and clock-period constraints until a board is selected.
+- The core's current memory contract uses combinational instruction/data reads and synchronous byte-strobe writes. Embedded block-RAM inference is not claimed.
 
-## Next required engineering inputs
-1. Approved synthesizable single-cycle SystemVerilog RTL.
-2. Self-checking `tb_top` testbench and program/data memory initialization.
-3. Simulator pass/fail criteria tied to the 53-instruction validation matrix.
-4. After RTL verification: Quartus project targeting the selected FPGA board.
+## Test and tool inventory
+- Icarus Verilog: core smoke, RV32M, randomized RV32I ALU, trap/CSR/MRET/interrupt, Zicsr, extended RV32I, and Booth testbenches.
+- Verilator: strict core lint, independent Booth simulation, FPGA demo system simulation, and the C++-backed DII endpoint.
+- Python: independent Booth arithmetic reference, retirement-trace reference checks, Sail DII trace replay, and direct DUT/Sail tandem comparison.
+- Yosys: hierarchy/elaboration, structural checks, generic synthesis, and no-latch checks.
+- Yosys-SMTBMC/Z3: formal proof of the Booth carry-save reduction sum-preservation invariant only.
+- GTKWave command-line tools: VCD/FST conversion and signal-name integrity checks; this is not a claim of manual GUI waveform inspection.
+
+## Direct DUT/Sail DII verification
+The simulation-only endpoint receives a 32-bit instruction directly from the host, executes one core clock, and returns an 88-byte RVFI-DII v1 execution packet over TCP. Its data memory is 64 KiB at 0x80000000. EndOfTrace resets PC, GPRs, CSRs, counters, and all 16,384 memory words.
+
+The deterministic tandem stream compares 441 injected instructions against Sail 0.13.1:
+- selected demo firmware;
+- all 19 selected R/I register and immediate RV32I ALU operations;
+- all eight RV32M operations and directed division/multiplication corner cases;
+- all six Zicsr operations;
+- all six conditional branch types in taken and not-taken cases;
+- JAL, JALR, LUI, and AUIPC;
+- 128 seeded random register-ALU/RV32M instructions;
+- 64 unique store/load round trips across all 16 pages and both halves of the 64 KiB memory, with byte/halfword lane placement;
+- four synchronous trap/MRET scenarios: instruction-address misalignment, illegal instruction, EBREAK, and ECALL from M-mode.
+
+The DII seed is 0x0D11C0DE. Sail 0.13.1 is run with compressed support disabled through `scripts/sail_rv32im_ialign32_override.json`; the script verifies IALIGN=32 before starting the tandem session. The emitted ISA string also advertises additional extensions beyond the DUT's selected profile; the generated stream covers only the selected RV32I/RV32M/Zicsr subset. A separate 138-instruction EndOfTrace probe checks the reset PC/order, general registers, mscratch, the first/middle/final firmware RAM words, and all 64 distinct words written by the previous memory stress. Since Sail 0.13.1 does not populate rs1/rs2 data in its current DII v1 packet, the endpoint's source-register address/data fields are validated against a scoreboard formed from Sail-validated destination results.
+
+GitHub Actions run [#441](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47154434104), RTL/test commit `f9d7ffbb97cafb65e41f42229a048a2d7d50b9ac`, passed all seven jobs. The DII comparison reported 441 direct instruction matches and 138 reset-probe matches. Data-address-misaligned behavior is not part of the Sail tandem campaign because the RISC-V execution environment can permit or trap those accesses; this DUT's chosen trap policy is instead checked in `tb_trap_csr.sv`. The direct endpoint does not inject asynchronous interrupts, so its DII `intr` field remains zero.
+
+Icarus reports non-fatal `@*` array-sensitivity notices for some arrays; strict Verilator `-Wall` lint passed. This is not a warning-free toolchain claim.
+
+This is a bounded direct tandem campaign, not exhaustive verification of all possible instruction streams. The endpoint is not the upstream TestRIG vengine and its passing result is not RISC-V ACT certification.
+
+## Current verification boundaries
+- The complete selected 53-instruction profile has not been proven by one exhaustive independent architectural suite.
+- No full-core formal equivalence, full multiplier formal equivalence, or complete RVFI implementation has been established.
+- Synchronous exception/interrupt behavior has directed local testbench coverage, but has not yet been fully compared instruction-by-instruction with Sail in the direct DII path.
+- Random instruction streams are seeded and bounded; they do not cover all 32-bit inputs or all memory addresses.
+- No Quartus Analysis & Synthesis, Fitter, TimeQuest timing analysis, device utilization, Fmax, or timing closure has been run.
+- No .sof programming image or physical FPGA bring-up has been produced.
+- No actual FPGA board/device has been selected; no pinout, I/O standard, clock frequency, or external memory interface can be finalized yet.
+
+## Current branch / review status
+- `feature/booth-radix4-multiplier`: Booth multiplier implementation and existing RTL verification baseline.
+- `feature/fpga-demo-system`: FPGA demo top, memories, firmware, testbench, and Quartus starter files; tracked by Draft PR #5.
+- `feature/test-rig-dii-endpoint`: separate simulation-only DII endpoint, TCP server, and direct Sail tandem tests; this branch is a verification extension on top of the FPGA demo branch.
+- Draft PR #6 tracks the DII extension against `feature/fpga-demo-system`; PR #3, PR #5 and PR #6 are all open and unmerged.
+
+## Next high-value engineering gates
+1. Extend direct DII to inject asynchronous interrupts and compare interrupt entry, CSR state, vectored `mtvec`, and MRET return with a matched Sail platform configuration; the current DII endpoint deliberately leaves `intr=0`.
+2. Grow randomized programs/operand coverage beyond the current 128 seeded mixed ALU/M instructions and 64 memory round trips; add more seeds and machine-readable coverage summaries.
+3. Review all 53 selected instruction rows against RTL decode and per-test evidence; the validation matrix now distinguishes bounded PASS, PARTIAL, NOT RUN, and FUTURE requirements.
+4. Select an FPGA board within the project budget, then confirm exact device, on-chip memory capacity, I/O voltage, oscillator frequency, pinout, reset/LED wiring, and external memory requirements.
+5. Run Quartus Analysis & Synthesis, Fitter, and TimeQuest on the selected part; document RAM inference, resource utilization, critical path, slack, and achievable clock frequency.
+6. Generate the programming file and complete physical board tests only after the device constraints, fit, and timing results pass.

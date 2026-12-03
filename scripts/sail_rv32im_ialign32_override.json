@@ -1,0 +1,7 @@
+{
+  "extensions": {
+    "Zca": { "supported": false },
+    "Zcf": { "supported": false },
+    "Zcd": { "supported": false }
+  }
+}

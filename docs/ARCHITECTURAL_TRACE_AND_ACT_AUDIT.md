@@ -18,7 +18,7 @@ The monitor currently checks:
 2. the pre-edge retirement counter matches the number of preceding non-trapping instruction boundaries;
 3. a synchronous trap suppresses ordinary register writes, CSR writes, and data-memory stores.
 
-This is an observability/invariant layer, **not yet an independent ISA reference comparison**. It does not claim that the DUT's decoded instruction, result, branch target, load value, or CSR transition is architecturally correct. The next implementation stage must feed the trace to an independent model and compare each architectural event, then add deliberate fault injection to prove mismatches are detected.
+The monitor by itself is an observability/invariant layer, not an independent ISA oracle. The repository now additionally contains an independent Python architectural checker for the fixed smoke program and two Sail comparison paths: captured-trace replay and direct DUT/Sail RVFI-DII tandem execution. The monitor remains useful for checking event ordering, x0, retirement accounting, PC transitions, and suppression of ordinary side effects on synchronous traps; it does not independently establish the semantic correctness of arbitrary instruction streams.
 
 ## Reference-model selection
 
@@ -28,7 +28,7 @@ Useful upstream references:
 - Sail RISC-V: https://github.com/riscv/sail-riscv
 - Sail model overview and executable simulator instructions: https://github.com/riscv/sail-riscv#using-the-sail-risc-v-specification
 
-A practical integration will need a reproducible ELF program image, a matching RV32 configuration, deterministic memory initialization, and a defined event format. The present core has a Harvard combinational-memory testbench contract rather than a standard bus or RVFI interface. The testbench monitor is therefore a first step, not a drop-in RVFI implementation. A future adapter can normalize its CSV events to a reference trace format or compare state snapshots at each retirement boundary.
+The core has a Harvard combinational-memory testbench contract rather than a standard bus or complete RVFI interface. A testbench trace normalizer and a simulation-only direct DII wrapper have therefore been added rather than claiming that the core itself exposes standard RVFI pins. The wrapper is a project-specific tandem adapter; it is not the external TestRIG vengine.
 
 ## ACT4 applicability assessment (3 December 2026)
 
@@ -71,7 +71,7 @@ The trace monitor now uses a monotonically increasing `event_seq` independent of
 
 The first bounded Sail tandem check passed in CI run [47028816766](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47028816766). Sail 0.13.1 received the first 23 sequential DUT smoke instructions through RVFI-DII v1 and matched instruction words, trap flags, destination addresses/values, and PC progression. The checked prefix includes all eight RV32M operations.
 
-See [SAIL_RVFI_DII_INTEGRATION.md](SAIL_RVFI_DII_INTEGRATION.md) for protocol details and limitations. This first slice does not cover memory, CSR, exceptions, interrupts, branches/jumps, random programs, or full-core equivalence. The current follow-up extends the replay to a taken BEQ and U-type instructions; that extension is not counted as passed until its CI run succeeds.
+See [SAIL_RVFI_DII_INTEGRATION.md](SAIL_RVFI_DII_INTEGRATION.md) for the historical trace-replay stages, the later full 64 KiB directed memory trace, and the direct DUT/Sail DII endpoint. The initial 23-instruction arithmetic replay was only the first verification slice; the later bounded campaigns add branches/jumps, Zicsr, byte-lane memory, randomized ALU/M, and selected synchronous trap/MRET behavior.
 
 
 ## Sail RVFI-DII smoke-trace extension
@@ -86,3 +86,43 @@ The separate 61-event extended RV32I testbench trace passed in Sail CI run [4702
 Run [47030494094](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47030494094) passed all five CI jobs. The extended trace compared Sail and DUT byte addresses, read/write masks, read/write data, and loaded register results for the directed SW/SB/SH/LB/LH/LBU/LHU sequence. The testbench's aligned 32-bit bus data/strobes are normalized to RVFI-DII byte-addressed semantics.
 
 Coverage is limited to three words in the testbench's 1 KiB data-memory array. It is not a full 64 KiB TestRIG memory test.
+
+
+## Direct DUT/Sail DII completion snapshot — 3 December 2026
+
+The repository now has a separate direct-injection path, distinct from captured
+retirement-trace replay:
+
+- `rtl/rv32_dii_endpoint_top.sv` accepts one host-injected instruction and
+  executes it through the core at its current PC.
+- `sim/dii/rv32_dii_server.cpp` sends the DUT's 88-byte RVFI-DII v1 execution
+  packet over the same TCP connection that delivered the command.
+- `scripts/dii_tandem_check.py` sends each instruction to the DUT and Sail
+  0.13.1, compares the response fields, and checks DUT source-register data
+  against an independently maintained scoreboard derived from Sail-validated
+  prior destination results.
+- The EndOfTrace command resets core architectural state and clears all 16,384
+  words of the 64 KiB DUT RAM. The reset probe rereads the first, middle and
+  final demo words, plus all 64 unique words written by the DII memory stress.
+- The DII order counter is separate from `minstret`, because a synchronous
+  trap is an execution event but does not increment the architectural
+  retired-instruction counter. The endpoint reports `intr=0` because this
+  DII test path does not inject asynchronous interrupts.
+
+CI run [#441](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47154434104)
+passed all seven jobs. Its direct tandem job matched 441 instruction events
+and a 138-instruction EndOfTrace reset probe, including post-reset zero checks
+for all 64 unique memory words written by the DII stress campaign. The DII stream includes all 19
+selected RV32I register/immediate ALU operations, all eight RV32M operations,
+all six Zicsr operations, branch/jump/U-type coverage, 128 seeded random ALU/M
+instructions, 64 unique memory round trips over all 16 pages and both halves
+of the 64 KiB region, and four synchronous trap/MRET scenarios.
+
+Sail's compressed extensions are disabled for this comparison so its
+instruction alignment matches the DUT's IALIGN=32. The emitted Sail ISA string
+also advertises additional model extensions beyond the core's selected
+RV32I/RV32M/Zicsr profile; those extra extensions are not exercised by this
+stream. The stream does not compare
+data-address-misaligned behavior because that behavior is environment-defined;
+the DUT's chosen trap policy is checked separately in `tb_trap_csr.sv`.
+This remains bounded verification, not exhaustive proof or certification.

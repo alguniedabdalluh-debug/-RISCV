@@ -10,15 +10,15 @@ module rv32_fpga_demo_top #(
   input  logic       clk,
   input  logic       reset_n,
   input  logic       ext_irq,
-  output logic [7:0] led,
-  output logic [31:0] pc_debug,
-  output logic [31:0] retired_count_debug
+  output logic [7:0] led
 );
   localparam logic [31:0] NOP = 32'h00000013;
   logic [31:0] imem [0:IMEM_WORDS-1];
   logic [31:0] dmem [0:DMEM_WORDS-1];
   logic [31:0] imem_addr, imem_rdata;
   logic [31:0] dmem_addr, dmem_wdata, dmem_rdata;
+  // Internal observability signals; intentionally not exposed as FPGA pins.
+  logic [31:0] pc_debug, retired_count_debug;
   logic [3:0] dmem_wstrb;
   logic trap_taken;
   integer init_index;
@@ -71,6 +71,7 @@ module rv32_fpga_demo_top #(
     .retire_count_debug(retired_count_debug)
   );
 
-  // A simple observable heartbeat for boards with eight user LEDs.
+  // Board-facing indicators: low retirement-count bits and low PC word index.
+  // These are diagnostic state indicators, not a frequency-calibrated heartbeat.
   assign led = {retired_count_debug[3:0], pc_debug[5:2]};
 endmodule

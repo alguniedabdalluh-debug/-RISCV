@@ -129,6 +129,51 @@ jobs:
             build/sail-rvfi-dii-extended.log
           if-no-files-found: ignore
 
+
+  dii-tandem-reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Verilator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y verilator
+      - name: Build direct RVFI-DII DUT endpoint
+        run: |
+          mkdir -p build/dii
+          verilator --cc --exe --build -Wno-fatal -Wno-UNUSEDSIGNAL \
+            --top-module rv32_dii_endpoint_top \
+            --Mdir build/dii/obj \
+            -CFLAGS "-std=c++17" \
+            rtl/rv32m_booth_radix4.sv \
+            rtl/rv32im_zicsr_singlecycle_core.sv \
+            rtl/rv32_dii_endpoint_top.sv \
+            sim/dii/rv32_dii_server.cpp
+      - name: Install pinned Sail RISC-V 0.13.1 binary
+        run: |
+          mkdir -p build/sail
+          curl --location --fail --retry 3 \
+            https://github.com/riscv/sail-riscv/releases/download/0.13.1/sail-riscv-Linux-x86_64.tar.gz \
+            --output build/sail-riscv.tar.gz
+          tar -xzf build/sail-riscv.tar.gz --directory=build/sail --strip-components=1
+          test -x build/sail/bin/sail_riscv_sim
+      - name: Compare direct DUT RVFI-DII packets against Sail
+        run: |
+          python3 -m py_compile scripts/dii_tandem_check.py
+          python3 scripts/dii_tandem_check.py \
+            --sail-binary build/sail/bin/sail_riscv_sim \
+            --dut-binary build/dii/obj/Vrv32_dii_endpoint_top \
+            --firmware firmware/demo.hex \
+            --log-dir build/dii
+      - name: Upload direct DII endpoint logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: direct-dii-tandem-logs
+          path: build/dii/*.log
+          if-no-files-found: ignore
+
   verilator-lint:
     runs-on: ubuntu-latest
     timeout-minutes: 30
