@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
 """Independent deterministic radix-4 Booth arithmetic cross-check."""
-from random import Random
-
 MASK32 = (1 << 32) - 1
 MASK64 = (1 << 64) - 1
 
@@ -62,8 +60,13 @@ def main() -> None:
         0xFFFFFFFE, 0x55555555, 0xAAAAAAAA, 0xDEADBEEF,
     ]
     vectors = [(a, b) for a in directed for b in directed]
-    rng = Random(0xC001D00D)
-    vectors.extend((rng.getrandbits(32), rng.getrandbits(32)) for _ in range(100_000))
+    rng_state = 0xC001D00D
+    for _ in range(100_000):
+        rng_state = xorshift32(rng_state)
+        a = rng_state
+        rng_state = xorshift32(rng_state)
+        b = rng_state
+        vectors.append((a, b)))
 
     checks = 0
     for a, b in vectors:
