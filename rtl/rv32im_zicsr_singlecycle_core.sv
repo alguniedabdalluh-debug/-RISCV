@@ -10,25 +10,28 @@ module rv32im_zicsr_singlecycle_core(
  logic [31:0] insn,a,b,imm,rdval,npc,ea,csr_old,csr_new,trap_target,trap_cause,trap_value;
  logic [4:0] rs1,rs2,rd,shamt; logic [6:0] op,f7; logic [2:0] f3;
  logic regwe,csrwe,illegal,exc,branch,irq,wr_intent; logic [11:0] ca;
- logic [3:0] strobe; logic [31:0] lane;
+ logic [3:0] strobe; logic [7:0] lane;
  integer i;
  assign imem_addr=pc; assign pc_debug=pc; assign retire_count_debug=minstret[31:0];
  assign irq=reset_n && ext_irq && mstatus[3] && mie[11];
 
  function automatic [31:0] mulh_ss(input logic [31:0] lhs,rhs);
   /* verilator lint_off UNUSEDSIGNAL */
-  logic signed [63:0] product; /* verilator lint_on UNUSEDSIGNAL */
+  logic signed [63:0] product;
   begin product=$signed({{32{lhs[31]}},lhs})*$signed({{32{rhs[31]}},rhs});mulh_ss=product[63:32];end
+ /* verilator lint_on UNUSEDSIGNAL */
  endfunction
  function automatic [31:0] mulh_su(input logic [31:0] lhs,rhs);
   /* verilator lint_off UNUSEDSIGNAL */
   logic signed [63:0] product; /* verilator lint_on UNUSEDSIGNAL */
   begin product=$signed({{32{lhs[31]}},lhs})*$signed({32'b0,rhs});mulh_su=product[63:32];end
+ /* verilator lint_on UNUSEDSIGNAL */
  endfunction
  function automatic [31:0] mulh_uu(input logic [31:0] lhs,rhs);
   /* verilator lint_off UNUSEDSIGNAL */
-  logic [63:0] product; /* verilator lint_on UNUSEDSIGNAL */
+  logic [63:0] product;
   begin product={32'b0,lhs}*{32'b0,rhs};mulh_uu=product[63:32];end
+ /* verilator lint_on UNUSEDSIGNAL */
  endfunction
  function automatic [31:0] csr_read(input logic [11:0] c);
   case(c)
@@ -72,9 +75,9 @@ module rv32im_zicsr_singlecycle_core(
     default:illegal=1;
    endcase end
    7'b0000011:begin
-    imm={{20{insn[31]}},insn[31:20]};ea=a+imm;dmem_addr={ea[31:2],2'b00};lane=dmem_rdata>>(ea[1:0]*8);regwe=1;
+    imm={{20{insn[31]}},insn[31:20]};ea=a+imm;dmem_addr={ea[31:2],2'b00};lane=dmem_rdata[(ea[1:0]*8)+:8];regwe=1;
     case(f3)
-     0:rdval={{24{lane[7]}},lane[7:0]};4:rdval={24'b0,lane[7:0]};
+     0:rdval={{24{lane[7]}},lane};4:rdval={24'b0,lane};
      1:if(ea[0])begin exc=1;trap_cause=4;trap_value=ea;end else rdval=ea[1]?{{16{dmem_rdata[31]}},dmem_rdata[31:16]}:{{16{dmem_rdata[15]}},dmem_rdata[15:0]};
      5:if(ea[0])begin exc=1;trap_cause=4;trap_value=ea;end else rdval=ea[1]?{16'b0,dmem_rdata[31:16]}:{16'b0,dmem_rdata[15:0]};
      2:if(ea[1:0]!=0)begin exc=1;trap_cause=4;trap_value=ea;end else rdval=dmem_rdata;
