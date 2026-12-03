@@ -106,7 +106,7 @@ pin assignments on boards with limited user I/O.
 
 ## Verification evidence and limits
 
-On 2026-12-03, GitHub Actions run [#406](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47151848262), commit `b460db1e969f152559933e0f17a290ef28a19908`, completed with all seven jobs successful. The FPGA demo-specific job compiled the SystemVerilog top and testbench with Icarus, built and ran the self-checking system simulation with Verilator, and passed the Yosys structural check with no latches or structural errors. The system test checks the 18 retired firmware instructions, word 0/16/final RAM values, byte/halfword lane operations, x0, reset vector, PC, retirement count reset, and retention of RAM data across core reset.
+On 2026-12-03, GitHub Actions run [#432](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47153682461), commit `0cb7cece05c50418f05cd2c9476e6f66a758dc42`, completed with all seven jobs successful. The FPGA demo-specific job compiled the SystemVerilog top and testbench with Icarus, built and ran the self-checking system simulation with Verilator, and passed the Yosys structural check with no latches or structural errors. The system test checks the 18 retired firmware instructions, word 0/16/final RAM values, byte/halfword lane operations, x0, reset vector, PC, retirement count reset, and retention of RAM data across core reset.
 
 The same run also passed the Icarus core regression, Verilator lint and Booth simulation, Yosys synthesis/structure, the Booth CSA formal invariant, Sail trace replay, and the separate direct DUT/Sail DII tandem job. The DII adapter is simulation-only and is not in the FPGA synthesis source list.
 
