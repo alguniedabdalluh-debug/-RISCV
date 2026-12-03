@@ -123,7 +123,19 @@ module tb_zicsr_write_intent;
       enc_csr(12'hC00, 5'd1, 3'b111, 5'd18),
       "CSRRCI with nonzero zimm attempts a read-only CSR write"
     );
-    $display("PASS: CSR write-intent regression completed all five scenarios");
+    check_denied_write(
+      enc_csr(12'hC80, 5'd3, 3'b010, 5'd18),
+      "CSRRS with rs1=x3 and x3=0 attempts a read-only cycleh write"
+    );
+    check_denied_write(
+      enc_csr(12'hC02, 5'd3, 3'b011, 5'd18),
+      "CSRRC with rs1=x3 and x3=0 attempts a read-only instret write"
+    );
+    check_denied_write(
+      enc_csr(12'hC82, 5'd3, 3'b010, 5'd18),
+      "CSRRS with rs1=x3 and x3=0 attempts a read-only instreth write"
+    );
+    $display("PASS: CSR write-intent regression completed all eight scenarios");
     $finish;
   end
 endmodule
