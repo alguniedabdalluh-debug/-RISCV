@@ -47,6 +47,8 @@ jobs:
         run: |
           set -o pipefail
           vvp build/rv32i_extended_sim | tee build/rv32i_extended.log
+      - name: Run independent Python Booth arithmetic reference
+        run: python3 scripts/booth_reference_check.py
       - name: Compile and run Booth multiplier stress test
         run: |
           iverilog -g2012 -Wall -s tb_booth_multiplier -o build/booth_sim rtl/rv32m_booth_radix4.sv tb/tb_booth_multiplier.sv
