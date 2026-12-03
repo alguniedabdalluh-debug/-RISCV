@@ -17,7 +17,13 @@ module tb_fpga_demo_top;
 
   initial begin
     $dumpfile("build/fpga_demo.vcd");
-    $dumpvars(0, tb_fpga_demo_top);
+    $dumpvars(0,
+      tb_fpga_demo_top.clk, tb_fpga_demo_top.reset_n,
+      tb_fpga_demo_top.pc_debug, tb_fpga_demo_top.retired_count_debug,
+      tb_fpga_demo_top.led, tb_fpga_demo_top.dut.u_core.pc,
+      tb_fpga_demo_top.dut.u_core.insn,
+      tb_fpga_demo_top.dut.dmem_addr, tb_fpga_demo_top.dut.dmem_wdata,
+      tb_fpga_demo_top.dut.dmem_wstrb, tb_fpga_demo_top.dut.dmem_rdata);
 
     // Allow the asynchronous reset to settle, then release it away from an edge.
     #17 reset_n = 1'b1;
