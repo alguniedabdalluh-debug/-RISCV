@@ -156,3 +156,23 @@ jobs:
             waves/booth_multiplier.gtkw
             waves/rv32m_core.gtkw
           if-no-files-found: ignore
+
+  yosys-booth-synthesis:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Yosys
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y yosys
+      - name: Generic synthesis of Booth multiplier
+        run: |
+          mkdir -p build
+          yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_multiplier.sv; hierarchy -check -top rv32m_booth_multiplier; synth -top rv32m_booth_multiplier; check -assert; stat' | tee build/booth_yosys_synth.log
+      - name: Upload generic synthesis report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: booth-yosys-synthesis-report
+          path: build/booth_yosys_synth.log
+          if-no-files-found: ignore
