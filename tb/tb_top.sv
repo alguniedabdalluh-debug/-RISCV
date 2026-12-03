@@ -1,5 +1,7 @@
 `timescale 1ns/1ps
 module tb_top;
+  logic imem_access_fault = 1'b0;
+  logic dmem_access_fault = 1'b0;
  logic clk=0,reset_n=0,ext_irq=0;
  logic [31:0] imem_addr,imem_rdata,dmem_addr,dmem_wdata,dmem_rdata,pc_debug,retire_count_debug;
  logic [3:0] dmem_wstrb; logic trap_taken;
