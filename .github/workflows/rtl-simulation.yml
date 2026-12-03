@@ -29,6 +29,12 @@ jobs:
         run: |
           set -o pipefail
           vvp build/m_extension_sim | tee build/m_extension.log
+      - name: Compile trap and CSR testbench
+        run: iverilog -g2012 -Wall -s tb_trap_csr -o build/trap_sim rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_trap_csr.sv
+      - name: Run trap and CSR tests
+        run: |
+          set -o pipefail
+          vvp build/trap_sim | tee build/trap_csr.log
       - name: Upload simulation log
         if: always()
         uses: actions/upload-artifact@v4
