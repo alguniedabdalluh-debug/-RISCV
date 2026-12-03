@@ -1,7 +1,6 @@
-`timescale 1ns/1ps
+timescale 1ns/1ps
 // Testbench-only architectural event logger and retirement invariants.
-// This monitor observes the existing core hierarchically through explicit ports;
-// it does not alter the synthesizable core interface.
+// Event sequence is distinct from minstret: traps create events but do not retire.
 module rv32_retirement_trace_monitor #(
   parameter TRACE_PATH = "build/retirement_trace.csv"
 )(
@@ -33,8 +32,11 @@ module rv32_retirement_trace_monitor #(
   input logic x0_is_zero
 );
   integer trace_fd;
+  integer event_seq;
   integer expected_retired;
   integer observed_traps;
+  logic have_previous_event;
+  logic [31:0] previous_next_pc;
 
   initial begin
     trace_fd = $fopen(TRACE_PATH, "w");
@@ -43,13 +45,21 @@ module rv32_retirement_trace_monitor #(
       $fatal(1);
     end
     $fdisplay(trace_fd,
-      "seq,pc,insn,next_pc,rd,rd_write,rd_value,trap,trap_cause,trap_value,effective_address,memory_address,memory_read_data,memory_write_data,memory_wstrb,csr_write,csr_address,csr_old,csr_new,mstatus,mepc,mcause,mtval");
+      "event_seq,retired_count,pc,insn,next_pc,rd,rd_write,rd_value,trap,trap_cause,trap_value,effective_address,memory_address,memory_read_data,memory_write_data,memory_wstrb,csr_write,csr_address,csr_old,csr_new,mstatus,mepc,mcause,mtval");
+    event_seq = 0;
     expected_retired = 0;
     observed_traps = 0;
+    have_previous_event = 0;
+    previous_next_pc = 0;
   end
 
   always @(posedge clk) begin
     if (reset_n) begin
+      if (have_previous_event && (previous_next_pc !== pc)) begin
+        $display("FAIL: control-flow transition mismatch after event %0d expected_pc=%08x actual_pc=%08x",
+                 event_seq-1, previous_next_pc, pc);
+        $fatal(1);
+      end
       if (!x0_is_zero) begin
         $display("FAIL: x0 changed from zero at pc=%08x", pc);
         $fatal(1);
@@ -70,19 +80,22 @@ module rv32_retirement_trace_monitor #(
       end
 
       $fdisplay(trace_fd,
-        "%0d,%08x,%08x,%08x,%0d,%0d,%08x,%0d,%08x,%08x,%08x,%08x,%08x,%08x,%1x,%0d,%03x,%08x,%08x,%08x,%08x,%08x,%08x",
-        retired_count, pc, instruction, next_pc, rd,
+        "%0d,%0d,%08x,%08x,%08x,%0d,%0d,%08x,%0d,%08x,%08x,%08x,%08x,%08x,%08x,%1x,%0d,%03x,%08x,%08x,%08x,%08x,%08x,%08x",
+        event_seq, retired_count, pc, instruction, next_pc, rd,
         (reg_write_intent && (rd != 0)), rd_value,
         trap, trap_cause, trap_value, effective_address, memory_address,
         memory_read_data, memory_write_data, memory_write_strobes,
         csr_write, csr_address, csr_old_value, csr_new_value,
         mstatus, mepc, mcause, mtval);
+      event_seq = event_seq + 1;
+      previous_next_pc = next_pc;
+      have_previous_event = 1;
     end
   end
 
   final begin
     if (trace_fd != 0) $fclose(trace_fd);
-    $display("PASS: retirement monitor recorded %0d retired instructions and %0d traps",
-             expected_retired, observed_traps);
+    $display("PASS: retirement monitor recorded %0d events (%0d retired, %0d traps)",
+             event_seq, expected_retired, observed_traps);
   end
 endmodule
