@@ -125,10 +125,11 @@ jobs:
           vvp build/booth_sim | tee build/gtkwave_sim.log
       - name: Validate waveform with GTKWave conversion utilities
         run: |
-          gtkwave --version
+          vcd2fst --help >/dev/null
+          fst2vcd --help >/dev/null
           vcd2fst build/booth_multiplier.vcd build/booth_multiplier.fst
           test -s build/booth_multiplier.fst
-          fst2vcd build/booth_multiplier.fst build/booth_roundtrip.vcd
+          fst2vcd -o build/booth_roundtrip.vcd build/booth_multiplier.fst
           test -s build/booth_roundtrip.vcd
       - name: Upload GTKWave-compatible waveforms
         if: always()
