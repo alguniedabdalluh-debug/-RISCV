@@ -21,5 +21,5 @@
 ## Limitations / open engineering gates
 - No FENCE, supervisor/user privilege, virtual memory, PMP, debug module, NMI, bus access-fault handling, or external peripheral bus.
 - CSR WARL behavior is deliberately restricted to the M-mode subset.
-- A combinational divider/multiplier may dominate timing. Fmax cannot be claimed until a real FPGA part, constraints, and Quartus timing analysis exist.
+- RV32M multiplication is implemented by a separate combinational radix-4 Booth unit with a six-level carry-save compressor tree and one final adder. The divider remains combinational and may dominate timing. Fmax cannot be claimed until a real FPGA part, constraints, and Quartus timing analysis exist.
 - Board reset polarity/vector, interrupt synchronization, memory implementation and pinout must be reviewed after board selection.
