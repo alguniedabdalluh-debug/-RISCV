@@ -47,8 +47,11 @@ The DII v1 response is 704 bits (88 bytes). The client sends 64-bit little-endia
 - Sail source/release: [riscv/sail-riscv 0.13.1](https://github.com/riscv/sail-riscv/tree/0.13.1)
 - Pinned Linux x86-64 binary asset:
   `sail-riscv-Linux-x86_64.tar.gz`
-- The CI job checks the exact simulator version and that the selected default
-  configuration advertises an `rv32im...` ISA string before replay.
+- The CI job checks the exact simulator version, that the configured ISA string contains RV32IM and Zicsr, and that compressed extensions are disabled.
+  This is a minimum consistency check, not an assertion that all other Sail
+  extensions are disabled. In run #441 the emitted ISA string also advertised
+  A/F/D/V and additional Z/S extensions; the generated stream only exercises
+  the selected RV32I/RV32M/Zicsr operations and listed synchronous trap cases.
 - The DUT trace is produced by the existing Icarus simulation job and passed
   as a workflow artifact; the Sail job does not regenerate or modify it.
 
@@ -147,8 +150,8 @@ The DUT testbench memory is still only 1 KiB, and this is a directed three-word 
 
 The direct tandem checker reads the 19-word FPGA demo HEX image and appends
 a deterministic coverage stream. GitHub Actions run
-[#432](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47153682461),
-commit `0cb7cece05c50418f05cd2c9476e6f66a758dc42`, passed all seven jobs.
+[#441](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47154434104),
+RTL/test commit `f9d7ffbb97cafb65e41f42229a048a2d7d50b9ac`, passed all seven jobs.
 Its `dii-tandem-reference` job reported:
 
 - **441 directly injected instruction events** matched between the DUT and
@@ -175,10 +178,12 @@ Its `dii-tandem-reference` job reported:
   the DUT deliberately raises address-misaligned exceptions. The tandem
   comparison does not label this configurable execution-environment behavior
   as an implementation bug.
-- The DII stream uses seed `0x0D11C0DE`. Sail is configured with the C
-  compressed extension disabled (`Zca/Zcf/Zcd` disabled), so both sides use
-  32-bit instruction alignment (`IALIGN=32`). The script checks the emitted
-  ISA string before starting the tandem run.
+- The DII stream uses seed `0x0D11C0DE`. Sail is configured with the compressed
+  extensions disabled (`Zca/Zcf/Zcd` disabled), so both sides use 32-bit
+  instruction alignment (`IALIGN=32`). The script checks this condition before
+  starting the tandem run. Sail's emitted ISA string also advertises additional
+  model extensions beyond this core's selected profile; the stream does not
+  claim to test those additional extensions.
 - A separate **138-instruction EndOfTrace probe** verifies restart of PC and
   DII event order, reset of GPRs and `mscratch`, zeroed first/middle/final
   firmware RAM words, and all 64 distinct words written by the preceding DII

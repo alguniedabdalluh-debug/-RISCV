@@ -109,7 +109,7 @@ retirement-trace replay:
   retired-instruction counter. The endpoint reports `intr=0` because this
   DII test path does not inject asynchronous interrupts.
 
-CI run [#432](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47153682461)
+CI run [#441](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47154434104)
 passed all seven jobs. Its direct tandem job matched 441 instruction events
 and a 138-instruction EndOfTrace reset probe, including post-reset zero checks
 for all 64 unique memory words written by the DII stress campaign. The DII stream includes all 19
@@ -118,8 +118,11 @@ all six Zicsr operations, branch/jump/U-type coverage, 128 seeded random ALU/M
 instructions, 64 unique memory round trips over all 16 pages and both halves
 of the 64 KiB region, and four synchronous trap/MRET scenarios.
 
-Sail is run with its compressed extension disabled for this comparison so its
-instruction alignment matches the DUT's IALIGN=32. The stream does not compare
+Sail's compressed extensions are disabled for this comparison so its
+instruction alignment matches the DUT's IALIGN=32. The emitted Sail ISA string
+also advertises additional model extensions beyond the core's selected
+RV32I/RV32M/Zicsr profile; those extra extensions are not exercised by this
+stream. The stream does not compare
 data-address-misaligned behavior because that behavior is environment-defined;
 the DUT's chosen trap policy is checked separately in `tb_trap_csr.sv`.
 This remains bounded verification, not exhaustive proof or certification.

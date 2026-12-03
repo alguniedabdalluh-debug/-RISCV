@@ -23,9 +23,9 @@ The FPGA top has only clock, active-low reset, external interrupt, and eight LED
 
 ## Verification snapshot
 
-**CI run #432: all seven jobs passed**
+**CI run #441: all seven jobs passed**
 
-[GitHub Actions run #432](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47153682461), commit `0cb7cece05c50418f05cd2c9476e6f66a758dc42`, passed:
+[GitHub Actions run #441](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47154434104), RTL/test commit `f9d7ffbb97cafb65e41f42229a048a2d7d50b9ac`, passed:
 
 1. Icarus simulation and directed regression: 45-event smoke test, independent Python architectural oracle, four negative-control mutations, 1,600 RV32M results, 800 RV32I ALU results, trap/CSR/MRET/interrupt tests, all six Zicsr operations, and a 70-event extended RV32I trace.
 2. Direct DUT/Sail RVFI-DII tandem: 441 matching injected instructions and a 138-instruction EndOfTrace reset probe. Coverage includes all selected R/I register/immediate ALU operations, all eight RV32M operations, all six Zicsr operations, branch/jump/U-type behavior, 128 seeded random ALU/M operations, 64 unique non-zero memory writes round-tripped over all 16 pages and both halves of 64 KiB, byte/halfword lanes covered, then all 64 words re-read as zero after EndOfTrace; four synchronous trap/MRET scenarios.
@@ -37,7 +37,7 @@ The FPGA top has only clock, active-low reset, external interrupt, and eight LED
 
 Booth multiplier evidence: 401,024 independent signedness comparisons (100,256 operand pairs x four signedness modes) passed in the Python reference and the Icarus/Verilator testbenches. The core-level RV32M integration regression passed 1,600 results over 200 operand pairs.
 
-The direct DII endpoint is a simulation-only adapter, not the upstream TestRIG vengine. Sail is run with compressed instruction support disabled so its instruction alignment matches this 32-bit-only DUT. The DII adapter does not inject asynchronous interrupts; its DII interrupt flag remains zero. Data-address-misaligned behavior is checked locally because the RISC-V execution environment can permit or trap those accesses.
+The direct DII endpoint is a simulation-only adapter, not the upstream TestRIG vengine. Sail 0.13.1 is run with compressed extensions disabled so its instruction alignment matches this 32-bit-only DUT. In run #441, Sail's emitted ISA string still advertised additional model extensions (including A/F/D/V and multiple Z/S extensions); the tested stream exercises only the selected RV32I/RV32M/Zicsr operations and the documented trap/MRET cases. This is not coverage of the extra extensions advertised by Sail. The DII adapter does not inject asynchronous interrupts; its DII interrupt flag remains zero. Data-address-misaligned behavior is checked locally because the RISC-V execution environment can permit or trap those accesses. Icarus emits non-fatal `@*` array-sensitivity notices in some RTL/testbench arrays; the separate strict Verilator `-Wall` lint job passes.
 
 ## Repository map
 
