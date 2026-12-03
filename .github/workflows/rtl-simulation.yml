@@ -106,6 +106,17 @@ jobs:
           sudo apt-get install -y yosys
       - name: Elaborate and check synthesized RTL structure
         run: |
+          set -o pipefail
+          mkdir -p build
           yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv; hierarchy -check -top rv32im_zicsr_singlecycle_core; proc; opt; check -assert; stat'
           yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv; synth -top rv32m_booth_radix4; check -assert; stat' | tee build-booth-synth.log
           yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv; synth -top rv32im_zicsr_singlecycle_core; check -assert; stat' | tee build-core-synth.log
+      - name: Upload Yosys synthesis reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: yosys-synthesis-reports
+          path: |
+            build-booth-synth.log
+            build-core-synth.log
+          if-no-files-found: ignore
