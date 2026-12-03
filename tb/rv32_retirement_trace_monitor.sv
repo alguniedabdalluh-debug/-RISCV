@@ -34,6 +34,7 @@ module rv32_retirement_trace_monitor #(
   integer trace_fd;
   integer event_seq;
   integer expected_retired;
+  integer total_retired;
   integer observed_traps;
   logic have_previous_event;
   logic [31:0] previous_next_pc;
@@ -48,6 +49,7 @@ module rv32_retirement_trace_monitor #(
       "event_seq,retired_count,pc,insn,next_pc,rd,rd_write,rd_value,trap,trap_cause,trap_value,effective_address,memory_address,memory_read_data,memory_write_data,memory_wstrb,csr_write,csr_address,csr_old,csr_new,mstatus,mepc,mcause,mtval");
     event_seq = 0;
     expected_retired = 0;
+    total_retired = 0;
     observed_traps = 0;
     have_previous_event = 0;
     previous_next_pc = 0;
@@ -82,6 +84,7 @@ module rv32_retirement_trace_monitor #(
         end
       end else begin
         expected_retired = expected_retired + 1;
+        total_retired = total_retired + 1;
       end
 
       $fdisplay(trace_fd,
@@ -101,6 +104,6 @@ module rv32_retirement_trace_monitor #(
   final begin
     if (trace_fd != 0) $fclose(trace_fd);
     $display("PASS: retirement monitor recorded %0d events (%0d retired, %0d traps)",
-             event_seq, expected_retired, observed_traps);
+             event_seq, total_retired, observed_traps);
   end
 endmodule
