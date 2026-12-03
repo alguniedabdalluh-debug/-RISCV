@@ -20,13 +20,13 @@ module tb_fpga_demo_top;
     #17 reset_n = 1'b1;
 
     cycles = 0;
-    while ((retired_count_debug < 16) && (cycles < 100)) begin
+    while ((retired_count_debug < 17) && (cycles < 100)) begin
       @(posedge clk);
       cycles = cycles + 1;
     end
     @(negedge clk);
 
-    if (retired_count_debug < 16)
+    if (retired_count_debug < 17)
       $fatal(1, "Timeout: firmware did not retire seven instructions");
     if (dut.u_core.x[1] !== 32'd5)
       $fatal(1, "ADDI x1 failed: got %h", dut.u_core.x[1]);
@@ -52,7 +52,7 @@ module tb_fpga_demo_top;
       $fatal(1, "SH/LHU upper lane test failed: %h", dut.u_core.x[12]);
     if (dut.dmem[16] !== 32'h05a55a0c)
       $fatal(1, "Byte-lane RAM contents incorrect: %h", dut.dmem[16]);
-    if (pc_debug !== 32'h80000040)
+    if (pc_debug !== 32'h80000044)
       $fatal(1, "Unexpected PC after demo program: %h", pc_debug);
 
     // Verify reset vector and GPR reset. Data RAM is intentionally retained.
