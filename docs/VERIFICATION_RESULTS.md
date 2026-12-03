@@ -14,12 +14,13 @@
 ## Booth feature branch — verified CI
 - Branch: `feature/booth-radix4-multiplier`.
 - Commit: `ce8d471a11e3c3d522d6e0ba92a81e361ed77b11`.
-- GitHub Actions run [47020558171](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47020558171): all three jobs completed successfully.
+- GitHub Actions run [47021373362](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47021373362): all three jobs completed successfully, including the dedicated Zicsr regression.
 - Icarus Verilog:
   - Core directed smoke test passed; retired=43.
   - RV32M core-level differential test passed: 1,600 results across 200 operand pairs.
   - RV32I register-ALU differential test passed: 800 results across 80 operand pairs.
   - Trap/CSR test passed for synchronous traps, misalignment, read-only CSR protection, MRET, and vectored interrupt.
+  - New `tb_zicsr_ops.sv` passed all six Zicsr operations, zero-source write suppression, `rd=x0` write semantics, and read-only `mcycle` access.
   - Extended RV32I ALU, load/store lanes, branches, JAL/JALR, and U-type tests passed.
   - Dedicated Booth RTL stress test passed: 401,024 signedness checks over 100,256 operand pairs.
 - Independent Python Booth reference passed 401,024 comparisons over the same deterministic operand-pair sequence.
