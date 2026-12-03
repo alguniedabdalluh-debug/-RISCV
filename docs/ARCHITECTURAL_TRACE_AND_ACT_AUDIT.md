@@ -1,0 +1,88 @@
+# Architectural retirement trace and ACT applicability audit
+
+## Retirement event monitor (first integration stage)
+
+The testbench-only monitor `tb/rv32_retirement_trace_monitor.sv` is attached to `tb_top` through hierarchical RTL signals. It deliberately does not change the synthesizable core interface.
+
+The CSV artifact `build/retirement_trace.csv` records one row for each observed instruction boundary, with:
+- sequence / pre-edge `minstret`, current PC, instruction, and selected next PC;
+- destination register, effective register-write indication, and write value;
+- synchronous trap flag, cause, and trap value;
+- effective and aligned memory addresses, read data, write data, and byte strobes;
+- CSR write intent, CSR address, old/new values, and machine trap-state snapshots.
+
+Sampling is at the rising edge before nonblocking architectural state updates. Therefore PC, operands, result, memory controls, CSR old/new values, and `minstret` all describe the instruction being accepted at that edge. A trap entry is logged as an instruction boundary but is not counted as a retired instruction, matching this core's `minstret` behavior.
+
+The monitor currently checks:
+1. x0 remains zero at every sampled edge;
+2. the pre-edge retirement counter matches the number of preceding non-trapping instruction boundaries;
+3. a synchronous trap suppresses ordinary register writes, CSR writes, and data-memory stores.
+
+This is an observability/invariant layer, **not yet an independent ISA reference comparison**. It does not claim that the DUT's decoded instruction, result, branch target, load value, or CSR transition is architecturally correct. The next implementation stage must feed the trace to an independent model and compare each architectural event, then add deliberate fault injection to prove mismatches are detected.
+
+## Reference-model selection
+
+Sail RISC-V is the preferred independent semantic reference. The upstream project describes Sail as a formal ISA specification adopted by RISC-V International and provides a runnable `sail_riscv_sim` executable for ELF programs. Its model supports configurable ISA/platform behavior and trace facilities. Pin a specific Sail release/commit and configuration in the repository before relying on its output; do not silently follow a moving branch.
+
+Useful upstream references:
+- Sail RISC-V: https://github.com/riscv/sail-riscv
+- Sail model overview and executable simulator instructions: https://github.com/riscv/sail-riscv#using-the-sail-risc-v-specification
+
+A practical integration will need a reproducible ELF program image, a matching RV32 configuration, deterministic memory initialization, and a defined event format. The present core has a Harvard combinational-memory testbench contract rather than a standard bus or RVFI interface. The testbench monitor is therefore a first step, not a drop-in RVFI implementation. A future adapter can normalize its CSV events to a reference trace format or compare state snapshots at each retirement boundary.
+
+## ACT4 applicability assessment (3 December 2026)
+
+The upstream `riscv-arch-test` project currently documents ACT4 as a profile-oriented certification flow. It requires a UDB DUT configuration, DUT-specific `rvmodel_macros.h`, a linker script, and execution of generated ELF tests on the user's own DUT/testbench. The framework uses Sail to derive expected results. ACTs are explicitly not a replacement for additional processor verification.
+
+The project's selected instruction profile is **not an existing complete certification profile**:
+- It contains 39 selected RV32I instructions but excludes FENCE. Therefore it must not be configured or advertised as full RV32I.
+- It includes all eight RV32M arithmetic instructions.
+- It includes six Zicsr register/immediate operations, but only a restricted machine-mode CSR/trap implementation.
+- It does not implement the broader extensions and platform/privileged requirements of the published RVI20 or MC100 profile summaries.
+
+Consequently:
+1. Do not claim ACT certification, a complete ACT profile run, or full RV32I/RV32IM compliance.
+2. A future **non-certification, exploratory** ACT4 run may select individual unprivileged test files whose `TEST_CONFIG` requirements are met, beginning with RV32M and the implemented non-FENCE RV32I instructions. Every candidate file must be checked for prerequisites and environment assumptions before compilation.
+3. Do not claim the full RV32I suite is applicable while FENCE is absent. Do not run the full privileged suite as if the core implemented the complete machine-mode architecture; CSR masks, counters, interrupt behavior, and trap environment require per-test review.
+4. ACT4 setup is substantial (toolchain, Python/Ruby/UDB, Sail, UDB configuration, macros, linker script, and a test execution adapter). It should be a separate gated task after trace and memory-map contracts are stable.
+5. Passing a selected ACT test subset is only supplementary evidence; it is not certification.
+
+Upstream references:
+- ACT repository and framework requirements: https://github.com/riscv/riscv-arch-test
+- Certification Test Plan (draft): https://riscv.github.io/riscv-arch-test/ctp.html
+
+
+## First independent reference checker (fixed smoke program)
+
+The 43-event program in `tb_top.sv` is now checked by `scripts/retirement_reference_check.py`. This is a separate Python interpreter that decodes each instruction word from the captured trace and advances its own architectural state:
+- 32 integer registers with x0 hardwired to zero;
+- little-endian byte-addressed data memory for SW/SB/SH and LW/LBU/LHU;
+- the implemented multiply/divide/remainder operations exercised by this test;
+- the two CSR states exercised by this test (`mstatus` and `mscratch`), including the current core's implemented mstatus writable mask and hardwired MPP bits.
+
+For each of the 43 rows it compares PC, next PC, destination register, write enable/value, effective/aligned memory address, memory read/write data, byte strobes, CSR address/old/new values, and sampled mstatus. It also checks every fetched instruction against a separate golden PC-to-instruction map for the expected executed path, so a corrupted instruction fetch cannot become its own oracle input. Unsupported encodings fail closed. Four negative controls mutate the fetched instruction, a register result, next PC, and store byte-enable field; each corrupted trace must be rejected.
+
+This establishes an independently coded architectural oracle for **this fixed smoke program only**. It is not a complete ISA reference model and must not be described as Sail, ACT, random differential testing, or full-core verification.
+
+The trace monitor now uses a monotonically increasing `event_seq` independent of `retired_count`, because traps are observable instruction-boundary events but do not increment `minstret`. It also checks that each prior event's predicted next PC equals the PC sampled at the next event. The same monitor is attached to the trap/CSR regression with reset-aware accounting, so synchronous trap and interrupt entries exercise the side-effect suppression checks across repeated DUT resets.
+
+
+## Sail RVFI-DII differential evidence
+
+The first bounded Sail tandem check passed in CI run [47028816766](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47028816766). Sail 0.13.1 received the first 23 sequential DUT smoke instructions through RVFI-DII v1 and matched instruction words, trap flags, destination addresses/values, and PC progression. The checked prefix includes all eight RV32M operations.
+
+See [SAIL_RVFI_DII_INTEGRATION.md](SAIL_RVFI_DII_INTEGRATION.md) for protocol details and limitations. This first slice does not cover memory, CSR, exceptions, interrupts, branches/jumps, random programs, or full-core equivalence. The current follow-up extends the replay to a taken BEQ and U-type instructions; that extension is not counted as passed until its CI run succeeds.
+
+
+## Sail RVFI-DII smoke-trace extension
+
+Run [47029298885](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47029298885) passed the expanded 34-packet Sail replay. It compares the first 23 arithmetic instructions, then uses seven NOP fillers for the skipped memory section, followed by the taken BEQ, its target ADDI, LUI, and AUIPC. This validates the branch decision and PC-relative U-type result with explicit reset-PC normalization. It does not compare the skipped memory operations.
+
+The separate 61-event extended RV32I testbench trace passed in Sail CI run [47029684535](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47029684535). The compared non-memory instructions cover ALU operations, all six branch conditions, JAL, JALR, LUI, and AUIPC. Load/store instructions are now compared against Sail using the byte-addressed RVFI-DII memory fields. The directed test touches three words at offsets 0x40, 0x44, and 0x48; full 64 KiB memory coverage and random memory tests remain open.
+
+
+## Sail byte-lane memory evidence
+
+Run [47030494094](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47030494094) passed all five CI jobs. The extended trace compared Sail and DUT byte addresses, read/write masks, read/write data, and loaded register results for the directed SW/SB/SH/LB/LH/LBU/LHU sequence. The testbench's aligned 32-bit bus data/strobes are normalized to RVFI-DII byte-addressed semantics.
+
+Coverage is limited to three words in the testbench's 1 KiB data-memory array. It is not a full 64 KiB TestRIG memory test.

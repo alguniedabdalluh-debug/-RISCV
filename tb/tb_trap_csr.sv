@@ -10,6 +10,18 @@ module tb_trap_csr;
   integer i,j;
 
   rv32im_zicsr_singlecycle_core dut(.*);
+  rv32_retirement_trace_monitor #(.TRACE_PATH("build/trap_retirement_trace.csv")) u_retirement_trace(
+    .clk(clk), .reset_n(reset_n),
+    .pc(dut.pc), .instruction(dut.insn), .next_pc(dut.npc),
+    .rd(dut.rd), .reg_write_intent(dut.regwe), .rd_value(dut.rdval),
+    .trap(dut.exc), .trap_cause(dut.trap_cause), .trap_value(dut.trap_value),
+    .effective_address(dut.ea), .memory_address(dmem_addr),
+    .memory_read_data(dmem_rdata), .memory_write_data(dmem_wdata),
+    .memory_write_strobes(dmem_wstrb), .csr_write(dut.csrwe),
+    .csr_address(dut.ca), .csr_old_value(dut.csr_old), .csr_new_value(dut.csr_new),
+    .mstatus(dut.mstatus), .mepc(dut.mepc), .mcause(dut.mcause), .mtval(dut.mtval),
+    .retired_count(retire_count_debug), .x0_is_zero(dut.x[0] == 32'b0)
+  );
   always #5 clk=~clk;
   always @* begin
     imem_rdata=imem[imem_addr[8:2]];
@@ -79,13 +91,34 @@ module tb_trap_csr;
     run_trap_case(32'h00000073,32'd11,32'd0,"ECALL");
     run_trap_case(32'h00100073,32'd3,32'd16,"EBREAK");
     run_trap_case(32'hffffffff,32'd2,32'hffffffff,"illegal instruction");
+    run_trap_case(enc_i(12'h400,5'd0,3'b001,5'd5,7'b0010011),32'd2,
+                  enc_i(12'h400,5'd0,3'b001,5'd5,7'b0010011),"illegal SLLI upper immediate");
+    run_trap_case({7'b0100000,5'd1,5'd0,3'b001,5'd5,7'b0110011},32'd2,
+                  {7'b0100000,5'd1,5'd0,3'b001,5'd5,7'b0110011},"illegal SLL funct7");
+    run_trap_case(enc_i(12'd0,5'd0,3'b011,5'd5,7'b0000011),32'd2,
+                  enc_i(12'd0,5'd0,3'b011,5'd5,7'b0000011),"illegal load funct3");
+    run_trap_case(enc_s(12'd0,5'd0,5'd0,3'b011),32'd2,
+                  enc_s(12'd0,5'd0,5'd0,3'b011),"illegal store funct3");
+    run_trap_case(32'h0000000f,32'd2,32'h0000000f,"FENCE excluded from selected profile");
     run_trap_case(enc_i(12'd1,5'd0,3'b010,5'd5,7'b0000011),32'd4,32'd1,"misaligned LW");
+    run_trap_case(enc_i(12'd1,5'd0,3'b001,5'd5,7'b0000011),32'd4,32'd1,"misaligned LH");
     run_trap_case(enc_s(12'd1,5'd0,5'd0,3'b010),32'd6,32'd1,"misaligned SW");
+    run_trap_case(enc_s(12'd1,5'd0,5'd0,3'b001),32'd6,32'd1,"misaligned SH");
     run_trap_case(enc_j(21'd2,5'd0),32'd0,32'd18,"misaligned JAL target");
     run_trap_case(enc_i(12'd2,5'd0,3'b000,5'd0,7'b1100111),32'd0,32'd2,"misaligned JALR target");
     run_trap_case(enc_b(13'd2,5'd0,5'd0,3'b000),32'd0,32'd18,"misaligned branch target");
     run_trap_case(enc_i(12'hC00,5'd1,3'b001,5'd0,7'b1110011),32'd2,
                   enc_i(12'hC00,5'd1,3'b001,5'd0,7'b1110011),"write read-only cycle CSR");
+    run_trap_case(enc_i(12'hC00,5'd1,3'b010,5'd5,7'b1110011),32'd2,
+                  enc_i(12'hC00,5'd1,3'b010,5'd5,7'b1110011),"CSRRS write to read-only cycle CSR");
+    run_trap_case(enc_i(12'hC00,5'd1,3'b011,5'd5,7'b1110011),32'd2,
+                  enc_i(12'hC00,5'd1,3'b011,5'd5,7'b1110011),"CSRRC write to read-only cycle CSR");
+    run_trap_case(enc_i(12'hC00,5'd1,3'b110,5'd5,7'b1110011),32'd2,
+                  enc_i(12'hC00,5'd1,3'b110,5'd5,7'b1110011),"CSRRSI write to read-only cycle CSR");
+    run_trap_case(enc_i(12'hC00,5'd1,3'b111,5'd5,7'b1110011),32'd2,
+                  enc_i(12'hC00,5'd1,3'b111,5'd5,7'b1110011),"CSRRCI write to read-only cycle CSR");
+    run_trap_case(enc_i(12'h7FF,5'd0,3'b010,5'd5,7'b1110011),32'd2,
+                  enc_i(12'h7FF,5'd0,3'b010,5'd5,7'b1110011),"access unsupported CSR");
 
     // Machine external interrupt in vectored mtvec mode: BASE + 4*cause.
     for(i=0;i<128;i=i+1) begin imem[i]=32'h00000013; dmem[i]=0; end

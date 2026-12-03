@@ -8,16 +8,17 @@
 - FPGA board/device remains unselected.
 
 ## Current implementation
-The repository now contains an initial single-cycle RTL implementation, self-checking testbenches, and a GitHub Actions workflow. The active hardening work is on `hardening/rv32im-zicsr-v1` and is tracked in draft PR #1. Do not treat the RTL as a finished or fully compliant processor yet.
+The repository contains a single-cycle RTL implementation, self-checking testbenches, and a GitHub Actions workflow. The current feature branch integrates a dedicated radix-4 Booth multiplier for all RV32M multiply variants and is tracked in draft [PR #3](https://github.com/alguniedabdalluh-debug/-RISCV/pull/3). The RTL is not yet a finished or fully compliant processor.
 
 ## Verification snapshot
-Latest passing run: [GitHub Actions #49](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47013649175).
-- 640 RV32M differential results.
-- 800 RV32I register-ALU differential results.
-- Directed RV32I, CSR, trap, MRET, and interrupt tests.
+Latest passing Booth-branch run: [GitHub Actions #47020558171](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47020558171).
+- Icarus and Verilator Booth RTL tests: 401,024 signedness checks each.
+- Core-level RV32M integration: 1,600 differential results; RV32I ALU: 800 results.
+- Trap/CSR/MRET/interrupt, extended RV32I, and waveform VCD/FST conversion checks passed.
 - Strict Verilator lint passed without RTL warnings; Yosys structural check found zero problems and no inferred latches.
+- Formal verification, official RISC-V ACT, Quartus device timing, and physical FPGA testing remain open.
 
-See `docs/VERIFICATION_RESULTS.md` and `docs/IMPLEMENTATION_STATUS.md` for evidence and remaining gates.
+See `docs/VERIFICATION_RESULTS.md`, `docs/IMPLEMENTATION_STATUS.md`, `docs/BOOTH_MULTIPLIER.md`, and `docs/OPEN_SOURCE_REFERENCE_STUDY.md` for evidence and remaining gates.
 
 ## Repository map
 - `docs/`: architecture decisions, design guide, audit, instruction matrix, verification plan and results.

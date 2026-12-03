@@ -9,31 +9,26 @@ module rv32im_zicsr_singlecycle_core(
  (* ASYNC_REG = "TRUE", altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED" *) logic ext_irq_meta,ext_irq_sync;
  logic [63:0] mcycle,minstret;
  logic [31:0] insn,a,b,imm,rdval,npc,ea,csr_old,csr_new,trap_target,trap_cause,trap_value;
+ logic [63:0] booth_product;
+ logic booth_signed_a,booth_signed_b;
  logic [4:0] rs1,rs2,rd,shamt; logic [6:0] op,f7; logic [2:0] f3;
  logic regwe,csrwe,illegal,exc,branch,irq,wr_intent; logic [11:0] ca;
  logic [3:0] strobe; logic [7:0] lane;
  integer i;
  assign imem_addr=pc; assign pc_debug=pc; assign retire_count_debug=minstret[31:0];
+ // Keep instruction decode and multiplier operands outside the main combinational
+ // decode process. This makes the Booth input cone visibly acyclic to lint tools.
+ assign insn=imem_rdata;
+ assign op=insn[6:0]; assign f3=insn[14:12]; assign f7=insn[31:25];
+ assign rd=insn[11:7]; assign rs1=insn[19:15]; assign rs2=insn[24:20];
+ assign shamt=insn[24:20];
+ assign a=(rs1==0)?32'b0:x[rs1];
+ assign b=(rs2==0)?32'b0:x[rs2];
  assign irq=reset_n && ext_irq_sync && mstatus[3] && mie[11];
+ assign booth_signed_a=(f3==3'b001)||(f3==3'b010);
+ assign booth_signed_b=(f3==3'b001);
+ rv32m_booth_radix4 u_booth_mul(.a(a),.b(b),.signed_a(booth_signed_a),.signed_b(booth_signed_b),.product(booth_product));
 
- function automatic [31:0] mulh_ss(input logic [31:0] lhs,rhs);
-  /* verilator lint_off UNUSEDSIGNAL */
-  logic signed [63:0] product;
-  begin product=$signed({{32{lhs[31]}},lhs})*$signed({{32{rhs[31]}},rhs});mulh_ss=product[63:32];end
- /* verilator lint_on UNUSEDSIGNAL */
- endfunction
- function automatic [31:0] mulh_su(input logic [31:0] lhs,rhs);
-  /* verilator lint_off UNUSEDSIGNAL */
-  logic signed [63:0] product;
-  begin product=$signed({{32{lhs[31]}},lhs})*$signed({32'b0,rhs});mulh_su=product[63:32];end
- /* verilator lint_on UNUSEDSIGNAL */
- endfunction
- function automatic [31:0] mulh_uu(input logic [31:0] lhs,rhs);
-  /* verilator lint_off UNUSEDSIGNAL */
-  logic [63:0] product;
-  begin product={32'b0,lhs}*{32'b0,rhs};mulh_uu=product[63:32];end
- /* verilator lint_on UNUSEDSIGNAL */
- endfunction
  function automatic [31:0] csr_read(input logic [11:0] c);
   case(c)
    12'h300:csr_read=mstatus;12'h304:csr_read=mie;12'h305:csr_read=mtvec;12'h340:csr_read=mscratch;
@@ -43,8 +38,7 @@ module rv32im_zicsr_singlecycle_core(
   endcase
  endfunction
  always @* begin
-  insn=imem_rdata; op=insn[6:0];f3=insn[14:12];f7=insn[31:25];rd=insn[11:7];rs1=insn[19:15];rs2=insn[24:20];shamt=insn[24:20];
-  a=(rs1==0)?0:x[rs1];b=(rs2==0)?0:x[rs2];imm=0;rdval=0;npc=pc+4;ea=0;
+  imm=0;rdval=0;npc=pc+4;ea=0;
   regwe=0;csrwe=0;illegal=0;exc=0;branch=0;wr_intent=0;ca=insn[31:20];csr_old=csr_read(ca);csr_new=0;
   trap_cause=0;trap_value=0;trap_target={mtvec[31:2],2'b00};dmem_addr=0;dmem_wdata=0;dmem_wstrb=0;strobe=0;lane=0;
   if(pc[1:0]!=0) begin exc=1;trap_cause=0;trap_value=pc;end
@@ -53,10 +47,12 @@ module rv32im_zicsr_singlecycle_core(
    7'b0110011:begin
     regwe=1;
     if(f7==1) case(f3)
-     0:rdval=a*b;
-     1:rdval=mulh_ss(a,b);
-     2:rdval=mulh_su(a,b);
-     3:rdval=mulh_uu(a,b);
+     // The shared Booth unit computes all four RV32M multiply variants.
+     // MUL consumes the low word; the high-word variants select product[63:32].
+     0:rdval=booth_product[31:0];
+     1:rdval=booth_product[63:32];
+     2:rdval=booth_product[63:32];
+     3:rdval=booth_product[63:32];
      4:if(b==0)rdval=32'hffffffff;else if(a==32'h80000000&&b==32'hffffffff)rdval=a;else rdval=$signed(a)/$signed(b);
      5:rdval=(b==0)?32'hffffffff:a/b;
      6:if(b==0)rdval=a;else if(a==32'h80000000&&b==32'hffffffff)rdval=0;else rdval=$signed(a)%$signed(b);

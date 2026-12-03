@@ -1,38 +1,94 @@
-# Verification results — hardening pass 1
+# Verification results — 2026-12-03
 
-## Current working baseline
-- 32-bit RV32 single-cycle core, SystemVerilog.
-- Selected 53-instruction profile: 39 selected RV32I instructions (FENCE excluded), 8 RV32M, and 6 Zicsr.
+## Design baseline
+- 32-bit RV32 single-cycle SystemVerilog core.
+- Selected profile: 53 instructions = 39 selected RV32I (FENCE excluded), 8 RV32M, and 6 Zicsr.
 - MRET is an additional machine-control instruction and is not counted in the 53.
-- Core source: `rtl/rv32im_zicsr_singlecycle_core.sv`.
-- Board/device is not selected; no Quartus project, pinout, or timing constraints are committed.
+- Board/device remains unselected; no Quartus device fit, TimeQuest timing closure, or physical FPGA test is claimed.
 
-## Hardening changes completed on `hardening/rv32im-zicsr-v1`
-- Corrected CSR read-only classification to use address bits [11:10], fixing false rejection of writable machine CSRs.
-- Constrained MPP to Machine mode for this machine-only implementation; corrected reset, trap-entry, and MRET state handling.
-- Added a two-flop synchronizer for the active-high external interrupt input, with generic and Intel Quartus synchronizer attributes.
-- Corrected explicit comparison result sizing and byte-lane extraction.
-- Made Verilator lint warnings fatal in CI; current RTL lint is clean.
-- Added directed coverage across the selected 53 instruction mnemonics, MRET, synchronous traps, and vectored machine external interrupt entry.
+## Historical hardening baseline
+- GitHub Actions run [47013649175](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47013649175) passed the pre-Booth hardening baseline.
+- That run covered directed RV32I, CSR, trap, MRET, interrupt, 640 RV32M differential results, 800 RV32I register-ALU differential results, strict Verilator lint, and Yosys structural checking.
+- This historical run does not validate the later Booth feature branch.
 
-## Latest verified CI run
-- GitHub Actions run: [47013649175](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47013649175)
-- Icarus Verilog simulation: passed all five testbenches.
-- RV32M differential checks: 640 results across 80 operand pairs (16 directed + 64 seeded-random pairs).
-- RV32I register-ALU differential checks: 800 results across 80 operand pairs (16 directed + 64 seeded-random pairs).
-- Directed RV32I suite: passed, including load/store lanes, all six branch conditions, JAL/JALR, and U-type operations.
-- Trap/CSR suite: passed, including ECALL, EBREAK, illegal instruction, misaligned accesses/targets, read-only CSR protection, MRET, and vectored interrupt.
-- Verilator 5.032: `--lint-only --timing -Wall` passed with no RTL warnings.
-- Yosys structural elaboration: `hierarchy -check; proc; opt; check -assert` found 0 structural problems and reported no inferred latches. Yosys reports one expected warning that the asynchronous-read register-file array is expanded into registers.
-- Icarus emits sensitivity notices for `@*` blocks reading unpacked register-file and memory arrays. These are simulator sensitivity diagnostics; they are not compile failures and remain visible in logs.
+## Booth feature branch — verified CI
+- Branch: `feature/booth-radix4-multiplier`.
+- Commit: `4f5b84bbaa02e23fc44ace5588c2b59a615eafbc`.
+- Latest GitHub Actions run [47023467332](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47023467332): all four jobs completed successfully, including the new Z3-based formal invariant job.
+- Icarus Verilog:
+  - Core directed smoke test passed; retired=43.
+  - RV32M core-level differential test passed: 1,600 results across 200 operand pairs.
+  - RV32I register-ALU differential test passed: 800 results across 80 operand pairs.
+  - Trap/CSR test passed for synchronous traps, misalignment, read-only CSR protection across CSRRW/CSRRS/CSRRC/CSRRWI/CSRRSI/CSRRCI, MRET, vectored interrupt, unsupported CSR, illegal shift encodings, illegal load/store funct3, and excluded FENCE.
+  - New `tb_zicsr_ops.sv` passed all six Zicsr operations, zero-source write suppression, `rd=x0` write semantics, and read-only `mcycle` access.
+  - Extended RV32I ALU, load/store lanes, branches, JAL/JALR, and U-type tests passed.
+  - Dedicated Booth RTL stress test passed: 401,024 signedness checks over 100,256 operand pairs.
+- Independent Python Booth reference passed 401,024 comparisons over the same deterministic operand-pair sequence.
+- Verilator 5.032:
+  - Strict core RTL lint (`--lint-only --timing -Wall`) passed without RTL warnings.
+  - Booth testbench compiled and ran; 401,024 signedness checks passed.
+- GTKWave tooling:
+  - GTKWave, `vcd2fst`, and `fst2vcd` were present.
+  - VCD was generated, converted to FST, converted back to VCD, and the returned VCD passed signal-name checks for `product` and `booth_code`.
+  - Simulation and synthesis artifacts were uploaded by CI. This verifies waveform generation/conversion, not a manual visual inspection of the GTKWave GUI.
+- Yosys:
+  - Hierarchy, process lowering, optimization, structural check, and generic synthesis completed.
+  - `check -assert` reported 0 structural problems; no latches were inferred.
+  - Generic synthesis is a technology-independent estimate, not FPGA resource/timing closure.
+  - Yosys reports that the Booth intermediate arrays and register-file array are mapped to lists of registers. These are expected consequences of the current combinational arrays/register-file coding and must be considered in later device-specific resource analysis.
+  - Generic mapped statistics in this run: 9,842 cells for the standalone Booth module and 40,939 cells in the synthesized core hierarchy. These are Yosys generic logic cells, not Intel FPGA ALMs/LABs.
 
-## Not yet established — do not claim complete
-- Official RISC-V architectural compliance-suite pass or formal verification.
-- Exhaustive randomized testing of all load/store, branch, CSR, and exception combinations.
-- Quartus synthesis, fitting, TimeQuest timing closure, resource utilization, or maximum frequency.
-- Physical FPGA programming, board-level memory integration, reset/clock validation, and hardware bring-up.
-- The combinational multiply/divide path may be timing-critical; its feasibility must be measured on the selected FPGA device.
-- The combinational memory-read interface may not infer synchronous embedded block RAM directly; memory architecture must be evaluated against the selected FPGA.
+## Limited formal result — passed
+- `formal/booth_csa_formal.sv` instantiates the actual `rv32m_booth_radix4` RTL with arbitrary 32-bit operands and both signedness controls.
+- Yosys 0.52 generated the SMT model and Z3 proved that the sum of the 17 generated partial products equals the sum of the two final CSA rows modulo 2^68. CI job `formal-csa-invariant` passed in run [47023467332](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47023467332).
+- This is a proof of the CSA reduction-tree sum-preservation invariant only. It does not prove the Booth recoding table, full product equivalence, any RV32M instruction, or the full core.
 
-## Release gate
-Do not merge this hardening branch as a final implementation until the complete verification plan is reviewed, the selected device is synthesized and timed in Quartus, and board-level tests pass. The current pull request remains a draft.
+## Verification limits — still open
+- No full-multiplier equivalence proof, full-core formal proof, or official RISC-V Architectural Certification Tests (ACT) run.
+- The directed/random tests are substantial but not exhaustive over every instruction encoding, state combination, CSR interaction, or exception sequence.
+- A bounded Sail 0.13.1 RVFI-DII differential check passed for the first 23 sequential RV32I/M arithmetic instructions (including all eight RV32M operations), plus a taken BEQ, its target instruction, LUI, and AUIPC in CI run [47029298885](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47029298885). Seven intervening DUT memory events were replaced by NOP fillers; no memory comparison is claimed. This is not a complete-core reference comparison.
+- No Quartus Analysis & Synthesis, Fitter, TimeQuest timing report, device utilization, or maximum frequency is available because the FPGA part and board are not selected.
+- No physical FPGA programming, board-level memory integration, reset/clock validation, or hardware bring-up has been performed.
+- The combinational divider and multiplier may dominate the critical path; timing feasibility is unknown until the target device and constraints are defined.
+- The asynchronous-read instruction/data memory contract may not infer embedded block RAM directly; memory implementation must be reviewed for the selected FPGA.
+
+## Release policy
+Do not merge or label the processor as fully compliant, error-free, or hardware-ready on the basis of these tests. Keep PR #3 as a draft until the remaining architectural, formal, platform, and hardware gates are reviewed.
+
+## Independent retirement reference — smoke-program scope
+- The retirement monitor now emits a monotonically increasing `event_seq` separately from `retired_count`, so trap events cannot duplicate event identifiers.
+- At every sampled instruction boundary, the monitor checks that the previous event's predicted next PC equals the PC actually observed at the following boundary.
+- CI runs `scripts/retirement_reference_check.py` against the 43-event `tb_top` mixed RV32IM/Zicsr trace. This separate Python interpreter decodes the captured instruction words, maintains its own GPR state, byte-addressed memory, and the exercised `mstatus`/`mscratch` state, and compares PC transitions, register results, memory lanes/strobes, and CSR effects.
+- The checker includes four negative controls that corrupt the fetched instruction, a register result, next PC, and store byte-enable field; each mutation must be rejected.
+- Scope is deliberately limited to this fixed 43-event smoke program. This is not Sail integration, not random-program differential testing, and not full-core architectural verification. Unsupported instructions fail closed.
+
+
+## Independent Sail differential check — bounded first slice passed
+- CI run [47028816766](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47028816766) passed all five jobs, including `sail-rvfi-dii-reference`.
+- The job installs the pinned Sail RISC-V 0.13.1 Linux x86-64 release and verifies its reported version and RV32IM ISA string.
+- `scripts/sail_rvfi_dii_check.py` replays the first 23 DUT trace events over Sail RVFI-DII v1 and compares each instruction word, trap flag, destination register address/value, and PC before/after. All 23 matched, including MUL, MULH, MULHSU, MULHU, DIV, DIVU, REM, and REMU.
+- The initial run validated the arithmetic prefix; a later extension now also covers the taken BEQ smoke suffix and a separate 61-event extended RV32I trace with all six branch conditions, JAL, JALR, and U-type instructions. Memory instructions are NOP-substituted and not compared.
+- Sail's DII v1 `rvfi_order` field is not used because the pinned Sail source zero-initializes the packet and does not populate that field in the current DII path.
+- This is not a complete RVFI implementation on the DUT, not TestRIG/ACT4, and not full-core equivalence.
+
+
+## Sail RVFI-DII smoke and control-flow slice — passed
+- CI run [47029298885](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47029298885) passed all five jobs, including the pinned Sail reference job.
+- Sail 0.13.1 executed 34 DII packets: 23 actual DUT arithmetic instructions, seven NOP fillers replacing the memory portion, and four actual DUT suffix instructions.
+- All eight RV32M operations matched, as did the taken BEQ, branch target ADDI, LUI, and AUIPC. Instruction words, trap flags, destination addresses/values where applicable, and PC before/after matched.
+- This remains bounded: memory, CSR, traps, interrupts, JAL/JALR, and random programs are not covered by this smoke-trace comparison. The extended RV32I/JAL/JALR testbench trace is being added as a separate follow-up gate.
+
+
+## Sail RVFI-DII extended architectural comparison — passed
+- CI run [47029684535](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47029684535) passed all five jobs, including the pinned Sail reference job.
+- The `tb_top` replay processed 34 DII packets: 23 actual arithmetic instructions, seven NOP fillers replacing the memory section, and the taken BEQ plus its target ADDI, LUI, and AUIPC. All compared instruction/result/PC fields matched.
+- The `tb_rv32i_extended` replay processed 61 executed events. Sail matched the non-memory ALU and control-flow instructions, including all six branch conditions, JAL, JALR, LUI, and AUIPC. Load/store instructions were replaced by NOPs to preserve PC progression; their memory effects and load results were not checked.
+- PC-relative result normalization handles AUIPC/JAL/JALR and dependent ADDI/ADD values using tracked PC-origin taint. An earlier adapter attempt exposed a missing ADDI normalization; the adapter was corrected and the full Sail job then passed.
+- No CSR/trap/interrupt Sail comparison, randomized Sail differential test, external TestRIG vengine, ACT certification, or full-core proof is claimed.
+
+
+## Sail byte-lane memory comparison — passed
+- CI run [47030494094](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47030494094) passed all five jobs.
+- The extended trace executed 62 events. Sail and the DUT matched memory access byte addresses, byte masks, read/write data, and load destination values for SW, SB, SH, LB, LH, LBU, and LHU cases.
+- DUT bus values are 32-bit aligned words with lane-shifted write data and strobes. The checker normalizes these to the byte-addressed RVFI-DII representation before comparing.
+- The data-memory testbench is still a 1 KiB array, and the directed test covers three words at offsets 0x40, 0x44, and 0x48. This is not a full 64 KiB memory-map validation.

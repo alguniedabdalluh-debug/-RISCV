@@ -1,0 +1,19 @@
+[*] GTKWave Analyzer save file
+[dumpfile] "build/booth_radix4.vcd"
+[timestart] 0
+[size] 1920 1080
+[pos] -1 -1
+@28
+tb_booth_multiplier.a[31:0]
+tb_booth_multiplier.b[31:0]
+tb_booth_multiplier.product[63:0]
+@22
+tb_booth_multiplier.signed_a
+tb_booth_multiplier.signed_b
+tb_booth_multiplier.dut.booth_code[2:0]
+tb_booth_multiplier.dut.group_index
+tb_booth_multiplier.dut.partial[67:0]
+tb_booth_multiplier.dut.pp[0][67:0]
+tb_booth_multiplier.dut.level1[0][67:0]
+tb_booth_multiplier.dut.level3[0][67:0]
+tb_booth_multiplier.dut.level6[0][67:0]

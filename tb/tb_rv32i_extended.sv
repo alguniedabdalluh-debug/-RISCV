@@ -10,6 +10,18 @@ module tb_rv32i_extended;
   integer p,i,j,jal_index,auipc_index;
 
   rv32im_zicsr_singlecycle_core dut(.*);
+  rv32_retirement_trace_monitor #(.TRACE_PATH("build/rv32i_extended_trace.csv")) u_retirement_trace(
+    .clk(clk), .reset_n(reset_n),
+    .pc(dut.pc), .instruction(dut.insn), .next_pc(dut.npc),
+    .rd(dut.rd), .reg_write_intent(dut.regwe), .rd_value(dut.rdval),
+    .trap(dut.exc), .trap_cause(dut.trap_cause), .trap_value(dut.trap_value),
+    .effective_address(dut.ea), .memory_address(dmem_addr),
+    .memory_read_data(dmem_rdata), .memory_write_data(dmem_wdata),
+    .memory_write_strobes(dmem_wstrb), .csr_write(dut.csrwe),
+    .csr_address(dut.ca), .csr_old_value(dut.csr_old), .csr_new_value(dut.csr_new),
+    .mstatus(dut.mstatus), .mepc(dut.mepc), .mcause(dut.mcause), .mtval(dut.mtval),
+    .retired_count(retire_count_debug), .x0_is_zero(dut.x[0] == 32'b0)
+  );
   always #5 clk=~clk;
   always @* begin
     imem_rdata=imem[imem_addr[9:2]];
@@ -62,7 +74,8 @@ module tb_rv32i_extended;
     emit(enc_i(12'h01f,5'd2,3'b001,5'd6,7'b0010011));        // SLLI x6,x2,31
     emit(enc_i(12'h01f,5'd1,3'b101,5'd7,7'b0010011));        // SRLI x7,x1,31
 
-    emit(enc_i(12'd64,5'd0,3'b000,5'd8,7'b0010011));         // base = 64
+    emit({20'h80000,5'd8,7'b0110111});                       // base = 0x80000000
+    emit(enc_i(12'd64,5'd8,3'b000,5'd8,7'b0010011));         // base = 0x80000040
     emit({20'h89abd,5'd9,7'b0110111});                       // LUI x9
     emit(enc_i(12'hdef,5'd9,3'b000,5'd9,7'b0010011));        // ADDI x9,x9,-529
     emit(enc_s(12'd0,5'd9,5'd8,3'b010));                     // SW
@@ -76,7 +89,7 @@ module tb_rv32i_extended;
     emit(enc_i(12'd2,5'd8,3'b101,5'd15,7'b0000011));         // LHU after SH
     emit(enc_i(12'd1,5'd8,3'b000,5'd16,7'b0000011));         // LB after SB
 
-    emit(enc_i(12'd68,5'd0,3'b000,5'd8,7'b0010011));        // second word
+    emit(enc_i(12'd4,5'd8,3'b000,5'd8,7'b0010011));         // second word at base + 4
     emit(enc_s(12'd0,5'd2,5'd8,3'b000));                     // SB lane 0
     emit(enc_s(12'd1,5'd2,5'd8,3'b000));                     // SB lane 1
     emit(enc_s(12'd2,5'd2,5'd8,3'b000));                     // SB lane 2
@@ -86,7 +99,7 @@ module tb_rv32i_extended;
     emit(enc_i(12'd2,5'd8,3'b100,5'd30,7'b0000011));         // LBU lane 2
     emit(enc_i(12'd3,5'd8,3'b100,5'd31,7'b0000011));         // LBU lane 3
 
-    emit(enc_i(12'd72,5'd0,3'b000,5'd8,7'b0010011));        // halfword test word
+    emit(enc_i(12'd4,5'd8,3'b000,5'd8,7'b0010011));         // halfword test word at base + 8
     emit(enc_s(12'd0,5'd2,5'd8,3'b001));                     // SH lane 0
     emit(enc_s(12'd2,5'd2,5'd8,3'b001));                     // SH lane 1
     emit(enc_i(12'd2,5'd8,3'b101,5'd15,7'b0000011));         // LHU upper halfword

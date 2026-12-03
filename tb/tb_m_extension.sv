@@ -7,7 +7,7 @@ module tb_m_extension;
   logic [31:0] pc_debug, retire_count_debug;
   logic [31:0] imem [0:4095];
   logic [31:0] dmem [0:4095];
-  logic [31:0] expected [0:639];
+  logic [31:0] expected [0:1599];
   logic [31:0] a_val, b_val;
   logic signed [63:0] product_ss, product_su;
   logic [63:0] product_uu;
@@ -54,8 +54,10 @@ module tb_m_extension;
     p=0; result_count=0; seed=32'h6a09e667;
     for(i=0;i<4096;i=i+1) begin imem[i]=32'h00000013; dmem[i]=0; end
 
-    emit_load(5'd4,32'h00001000); // second result-memory bank, beyond signed 12-bit offsets
-    for(pair_index=0;pair_index<80;pair_index=pair_index+1) begin
+    emit_load(5'd4,32'h00001000); // second result-memory bank
+    emit_load(5'd5,32'h00002000); // third result-memory bank
+    emit_load(5'd6,32'h00003000); // fourth result-memory bank
+    for(pair_index=0;pair_index<200;pair_index=pair_index+1) begin
       case(pair_index)
         0: begin a_val=0; b_val=0; end
         1: begin a_val=0; b_val=32'hffffffff; end
@@ -73,6 +75,22 @@ module tb_m_extension;
         13: begin a_val=32'h7fffffff; b_val=32'h00000002; end
         14: begin a_val=32'h80000001; b_val=32'h00000003; end
         15: begin a_val=32'h0000ffff; b_val=32'hffff0001; end
+        16: begin a_val=32'h80000000; b_val=32'h00000002; end
+        17: begin a_val=32'h80000000; b_val=32'hfffffffe; end
+        18: begin a_val=32'h7fffffff; b_val=32'h00000003; end
+        19: begin a_val=32'h7fffffff; b_val=32'hfffffffd; end
+        20: begin a_val=32'h00000003; b_val=32'h00000002; end
+        21: begin a_val=32'hfffffffd; b_val=32'h00000002; end
+        22: begin a_val=32'h00000005; b_val=32'hfffffffe; end
+        23: begin a_val=32'hfffffffb; b_val=32'hfffffffe; end
+        24: begin a_val=32'h00000010; b_val=32'h00000004; end
+        25: begin a_val=32'h00000011; b_val=32'h00000004; end
+        26: begin a_val=32'h0000001f; b_val=32'h00000008; end
+        27: begin a_val=32'hffffffff; b_val=32'h00000002; end
+        28: begin a_val=32'h80000000; b_val=32'h00000000; end
+        29: begin a_val=32'h00000000; b_val=32'h80000000; end
+        30: begin a_val=32'hffffffff; b_val=32'h80000000; end
+        31: begin a_val=32'h80000001; b_val=32'hffffffff; end
         default: begin a_val=$urandom(seed); b_val=$urandom(seed); end
       endcase
 
@@ -106,7 +124,9 @@ module tb_m_extension;
         expected[result_count]=exp_val;
         imem[p]=enc_r(7'b0000001,5'd2,5'd1,op_index[2:0],5'd3); p=p+1;
         if(result_count<512) imem[p]=enc_s(result_count*4,5'd3,5'd0);
-        else imem[p]=enc_s((result_count-512)*4,5'd3,5'd4);
+        else if(result_count<1024) imem[p]=enc_s((result_count-512)*4,5'd3,5'd4);
+        else if(result_count<1536) imem[p]=enc_s((result_count-1024)*4,5'd3,5'd5);
+        else imem[p]=enc_s((result_count-1536)*4,5'd3,5'd6);
         p=p+1;
         result_count=result_count+1;
       end
@@ -116,13 +136,13 @@ module tb_m_extension;
     repeat(p+3) @(posedge clk);
     #1;
     for(i=0;i<result_count;i=i+1) begin
-      if(dmem[(i<512)?i:(i+512)]!==expected[i]) begin
-        $display("M-extension mismatch index=%0d expected=%h actual=%h",i,expected[i],dmem[(i<512)?i:(i+512)]);
+      if(dmem[(i<512)?i:((i<1024)?(i+512):((i<1536)?(i+1024):(i+1536)))]!==expected[i]) begin
+        $display("M-extension mismatch index=%0d expected=%h actual=%h",i,expected[i],dmem[(i<512)?i:((i<1024)?(i+512):((i<1536)?(i+1024):(i+1536)))]);
         $display("PC=%h retired=%0d",pc_debug,retire_count_debug);
         $fatal(1,"M-extension differential test failed");
       end
     end
-    $display("PASS: %0d RV32M differential results across 80 operand pairs",result_count);
+    $display("PASS: %0d RV32M differential results across 200 operand pairs",result_count);
     $finish;
   end
 endmodule

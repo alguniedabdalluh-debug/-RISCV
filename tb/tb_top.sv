@@ -5,7 +5,20 @@ module tb_top;
  logic [3:0] dmem_wstrb; logic trap_taken;
  logic [31:0] imem[0:127],dmem[0:127];
  integer i,j,cycles;
+
  rv32im_zicsr_singlecycle_core dut(.*);
+ rv32_retirement_trace_monitor u_retirement_trace(
+  .clk(clk), .reset_n(reset_n),
+  .pc(dut.pc), .instruction(dut.insn), .next_pc(dut.npc),
+  .rd(dut.rd), .reg_write_intent(dut.regwe), .rd_value(dut.rdval),
+  .trap(dut.exc), .trap_cause(dut.trap_cause), .trap_value(dut.trap_value),
+  .effective_address(dut.ea), .memory_address(dmem_addr),
+  .memory_read_data(dmem_rdata), .memory_write_data(dmem_wdata),
+  .memory_write_strobes(dmem_wstrb), .csr_write(dut.csrwe),
+  .csr_address(dut.ca), .csr_old_value(dut.csr_old), .csr_new_value(dut.csr_new),
+  .mstatus(dut.mstatus), .mepc(dut.mepc), .mcause(dut.mcause), .mtval(dut.mtval),
+  .retired_count(retire_count_debug), .x0_is_zero(dut.x[0] == 32'b0)
+ );
  always #5 clk=~clk;
  always @* begin imem_rdata=imem[imem_addr[8:2]];dmem_rdata=dmem[dmem_addr[8:2]];end
  always @(posedge clk) if(reset_n) for(j=0;j<4;j=j+1) if(dmem_wstrb[j]) dmem[dmem_addr[8:2]][8*j+:8]<=dmem_wdata[8*j+:8];
