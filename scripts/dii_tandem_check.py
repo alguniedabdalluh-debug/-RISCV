@@ -11,6 +11,7 @@ import struct
 import subprocess
 import sys
 import time
+import random
 from pathlib import Path
 
 SAIL_VERSION = "0.13.1"
@@ -178,6 +179,54 @@ def build_program(hex_path):
         enc_lui(30, 0x12345),
         (0x1 << 12) | (31 << 7) | 0x17,  # AUIPC x31,0x1
     ])
+    # Reproducible randomized register-ALU and memory round-trip stress.
+    # The fixed seed makes every failing stream exactly replayable from CI logs.
+    stress_seed = 0xD11C0DE
+    rng = random.Random(stress_seed)
+    destinations = [r for r in range(1, 32)]
+    sources = list(range(32))
+    r_ops = [
+        (0x00, 0), (0x20, 0), (0x00, 1), (0x00, 2), (0x00, 3),
+        (0x00, 4), (0x00, 5), (0x20, 5), (0x00, 6), (0x00, 7),
+        (0x01, 0), (0x01, 1), (0x01, 2), (0x01, 3),
+        (0x01, 4), (0x01, 5), (0x01, 6), (0x01, 7),
+    ]
+    for _ in range(128):
+        rd = rng.choice(destinations)
+        rs1 = rng.choice(sources)
+        if rng.randrange(3) == 0:
+            funct7, funct3 = rng.choice(r_ops)
+            rs2 = rng.choice(sources)
+            words.append(enc_r(funct7, rs2, rs1, funct3, rd))
+        else:
+            funct3 = rng.choice((0, 2, 3, 4, 6, 7, 1, 5))
+            if funct3 in (1, 5):
+                shamt = rng.randrange(32)
+                immediate = shamt if funct3 == 1 or rng.randrange(2) == 0 else (0x400 | shamt)
+            else:
+                immediate = rng.randrange(-2048, 2048)
+            words.append(enc_i(immediate, rs1, funct3, rd))
+
+    # Exercise all 16 pages of the 64 KiB DII RAM with aligned SB/SH/SW
+    # followed by matching LB/LBU, LH/LHU, or LW loads.
+    memory_sources = [r for r in range(1, 32) if r != 22]
+    for index in range(64):
+        page = index % 16
+        store_f3 = index % 3  # SB, SH, SW, evenly distributed
+        width = 1 << store_f3
+        offset = rng.randrange(4096) & ~(width - 1)
+        load_f3 = (
+            rng.choice((0, 4)) if store_f3 == 0 else
+            rng.choice((1, 5)) if store_f3 == 1 else 2
+        )
+        rs2 = rng.choice(memory_sources)
+        rd = rng.choice(memory_sources)
+        words.append(enc_lui(22, 0x80000 + page))
+        words.append(enc_s(offset, rs2, 22, store_f3))
+        words.append(enc_i(offset, 22, load_f3, rd, 0x03))
+
+    print(f"INFO: deterministic DII stress seed=0x{stress_seed:08x}; "
+          "128 randomized ALU/M instructions and 64 memory round trips across 16 pages")
     return words
 
 
