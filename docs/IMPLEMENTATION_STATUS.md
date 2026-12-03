@@ -1,4 +1,11 @@
-# Implementation status — 2026-12-03
+# Implementation status — 2026-12-04
+
+## Latest verified changes
+- Current PR #8 head `494b5bf241e9e5dc1e4039a127f4280f9bdc33e0` passed all seven CI jobs in run [#477](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47215443512).
+- The FPGA top asynchronously asserts reset and releases it synchronously after two rising clock edges; the new system-level reset test passed in CI #476.
+- The core and wrappers now implement instruction/data access-fault signaling (causes 1/5/7), with a five-case regression passed in CI #477.
+- The four CSR hardening regressions for write intent, mandatory identification/configuration CSRs, MIP field-level writes, and machine counters passed in CI #475.
+- **Scope is fixed at 53 instructions.** The target is 39 selected RV32I instructions (FENCE excluded), eight RV32M instructions, and six Zicsr operations. MRET is additional machine-control behavior outside the 53-instruction count. There is no 60-instruction target or missing seven-instruction gap.
 
 ## Architecture baseline
 - 32-bit RV32 single-cycle SystemVerilog core.
@@ -29,7 +36,7 @@
 - No physical FPGA programming or board-level bring-up.
 - Divider and multiplier combinational paths may dominate timing.
 - Asynchronous-read memory interfaces may not infer embedded block RAM on the final device.
-- PR #3 remains a draft and must not be merged as a final release until these gates are reviewed.
+- PR #8 remains a draft and must not be merged as a final release until these gates are reviewed.
 
 ## Reference policy
 The project's Harris & Harris material, Single-Cycle lecture/lab, architecture decision, instruction matrix, and project audit guide the design. Ibex, CORE-V, RISC-V ACT/Sail, Icarus, Verilator, GTKWave, and Yosys/nextpnr are reference projects/tooling; external RTL is not copied wholesale.
@@ -69,3 +76,38 @@ The project's Harris & Harris material, Single-Cycle lecture/lab, architecture d
 - GitHub Actions run [#444](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47189101624), commit `8a53d0b0b78d02b9aa8725874b534baa75b01a02`, passed all seven jobs: Icarus simulation, Verilator lint/stress, Yosys structural check, FPGA demo simulation, direct DUT/Sail tandem, Sail trace replay, and CSA invariant proof.
 - The new test emitted: `PASS: external IRQ synchronization, global masking, trap stacking, deassertion, and MRET`.
 - This is a verification-only change; no processor RTL was modified. The test covers a focused interrupt scenario, not exhaustive interrupt/privilege verification.
+
+## CSR write-intent correction — verified in CI #475
+- A code review found a Zicsr architectural defect: CSRRS/CSRRC register-source write intent was incorrectly derived from the source register value (`a != 0`) rather than the encoded source register index. A nonzero source register containing zero must still request a CSR write; this distinction matters for read-only CSR access traps.
+- RTL is corrected to derive CSRRS/CSRRC write intent from `rs1 != x0`. The same encoded field is the zimm value for immediate forms.
+- Added `tb/tb_zicsr_write_intent.sv`: positive controls verify x0/zimm=0 suppress writes to read-only `mcycle`; negative tests verify CSRRS/CSRRC with `rs1=x3` and `x3=0` against all four read-only user counter aliases, plus CSRRSI/CSRRCI with nonzero zimm, raise illegal-instruction traps without destination-register or memory side effects.
+- Added the test to the Icarus CI workflow. GitHub Actions run #475 passed all seven jobs on the exact tested commit.
+## Mandatory machine identification CSRs — verified in CI #475
+- A second ISA audit found that the machine identification CSRs were absent from the implemented-address decode. The current privileged specification requires `misa`, `mvendorid`, `marchid`, `mimpid`, and `mhartid` to be readable; zero is permitted for the unimplemented/non-commercial identification fields, and `misa` may be exposed as all-read-only zero.
+- The CSR read path now exposes `misa` as hardwired zero, and returns zero for `mvendorid`, `marchid`, `mimpid`, and `mhartid`. Writes to the hardwired-zero WARL `misa` are accepted and ignored; the ID registers retain read-only protection from their CSR address encoding.
+- Added `tb/tb_mandatory_machine_csrs.sv` to verify all five reads, legal ignored write to `misa`, illegal write to `mhartid`, trap metadata, and no unintended side effects.
+- Added the regression to Icarus CI. Verified in CI #475 on the exact tested PR-head commit.
+## MIP field-level write behavior — verified in CI #475
+- A focused privileged-ISA review found that treating all writes to `mip` as illegal was too strict. The CSR is accessible, while individual bits such as machine external interrupt pending (MEIP) are read-only and reflect hardware/platform state.
+- The core now accepts CSR writes to `mip` but ignores them in this platform profile: MEIP remains driven by the synchronized external interrupt input and unimplemented interrupt-pending fields remain zero.
+- Added `tb/tb_mip_write_permissions.sv` to verify legal CSRRW/CSRRS/CSRRC/CSRRSI/CSRRCI writes to the read-only field view, no traps, and that software attempts to clear/set MEIP do not change the hardware-driven interrupt indication.
+- Added the test to Icarus CI. Status remains pending until the new simulation passes on the final PR head.
+## Machine counter CSR access — verified in CI #475
+- The core previously exposed only the read-only user counter aliases (`cycle/cycleh/instret/instreth`) while omitting their machine-level writable CSRs.
+- The RTL now implements `mcycle` at `0xB00`, `mcycleh` at `0xB80`, `minstret` at `0xB02`, and `minstreth` at `0xB82`; RV32 writes update the selected 32-bit half. User aliases `0xC00/0xC80/0xC02/0xC82` remain read-only.
+- Explicit writes to `minstret`/ `minstreth` take precedence over the automatic retirement increment on that same edge; otherwise the counter increments on each successfully retired instruction. `mcycle` increments each active clock, with explicit writes taking precedence for the addressed half.
+- Added `tb/tb_machine_counters.sv` to test all four writable halves, user read-only aliases, counter values, automatic increment behavior, and absence of unintended traps/side effects. Added the test to Icarus CI.
+- Verified in CI #475 on the exact tested PR-head commit.
+## Current ratified privileged-ISA mconfigptr compliance — verified in CI #475
+- The active specification baseline is being pinned to the RISC-V Ratified Specifications Library release v20260120 (Machine ISA 1.13; Unprivileged ISA RV32I 2.1, M 2.0, and Zicsr 2.0). The 20260120 privileged release preserves the Machine ISA 1.13 requirements from v20250508.
+- The Machine Configuration Pointer CSR `mconfigptr` (address `0xF15`) is required to be implemented and may return zero when no configuration data structure is published. The CSR is read-only.
+- RTL now exposes `mconfigptr=0`, recognizes it as a supported CSR, and relies on its read-only address encoding to trap on write attempts.
+- `tb/tb_mandatory_machine_csrs.sv` now checks legal zero-valued reads and an illegal write attempt to `mconfigptr`, in addition to the five machine identification CSRs and MISA behavior.
+- Status remains pending until the newest CI run on the exact PR head passes.
+
+
+## Memory access-fault support — verified in CI #477
+- Core inputs `imem_access_fault` and `dmem_access_fault` now allow the platform memory controller to report failed transactions.
+- Instruction fetch/load/store faults trap with causes 1/5/7 and update `mtval` with the faulting PC/effective address. Faults suppress architectural writes; alignment and illegal-decode priority is covered by the new directed test.
+- The FPGA demo wrapper detects addresses outside its mapped windows. The DII endpoint keeps instruction injection fault-free and detects out-of-range data accesses.
+- `tb_memory_access_faults.sv` passed all five scenarios in CI #477; all seven jobs passed on head `494b5bf241e9e5dc1e4039a127f4280f9bdc33e0`.

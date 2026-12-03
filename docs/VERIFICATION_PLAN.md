@@ -6,7 +6,7 @@
 3. RV32M integration: 1,600 differential results over 200 operand pairs.
 4. RV32I register-ALU: 800 differential results over 80 operand pairs.
 5. Directed load/store lanes, six branch conditions, JAL/JALR, and U-type operations.
-6. Six Zicsr operations, zero-source write suppression, rd=x0 behavior, read-only CSR reads and write rejection.
+6. Six Zicsr operations, zero-source write suppression, rd=x0 behavior, read-only CSR access semantics, mandatory machine identification and mconfigptr CSR visibility/MISA WARL behavior, field-level MIP writes, and writable machine counter/read-only user alias behavior.
 7. Synchronous traps, illegal decode cases, misalignment, MRET, and vectored external interrupt.
 8. Booth unit: 256 directed plus 100,000 seeded-random operand pairs × four signedness modes = 401,024 checks in Icarus and Verilator.
 9. Independent Python Booth arithmetic reference: 401,024 comparisons.

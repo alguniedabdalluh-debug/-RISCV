@@ -34,9 +34,11 @@ The ROM and RAM are separate Harvard memories and intentionally share the same b
 - Instruction reads are combinational.
 - Data reads are combinational.
 - Data writes occur on the rising clock edge and honor each byte of `dmem_wstrb`.
-- Stores are suppressed while `reset_n` is low.
+- Stores are suppressed while the synchronized core reset is low.
+- External `reset_n` asserts the reset asynchronously; its deassertion passes through a two-flop synchronizer and is released to the core only after two rising clock edges.
 - Core reset resets the processor state but intentionally does not clear data RAM.
-- Out-of-range instruction reads return a NOP; out-of-range data reads return zero and writes are ignored by the wrapper.
+- Out-of-range instruction fetches assert `imem_access_fault`; the core raises instruction access-fault cause 1 and records the faulting PC in `mtval`.
+- Out-of-range data reads return zero electrically but assert `dmem_access_fault`; valid loads/stores raise causes 5/7 and record the effective address in `mtval`. Faulting stores are suppressed, and misalignment/illegal-decode exceptions keep priority.
 
 The current single-cycle core has no memory ready/valid or wait-state interface. The combinational read behavior must be preserved unless the core and its pipeline/control contract are redesigned. In particular, do not assume that the 64 KiB array will infer embedded block RAM: asynchronous read behavior may map to logic or MLAB resources. Resource use, Fmax, and timing are device- and Quartus-version-dependent and have not yet been measured.
 
@@ -89,14 +91,16 @@ Expected results after 18 retired instructions:
 7. PC after the 18-instruction program.
 8. GPR and retirement-counter reset behavior.
 9. Retention of RAM words 0, 16, and 16383 across core reset.
-10. A global simulation timeout.
+10. Asynchronous reset assertion and two-clock synchronous reset release.
+11. Out-of-range instruction-fetch, load, and store access faults, including trap metadata and side-effect suppression.
+12. A global simulation timeout.
 
 ## FPGA top-level I/O contract
 
 | Direction | Port | Purpose |
 |---|---|---|
 | Input | `clk` | Board oscillator input; constrain only after confirming its frequency |
-| Input | `reset_n` | Active-low core reset |
+| Input | `reset_n` | Active-low reset; asynchronous assertion and synchronized two-clock deassertion before the core runs |
 | Input | `ext_irq` | Optional active-high external interrupt request; synchronize/source policy must follow the core contract |
 | Output | `led[7:0]` | Diagnostic status bits |
  

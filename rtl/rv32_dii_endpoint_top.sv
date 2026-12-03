@@ -32,6 +32,7 @@ module rv32_dii_endpoint_top (
   localparam integer DII_MEMORY_WORDS = 16384;
 
   logic [31:0] imem_addr, dmem_addr, dmem_wdata, dmem_rdata;
+  logic imem_access_fault, dmem_access_fault;
   logic [3:0] dmem_wstrb;
   logic trap_taken;
   logic [31:0] dmem [0:DII_MEMORY_WORDS-1];
@@ -45,6 +46,9 @@ module rv32_dii_endpoint_top (
   integer i;
   integer lane_shift;
 
+  assign imem_access_fault = 1'b0; // Instructions are injected directly by the host.
+  assign dmem_access_fault = !((dmem_addr >= DII_MEMORY_BASE) &&
+                               ((dmem_addr - DII_MEMORY_BASE) < 32'd65536));
   assign opcode = dii_insn[6:0];
   assign funct3 = dii_insn[14:12];
   assign insn_debug = dii_insn;
@@ -148,10 +152,12 @@ module rv32_dii_endpoint_top (
     .ext_irq(ext_irq),
     .imem_addr(imem_addr),
     .imem_rdata(dii_insn),
+    .imem_access_fault(imem_access_fault),
     .dmem_addr(dmem_addr),
     .dmem_wdata(dmem_wdata),
     .dmem_wstrb(dmem_wstrb),
     .dmem_rdata(dmem_rdata),
+    .dmem_access_fault(dmem_access_fault),
     .trap_taken(trap_taken),
     .pc_debug(pc_debug),
     .retire_count_debug(retired_count_debug)

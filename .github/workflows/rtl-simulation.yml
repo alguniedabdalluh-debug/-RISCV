@@ -60,6 +60,36 @@ jobs:
         run: |
           set -o pipefail
           vvp build/zicsr_ops_sim | tee build/zicsr_ops.log
+      - name: Compile machine counter CSR regression
+        run: iverilog -g2012 -Wall -s tb_machine_counters -o build/machine_counters_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_machine_counters.sv
+      - name: Run machine counter CSR regression
+        run: |
+          set -o pipefail
+          vvp build/machine_counters_sim | tee build/machine_counters.log
+      - name: Compile MIP write-permission regression
+        run: iverilog -g2012 -Wall -s tb_mip_write_permissions -o build/mip_write_permissions_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_mip_write_permissions.sv
+      - name: Run MIP write-permission regression
+        run: |
+          set -o pipefail
+          vvp build/mip_write_permissions_sim | tee build/mip_write_permissions.log
+      - name: Compile mandatory machine CSR regression
+        run: iverilog -g2012 -Wall -s tb_mandatory_machine_csrs -o build/mandatory_machine_csrs_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_mandatory_machine_csrs.sv
+      - name: Run mandatory machine CSR regression
+        run: |
+          set -o pipefail
+          vvp build/mandatory_machine_csrs_sim | tee build/mandatory_machine_csrs.log
+      - name: Compile CSR write-intent regression
+        run: iverilog -g2012 -Wall -s tb_zicsr_write_intent -o build/zicsr_write_intent_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_zicsr_write_intent.sv
+      - name: Run CSR write-intent regression
+        run: |
+          set -o pipefail
+          vvp build/zicsr_write_intent_sim | tee build/zicsr_write_intent.log
+      - name: Compile memory access-fault regression
+        run: iverilog -g2012 -Wall -s tb_memory_access_faults -o build/memory_access_faults_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_memory_access_faults.sv
+      - name: Run memory access-fault regression
+        run: |
+          set -o pipefail
+          vvp build/memory_access_faults_sim | tee build/memory_access_faults.log
       - name: Compile extended RV32I testbench
         run: iverilog -g2012 -Wall -s tb_rv32i_extended -o build/rv32i_extended_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/rv32_retirement_trace_monitor.sv tb/tb_rv32i_extended.sv
       - name: Run extended RV32I tests
@@ -95,6 +125,7 @@ jobs:
             build/retirement_trace.csv
             build/trap_retirement_trace.csv
             build/rv32i_extended_trace.csv
+            build/memory_access_faults.log
             build/*.vcd
             build/*.fst
             tb/booth_radix4.gtkw

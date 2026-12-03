@@ -1,5 +1,13 @@
 # Source and verification status
 
+Updated: 2026-12-04
+
+## Current verified branch head
+- PR #8 draft head `494b5bf241e9e5dc1e4039a127f4280f9bdc33e0` passed all seven jobs in CI #477.
+- The FPGA reset-release synchronizer passed the system-level test in CI #476.
+- Instruction/data memory access-fault traps and their five directed priority/side-effect scenarios passed in CI #477.
+- CSR write intent, mandatory machine CSRs/mconfigptr, MIP permissions, and machine counters passed in CI #475.
+
 Updated: 2026-12-03
 
 ## Approved design target
@@ -11,8 +19,8 @@ Updated: 2026-12-03
 ## Active RTL
 - `rtl/rv32im_zicsr_singlecycle_core.sv`: single-cycle core, configurable reset vector, selected RV32I operations, RV32M, Zicsr, machine-mode exception/interrupt handling, and MRET.
 - `rtl/rv32m_booth_radix4.sv`: combinational radix-4 modified Booth multiplier used for MUL, MULH, MULHSU, and MULHU.
-- `rtl/rv32_fpga_demo_top.sv`: board-neutral FPGA demonstration top with a 256 x 32-bit instruction ROM and 16K x 32-bit data RAM (64 KiB).
-- `rtl/rv32_dii_endpoint_top.sv`: simulation-only direct instruction-injection endpoint. This is deliberately not included in the FPGA Quartus source set.
+- `rtl/rv32_fpga_demo_top.sv`: board-neutral FPGA demonstration top with synchronized reset release, explicit out-of-range instruction/data access-fault signaling, a 256 x 32-bit instruction ROM, and 16K x 32-bit data RAM (64 KiB).
+- `rtl/rv32_dii_endpoint_top.sv`: simulation-only direct instruction-injection endpoint; it disables fetch faults for injected instructions and checks the 64 KiB data window. This is deliberately not included in the FPGA Quartus source set.
 
 ## Firmware and FPGA project
 - `firmware/demo.hex`: 19-word demonstration program; 18 RV32I instructions retire and the final instruction loops at the terminal PC.
@@ -21,7 +29,7 @@ Updated: 2026-12-03
 - The core's current memory contract uses combinational instruction/data reads and synchronous byte-strobe writes. Embedded block-RAM inference is not claimed.
 
 ## Test and tool inventory
-- Icarus Verilog: core smoke, RV32M, randomized RV32I ALU, trap/CSR/MRET/interrupt, Zicsr, extended RV32I, and Booth testbenches.
+- Icarus Verilog: core smoke, RV32M, randomized RV32I ALU, trap/CSR/MRET/interrupt, Zicsr, memory access-fault priority, extended RV32I, and Booth testbenches.
 - Verilator: strict core lint, independent Booth simulation, FPGA demo system simulation, and the C++-backed DII endpoint.
 - Python: independent Booth arithmetic reference, retirement-trace reference checks, Sail DII trace replay, and direct DUT/Sail tandem comparison.
 - Yosys: hierarchy/elaboration, structural checks, generic synthesis, and no-latch checks.
@@ -58,8 +66,10 @@ This is a bounded direct tandem campaign, not exhaustive verification of all pos
 - No Quartus Analysis & Synthesis, Fitter, TimeQuest timing analysis, device utilization, Fmax, or timing closure has been run.
 - No .sof programming image or physical FPGA bring-up has been produced.
 - No actual FPGA board/device has been selected; no pinout, I/O standard, clock frequency, or external memory interface can be finalized yet.
+- The project target and repository profile are both exactly 53 instructions: 39 selected RV32I (FENCE excluded), eight RV32M, and six Zicsr operations. MRET is additional machine-control behavior and is not counted in the 53.
 
 ## Current branch / review status
+- Active hardening PR #8: [Draft PR #8](https://github.com/alguniedabdalluh-debug/-RISCV/pull/8), branch `quality/rv32-csr-write-intent`; latest tested commit is `494b5bf241e9e5dc1e4039a127f4280f9bdc33e0`.
 - `feature/booth-radix4-multiplier`: Booth multiplier implementation and existing RTL verification baseline.
 - `feature/fpga-demo-system`: FPGA demo top, memories, firmware, testbench, and Quartus starter files; tracked by Draft PR #5.
 - `feature/test-rig-dii-endpoint`: separate simulation-only DII endpoint, TCP server, and direct Sail tandem tests; this branch is a verification extension on top of the FPGA demo branch.

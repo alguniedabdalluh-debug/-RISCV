@@ -3,8 +3,8 @@ module rv32im_zicsr_singlecycle_core #(
  parameter logic [31:0] RESET_PC = 32'h00000000
 )(
  input logic clk,reset_n,input logic ext_irq,
- output logic [31:0] imem_addr,input logic [31:0] imem_rdata,
- output logic [31:0] dmem_addr,output logic [31:0] dmem_wdata,output logic [3:0] dmem_wstrb,input logic [31:0] dmem_rdata,
+ output logic [31:0] imem_addr,input logic [31:0] imem_rdata,input logic imem_access_fault,
+ output logic [31:0] dmem_addr,output logic [31:0] dmem_wdata,output logic [3:0] dmem_wstrb,input logic [31:0] dmem_rdata,input logic dmem_access_fault,
  output logic trap_taken,output logic [31:0] pc_debug,output logic [31:0] retire_count_debug
 );
  logic [31:0] pc,x[0:31],mstatus,mie,mtvec,mscratch,mepc,mcause,mtval;
@@ -33,8 +33,11 @@ module rv32im_zicsr_singlecycle_core #(
 
  function automatic [31:0] csr_read(input logic [11:0] c);
   case(c)
+   12'h301:csr_read=32'b0; // MISA is present as a hardwired all-zero read-only WARL view.
+   12'hF11:csr_read=32'b0;12'hF12:csr_read=32'b0;12'hF13:csr_read=32'b0;12'hF14:csr_read=32'b0;12'hF15:csr_read=32'b0; // mconfigptr: no platform configuration structure is published.
    12'h300:csr_read=mstatus;12'h304:csr_read=mie;12'h305:csr_read=mtvec;12'h340:csr_read=mscratch;
    12'h341:csr_read=mepc;12'h342:csr_read=mcause;12'h343:csr_read=mtval;12'h344:csr_read={20'b0,ext_irq_sync,11'b0};
+   12'hB00:csr_read=mcycle[31:0];12'hB80:csr_read=mcycle[63:32];12'hB02:csr_read=minstret[31:0];12'hB82:csr_read=minstret[63:32];
    12'hC00:csr_read=mcycle[31:0];12'hC80:csr_read=mcycle[63:32];12'hC02:csr_read=minstret[31:0];12'hC82:csr_read=minstret[63:32];
    default:csr_read=0;
   endcase
@@ -58,6 +61,7 @@ module rv32im_zicsr_singlecycle_core #(
   trap_cause=0;trap_value=0;trap_target={mtvec[31:2],2'b00};dmem_wdata=0;dmem_wstrb=0;strobe=0;lane=0;
   if(pc[1:0]!=0) begin exc=1;trap_cause=0;trap_value=pc;end
   else if(irq) begin exc=1;trap_cause=32'h8000000B;end
+  else if(imem_access_fault) begin exc=1;trap_cause=32'd1;trap_value=pc;end
   else case(op)
    7'b0110011:begin
     regwe=1;
@@ -119,20 +123,25 @@ module rv32im_zicsr_singlecycle_core #(
     else if(insn==32'h00100073)begin exc=1;trap_cause=3;trap_value=pc;end
     else if(insn==32'h30200073)npc=mepc;
     else if(f3!=0)begin
-     if(!((ca==12'h300)||(ca==12'h304)||(ca==12'h305)||(ca==12'h340)||(ca==12'h341)||(ca==12'h342)||(ca==12'h343)||(ca==12'h344)||(ca==12'hC00)||(ca==12'hC80)||(ca==12'hC02)||(ca==12'hC82)))illegal=1;
+     if(!((ca==12'h300)||(ca==12'h301)||(ca==12'h304)||(ca==12'h305)||(ca==12'h340)||(ca==12'h341)||(ca==12'h342)||(ca==12'h343)||(ca==12'h344)||(ca==12'hB00)||(ca==12'hB80)||(ca==12'hB02)||(ca==12'hB82)||(ca==12'hC00)||(ca==12'hC80)||(ca==12'hC02)||(ca==12'hC82)||(ca==12'hF11)||(ca==12'hF12)||(ca==12'hF13)||(ca==12'hF14)||(ca==12'hF15)))illegal=1;
      case(f3[1:0])
       1:begin csr_new=f3[2]?{27'b0,rs1}:a;wr_intent=1;end
-      2:begin csr_new=csr_old|(f3[2]?{27'b0,rs1}:a);wr_intent=(f3[2]?rs1!=0:a!=0);end
-      3:begin csr_new=csr_old&~(f3[2]?{27'b0,rs1}:a);wr_intent=(f3[2]?rs1!=0:a!=0);end
+      2:begin csr_new=csr_old|(f3[2]?{27'b0,rs1}:a);wr_intent=(rs1!=0);end
+      3:begin csr_new=csr_old&~(f3[2]?{27'b0,rs1}:a);wr_intent=(rs1!=0);end
       default:illegal=1;
      endcase
-     if((ca[11:10]==2'b11)||(ca==12'h344))if(wr_intent)illegal=1;
+     if(ca[11:10]==2'b11)if(wr_intent)illegal=1;
      regwe=1;rdval=csr_old;csrwe=wr_intent;
     end else illegal=1;
    end
    default:illegal=1;
   endcase
   if(illegal)begin exc=1;trap_cause=2;trap_value=insn;end
+  else if(!exc && dmem_access_fault && ((op==7'b0000011)||(op==7'b0100011))) begin
+   exc=1;
+   trap_cause=(op==7'b0000011)?32'd5:32'd7;
+   trap_value=ea;
+  end
   if(exc)begin regwe=0;csrwe=0;dmem_wstrb=0;trap_target={mtvec[31:2],2'b00};if(mtvec[1:0]==1&&trap_cause[31])trap_target={mtvec[31:2],2'b00}+{trap_cause[29:0],2'b00};npc=trap_target;end
   trap_taken=exc;
  end
@@ -140,17 +149,25 @@ module rv32im_zicsr_singlecycle_core #(
   if(!reset_n)begin ext_irq_meta<=0;ext_irq_sync<=0;pc<=RESET_PC;mstatus<=32'h00001800;mie<=0;mtvec<=0;mscratch<=0;mepc<=0;mcause<=0;mtval<=0;mcycle<=0;minstret<=0;for(i=0;i<32;i=i+1)x[i]<=0;end
   else begin
    ext_irq_meta<=ext_irq;ext_irq_sync<=ext_irq_meta;
-   mcycle<=mcycle+1;
+   // Explicit M-mode counter writes take priority over the autonomous cycle increment.
+   if(!exc && csrwe && (ca==12'hB00)) mcycle<={mcycle[63:32],csr_new};
+   else if(!exc && csrwe && (ca==12'hB80)) mcycle<={csr_new,mcycle[31:0]};
+   else mcycle<=mcycle+1;
    if(exc)begin mepc<=pc;mcause<=trap_cause;mtval<=trap_value;mstatus[7]<=mstatus[3];mstatus[3]<=0;mstatus[12:11]<=2'b11;pc<=npc;end
    else begin
     pc<=npc;if(regwe&&rd!=0)x[rd]<=rdval;
     if(csrwe)case(ca)
      12'h300:mstatus<=(csr_new&32'h00000888)|32'h00001800;12'h304:mie<=csr_new&32'h00000800;
+     12'h301:; // MISA is exposed as all-zero WARL; writes are legally ignored.
+     12'h344:; // MIP writes are legal but read-only fields, including MEIP, ignore software writes.
      12'h305:mtvec<={csr_new[31:2],(csr_new[1:0]==1)?2'b01:2'b00};
      12'h340:mscratch<=csr_new;12'h341:mepc<={csr_new[31:2],2'b00};12'h342:mcause<=csr_new;12'h343:mtval<=csr_new;default:;
     endcase
     if(insn==32'h30200073)begin mstatus[3]<=mstatus[7];mstatus[7]<=1;mstatus[12:11]<=2'b11;end
-    minstret<=minstret+1;
+    // Explicit writes take priority over the automatic retirement increment.
+    if(!exc && csrwe && (ca==12'hB02)) minstret<={minstret[63:32],csr_new};
+    else if(!exc && csrwe && (ca==12'hB82)) minstret<={csr_new,minstret[31:0]};
+    else if(!exc) minstret<=minstret+1;
    end
    x[0]<=0;
   end

@@ -2,6 +2,8 @@
 // Regression for the two-flop external-interrupt synchronizer, global MIE
 // masking, trap stacking, level deassertion, and MRET return behavior.
 module tb_interrupt_mask;
+  logic imem_access_fault = 1'b0;
+  logic dmem_access_fault = 1'b0;
   logic clk = 0;
   logic reset_n = 0;
   logic ext_irq = 0;
