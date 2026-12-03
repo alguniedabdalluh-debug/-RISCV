@@ -47,24 +47,44 @@ module tb_mandatory_machine_csrs;
     imem[7]  = enc_i(12'd1, 5'd0, 3'b000, 5'd6);       // nonzero MISA write data
     imem[8]  = enc_csr(12'h301, 5'd6, 3'b001, 5'd0);  // CSRRW misa: legal WARL write, ignored
     imem[9]  = enc_csr(12'h301, 5'd0, 3'b010, 5'd7);  // verify misa remains zero
-    imem[10] = enc_csr(12'hF14, 5'd0, 3'b001, 5'd0);  // illegal write to read-only mhartid
+    imem[10] = enc_csr(12'hF15, 5'd0, 3'b010, 5'd9);  // read mandatory mconfigptr
+    imem[11] = enc_csr(12'hF14, 5'd0, 3'b001, 5'd0);  // illegal write to read-only mhartid
 
     repeat (2) @(negedge clk);
     reset_n = 1'b1;
-    repeat (14) @(posedge clk);
+    repeat (15) @(posedge clk);
     #1;
     if (dut.x[1] !== 32'b0 || dut.x[2] !== 32'b0 || dut.x[3] !== 32'b0 ||
-        dut.x[4] !== 32'b0 || dut.x[5] !== 32'b0 || dut.x[7] !== 32'b0)
+        dut.x[4] !== 32'b0 || dut.x[5] !== 32'b0 || dut.x[7] !== 32'b0 || dut.x[9] !== 32'b0)
       $fatal(1, "FAIL: mandatory machine identification CSR reads must return zero in this implementation");
     if (dut.mcause !== 32'd2)
       $fatal(1, "FAIL: write attempt to read-only mhartid must raise illegal-instruction");
-    if (dut.mepc !== 32'd40 || dut.mtval !== imem[10])
+    if (dut.mepc !== 32'd44 || dut.mtval !== imem[11])
       $fatal(1, "FAIL: mandatory CSR write trap did not preserve mepc/mtval");
     if (pc_debug !== 32'h00000100)
       $fatal(1, "FAIL: mandatory CSR test did not enter mtvec");
     if (dut.x[0] !== 32'b0 || dmem_wstrb !== 4'b0)
       $fatal(1, "FAIL: mandatory CSR test violated x0 or emitted memory side effects");
-    $display("PASS: mandatory machine CSR reads, hardwired-zero MISA WARL writes, and read-only mhartid protection");
+    // Separate reset probe confirms that mconfigptr is read-only as well as readable.
+    reset_n = 1'b0;
+    ext_irq = 1'b0;
+    for (i = 0; i < 128; i = i + 1) begin
+      imem[i] = 32'h00000013;
+      dmem[i] = 32'b0;
+    end
+    imem[64] = 32'h0000006f;
+    imem[0] = enc_i(12'd256, 5'd0, 3'b000, 5'd31);
+    imem[1] = enc_csr(12'h305, 5'd31, 3'b001, 5'd0);
+    imem[2] = enc_i(12'd1, 5'd0, 3'b000, 5'd6);
+    imem[3] = enc_csr(12'hF15, 5'd6, 3'b001, 5'd0); // attempt to write mconfigptr
+    repeat (2) @(negedge clk);
+    reset_n = 1'b1;
+    repeat (8) @(posedge clk);
+    #1;
+    if (dut.mcause !== 32'd2 || dut.mepc !== 32'd12 || dut.mtval !== imem[3] ||
+        pc_debug !== 32'h00000100)
+      $fatal(1, "FAIL: mconfigptr must remain read-only and trap on write attempts");
+    $display("PASS: mandatory machine ID reads, zero MISA WARL, read-only mhartid/mconfigptr, and mconfigptr=0");
     $finish;
   end
 endmodule
