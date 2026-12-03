@@ -20,7 +20,7 @@
   it to `0x80000000`. The simulation-only DII endpoint also uses
   `0x80000000` as its required injection entry PC.
 - Implemented synchronous causes: instruction-address-misaligned (0), illegal instruction (2), breakpoint (3), load-address-misaligned (4), store-address-misaligned (6), ECALL from M-mode (11).
-- CSR subset: mstatus, mie, mtvec, mscratch, mepc, mcause, mtval, mip read view, mcycle/minstret read views, mandatory machine identification reads (misa/mvendorid/marchid/mimpid/mhartid; zero-valued implementation).
+- CSR subset: mstatus, mie, mtvec, mscratch, mepc, mcause, mtval, mip read view (MEIP hardware-driven and read-only; writes ignored), mcycle/minstret read views, mandatory machine identification reads (misa/mvendorid/marchid/mimpid/mhartid; zero-valued implementation).
 - MRET is implemented as a control instruction but is not included in the 53-instruction count.
 - One active-high, level-sensitive external interrupt input is passed through a two-flop synchronizer inside the core, marked with generic and Intel Quartus synchronizer attributes. The source must hold the request until serviced and deassert it before MRET to avoid immediate re-entry. Device-side acknowledgement remains platform-specific.
 
