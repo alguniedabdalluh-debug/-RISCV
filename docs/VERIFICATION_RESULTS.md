@@ -118,3 +118,7 @@ Do not merge or label the processor as fully compliant, error-free, or hardware-
 - The sequential logic gives explicit counter writes priority over automatic updates for the addressed counter; an `minstret` write does not get overwritten by the same-cycle retirement increment.
 - New `tb/tb_machine_counters.sv` programs low/high writes and reads through the shadow aliases and checks the architectural values and no-trap behavior.
 - **Status: pending CI.** Verify on the final PR-head SHA before claiming success.
+## mconfigptr read-only CSR — pending
+- Added required read-only `mconfigptr` (`0xF15`) support with a value of zero to indicate no published configuration data structure.
+- The mandatory machine CSR regression now validates a legal zero read and an illegal write attempt with expected cause, `mepc`, `mtval`, and trap vector.
+- **Status: pending CI** for this latest addition. This is based on the current RISC-V Ratified Privileged Architecture Machine ISA 1.13.
