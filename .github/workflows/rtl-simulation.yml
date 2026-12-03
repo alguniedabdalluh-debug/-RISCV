@@ -24,6 +24,8 @@ jobs:
         run: |
           set -o pipefail
           vvp build/simv | tee build/simulation.log
+      - name: Check retirement trace against independent RV32IM/Zicsr oracle
+        run: python3 scripts/retirement_reference_check.py build/retirement_trace.csv
       - name: Compile RV32M differential testbench
         run: iverilog -g2012 -Wall -s tb_m_extension -o build/m_extension_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_m_extension.sv
       - name: Run RV32M differential tests
