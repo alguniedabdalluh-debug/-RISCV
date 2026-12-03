@@ -67,8 +67,12 @@ module tb_booth_multiplier;
     directed[12]=32'hfffffffe; directed[13]=32'h55555555;
     directed[14]=32'haaaaaaaa; directed[15]=32'hdeadbeef;
 
-    $dumpfile("build/booth_radix4.vcd");
-    $dumpvars(0,tb_booth_multiplier);
+    // Icarus produces the compact directed-vector waveform. Verilator is
+    // used for a full stress run without emitting a huge duplicate VCD.
+    if (!$test$plusargs("NO_WAVEFORM")) begin
+      $dumpfile("build/booth_radix4.vcd");
+      $dumpvars(0,tb_booth_multiplier);
+    end
 
     // Full directed cross-product: 256 pairs × all four signedness modes.
     for(i=0;i<16;i=i+1)
@@ -77,7 +81,7 @@ module tb_booth_multiplier;
       end
 
     // Keep the GTKWave trace compact; random stress still runs self-checking.
-    $dumpoff;
+    if (!$test$plusargs("NO_WAVEFORM")) $dumpoff;
     // 100,000 deterministic pseudo-random operand pairs × 4 modes.
     for(k=0;k<100000;k=k+1) begin
       rng_state=xorshift32(rng_state); a=rng_state;
