@@ -183,3 +183,41 @@ jobs:
           mkdir -p build
           yosys -Q -p 'read_verilog -formal -sv rtl/rv32m_booth_radix4.sv formal/booth_csa_formal.sv; prep -top booth_csa_formal; write_smt2 -wires build/booth_csa.smt2'
           yosys-smtbmc -s z3 -t 1 build/booth_csa.smt2
+
+  fpga-demo-system:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Icarus Verilog and Yosys
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog yosys
+      - name: Compile FPGA demo top and testbench
+        run: |
+          mkdir -p build
+          iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_fpga_demo_top \
+            -o build/fpga_demo_sim \
+            rtl/rv32m_booth_radix4.sv \
+            rtl/rv32im_zicsr_singlecycle_core.sv \
+            rtl/rv32_fpga_demo_top.sv \
+            tb/tb_fpga_demo_top.sv
+      - name: Run self-checking FPGA demo simulation
+        run: |
+          set -o pipefail
+          vvp build/fpga_demo_sim | tee build/fpga-demo.log
+          test -s build/fpga_demo.vcd
+      - name: Check FPGA demo RTL structure
+        run: |
+          set -o pipefail
+          yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv rtl/rv32_fpga_demo_top.sv; hierarchy -check -top rv32_fpga_demo_top; proc; opt; check -assert; select -assert-none t:$dlatch; stat' | tee build/fpga-demo-yosys.log
+      - name: Upload FPGA demo simulation artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fpga-demo-system-artifacts
+          path: |
+            build/fpga-demo.log
+            build/fpga-demo-yosys.log
+            build/fpga_demo.vcd
+          if-no-files-found: ignore
