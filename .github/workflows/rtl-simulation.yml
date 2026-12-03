@@ -2,7 +2,7 @@ name: RTL Simulation and Lint
 
 on:
   push:
-    branches: [main, 'hardening/**']
+    branches: [main, 'hardening/**', 'feature/**']
   pull_request:
   workflow_dispatch:
 
@@ -18,31 +18,37 @@ jobs:
       - name: Compile SystemVerilog
         run: |
           mkdir -p build
-          iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_top -o build/simv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_top.sv
+          iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_top -o build/simv rtl/rv32m_booth_multiplier.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_top.sv
       - name: Run self-checking testbench
         run: |
           set -o pipefail
           vvp build/simv | tee build/simulation.log
       - name: Compile RV32M differential testbench
-        run: iverilog -g2012 -Wall -s tb_m_extension -o build/m_extension_sim rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_m_extension.sv
+        run: iverilog -g2012 -Wall -s tb_m_extension -o build/m_extension_sim rtl/rv32m_booth_multiplier.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_m_extension.sv
+      - name: Compile Booth multiplier unit test
+        run: iverilog -g2012 -Wall -s tb_booth_multiplier -o build/booth_sim rtl/rv32m_booth_multiplier.sv tb/tb_booth_multiplier.sv
+      - name: Run Booth multiplier differential regression
+        run: |
+          set -o pipefail
+          vvp build/booth_sim | tee build/booth_multiplier.log
       - name: Run RV32M differential tests
         run: |
           set -o pipefail
           vvp build/m_extension_sim | tee build/m_extension.log
       - name: Compile randomized RV32I ALU testbench
-        run: iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_alu_random -o build/alu_random_sim rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_alu_random.sv
+        run: iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_alu_random -o build/alu_random_sim rtl/rv32m_booth_multiplier.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_alu_random.sv
       - name: Run randomized RV32I ALU tests
         run: |
           set -o pipefail
           vvp build/alu_random_sim | tee build/alu_random.log
       - name: Compile trap and CSR testbench
-        run: iverilog -g2012 -Wall -s tb_trap_csr -o build/trap_sim rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_trap_csr.sv
+        run: iverilog -g2012 -Wall -s tb_trap_csr -o build/trap_sim rtl/rv32m_booth_multiplier.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_trap_csr.sv
       - name: Run trap and CSR tests
         run: |
           set -o pipefail
           vvp build/trap_sim | tee build/trap_csr.log
       - name: Compile extended RV32I testbench
-        run: iverilog -g2012 -Wall -s tb_rv32i_extended -o build/rv32i_extended_sim rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_rv32i_extended.sv
+        run: iverilog -g2012 -Wall -s tb_rv32i_extended -o build/rv32i_extended_sim rtl/rv32m_booth_multiplier.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_rv32i_extended.sv
       - name: Run extended RV32I tests
         run: |
           set -o pipefail
@@ -52,7 +58,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: iverilog-simulation-log
-          path: build/*.log
+          path: |
+            build/*.log
+            build/*.vcd
           if-no-files-found: ignore
 
   verilator-lint:
@@ -64,7 +72,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y verilator
       - name: Lint RTL
-        run: verilator --lint-only --timing -Wall --top-module rv32im_zicsr_singlecycle_core rtl/rv32im_zicsr_singlecycle_core.sv
+        run: verilator --lint-only --timing -Wall --top-module rv32im_zicsr_singlecycle_core rtl/rv32m_booth_multiplier.sv rtl/rv32im_zicsr_singlecycle_core.sv
 
   yosys-structural-check:
     runs-on: ubuntu-latest
@@ -76,4 +84,98 @@ jobs:
           sudo apt-get install -y yosys
       - name: Elaborate and check synthesized RTL structure
         run: |
-          yosys -Q -p 'read_verilog -sv rtl/rv32im_zicsr_singlecycle_core.sv; hierarchy -check -top rv32im_zicsr_singlecycle_core; proc; opt; check -assert; stat'
+          yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_multiplier.sv rtl/rv32im_zicsr_singlecycle_core.sv; hierarchy -check -top rv32im_zicsr_singlecycle_core; proc; opt; check -assert; stat'
+
+  verilator-booth-simulation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Verilator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y verilator
+      - name: Build Booth multiplier test with Verilator
+        run: |
+          mkdir -p build
+          verilator --binary --timing --trace -Wall --top-module tb_booth_multiplier --Mdir build/obj_dir rtl/rv32m_booth_multiplier.sv tb/tb_booth_multiplier.sv
+      - name: Run Booth multiplier test with Verilator
+        run: |
+          set -o pipefail
+          ./build/obj_dir/Vtb_booth_multiplier | tee build/verilator_booth.log
+      - name: Upload Verilator waveform
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verilator-booth-waveform
+          path: |
+            build/booth_multiplier.vcd
+            waves/booth_multiplier.gtkw
+          if-no-files-found: ignore
+
+  gtkwave-waveform-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Icarus and GTKWave utilities
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog gtkwave
+      - name: Simulate and emit VCD
+        run: |
+          mkdir -p build
+          iverilog -g2012 -Wall -s tb_booth_multiplier -o build/booth_sim rtl/rv32m_booth_multiplier.sv tb/tb_booth_multiplier.sv
+          vvp build/booth_sim | tee build/gtkwave_sim.log
+          iverilog -g2012 -Wall -s tb_m_extension -o build/m_extension_sim rtl/rv32m_booth_multiplier.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_m_extension.sv
+          vvp build/m_extension_sim | tee build/gtkwave_core_sim.log
+      - name: Validate waveforms with GTKWave conversion utilities
+        run: |
+          command -v vcd2fst
+          command -v fst2vcd
+          vcd2fst build/booth_multiplier.vcd build/booth_multiplier.fst
+          test -s build/booth_multiplier.fst
+          fst2vcd -o build/booth_roundtrip.vcd build/booth_multiplier.fst
+          test -s build/booth_roundtrip.vcd
+          vcd2fst build/rv32m_core.vcd build/rv32m_core.fst
+          test -s build/rv32m_core.fst
+          fst2vcd -o build/rv32m_core_roundtrip.vcd build/rv32m_core.fst
+          test -s build/rv32m_core_roundtrip.vcd
+      - name: Upload GTKWave-compatible waveforms
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: booth-gtk-waveforms
+          path: |
+            build/booth_multiplier.vcd
+            build/booth_multiplier.fst
+            build/booth_roundtrip.vcd
+            build/rv32m_core.vcd
+            build/rv32m_core.fst
+            build/rv32m_core_roundtrip.vcd
+            build/gtkwave_sim.log
+            build/gtkwave_core_sim.log
+            waves/booth_multiplier.gtkw
+            waves/rv32m_core.gtkw
+          if-no-files-found: ignore
+
+  yosys-booth-synthesis:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Yosys
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y yosys
+      - name: Generic synthesis comparison
+        run: |
+          mkdir -p build
+          yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_multiplier.sv; hierarchy -check -top rv32m_booth_multiplier; synth -top rv32m_booth_multiplier; check -assert; stat' | tee build/booth_yosys_synth.log
+          yosys -Q -p 'read_verilog -sv tb/rv32m_mul_operator_reference.sv; hierarchy -check -top rv32m_mul_operator_reference; synth -top rv32m_mul_operator_reference; check -assert; stat' | tee build/operator_yosys_synth.log
+      - name: Upload generic synthesis report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: booth-yosys-synthesis-report
+          path: |
+            build/booth_yosys_synth.log
+            build/operator_yosys_synth.log
+          if-no-files-found: ignore

@@ -1,0 +1,28 @@
+[*] GTKWave Analyzer save file
+[dumpfile] "build/rv32m_core.vcd"
+[timestart] 0
+[size] 1600 900
+[pos] -1 -1
+*-1
+[treeopen] tb_m_extension.dut.
+[sst_expanded] 1
+[signals]
+@28
+tb_m_extension.dut.pc
+tb_m_extension.dut.insn
+tb_m_extension.dut.a
+tb_m_extension.dut.b
+tb_m_extension.dut.mul_a
+tb_m_extension.dut.mul_b
+tb_m_extension.dut.mul_signed_a
+tb_m_extension.dut.mul_signed_b
+tb_m_extension.dut.mul_product
+tb_m_extension.dut.rdval
+tb_m_extension.dut.regwe
+tb_m_extension.dut.exc
+tb_m_extension.dut.minstret
+tb_m_extension.dut.mcycle
+@29
+tb_m_extension.dut.dmem_addr
+tb_m_extension.dut.dmem_wdata
+tb_m_extension.dut.dmem_wstrb

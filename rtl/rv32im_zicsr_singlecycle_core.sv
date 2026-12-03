@@ -13,27 +13,31 @@ module rv32im_zicsr_singlecycle_core(
  logic regwe,csrwe,illegal,exc,branch,irq,wr_intent; logic [11:0] ca;
  logic [3:0] strobe; logic [7:0] lane;
  integer i;
+ logic [31:0] mul_a,mul_b;
+ logic mul_signed_a,mul_signed_b;
+ logic [63:0] mul_product;
+ rv32m_booth_multiplier u_booth_multiplier(
+  .lhs(mul_a),.rhs(mul_b),.signed_a(mul_signed_a),.signed_b(mul_signed_b),.product(mul_product)
+ );
  assign imem_addr=pc; assign pc_debug=pc; assign retire_count_debug=minstret[31:0];
  assign irq=reset_n && ext_irq_sync && mstatus[3] && mie[11];
 
- function automatic [31:0] mulh_ss(input logic [31:0] lhs,rhs);
-  /* verilator lint_off UNUSEDSIGNAL */
-  logic signed [63:0] product;
-  begin product=$signed({{32{lhs[31]}},lhs})*$signed({{32{rhs[31]}},rhs});mulh_ss=product[63:32];end
- /* verilator lint_on UNUSEDSIGNAL */
- endfunction
- function automatic [31:0] mulh_su(input logic [31:0] lhs,rhs);
-  /* verilator lint_off UNUSEDSIGNAL */
-  logic signed [63:0] product;
-  begin product=$signed({{32{lhs[31]}},lhs})*$signed({32'b0,rhs});mulh_su=product[63:32];end
- /* verilator lint_on UNUSEDSIGNAL */
- endfunction
- function automatic [31:0] mulh_uu(input logic [31:0] lhs,rhs);
-  /* verilator lint_off UNUSEDSIGNAL */
-  logic [63:0] product;
-  begin product={32'b0,lhs}*{32'b0,rhs};mulh_uu=product[63:32];end
- /* verilator lint_on UNUSEDSIGNAL */
- endfunction
+ // Keep Booth operand/control generation independent from the main decode
+ // process to avoid a procedural sensitivity cycle through mul_product.
+ always_comb begin
+  mul_a=(imem_rdata[19:15]==0)?32'b0:x[imem_rdata[19:15]];
+  mul_b=(imem_rdata[24:20]==0)?32'b0:x[imem_rdata[24:20]];
+  mul_signed_a=1'b1;
+  mul_signed_b=1'b1;
+  if(imem_rdata[6:0]==7'b0110011 && imem_rdata[31:25]==7'b0000001) begin
+   case(imem_rdata[14:12])
+    3'b010: begin mul_signed_a=1'b1; mul_signed_b=1'b0; end
+    3'b011: begin mul_signed_a=1'b0; mul_signed_b=1'b0; end
+    default: begin mul_signed_a=1'b1; mul_signed_b=1'b1; end
+   endcase
+  end
+ end
+
  function automatic [31:0] csr_read(input logic [11:0] c);
   case(c)
    12'h300:csr_read=mstatus;12'h304:csr_read=mie;12'h305:csr_read=mtvec;12'h340:csr_read=mscratch;
@@ -52,17 +56,20 @@ module rv32im_zicsr_singlecycle_core(
   else case(op)
    7'b0110011:begin
     regwe=1;
-    if(f7==1) case(f3)
-     0:rdval=a*b;
-     1:rdval=mulh_ss(a,b);
-     2:rdval=mulh_su(a,b);
-     3:rdval=mulh_uu(a,b);
+    if(f7==1) begin
+     // RV32M signedness: MUL low half is independent of signedness;
+     // MULH=SS, MULHSU=SU, MULHU=UU.
+     case(f3)
+     0:rdval=mul_product[31:0];
+     1:rdval=mul_product[63:32];
+     2:rdval=mul_product[63:32];
+     3:rdval=mul_product[63:32];
      4:if(b==0)rdval=32'hffffffff;else if(a==32'h80000000&&b==32'hffffffff)rdval=a;else rdval=$signed(a)/$signed(b);
      5:rdval=(b==0)?32'hffffffff:a/b;
      6:if(b==0)rdval=a;else if(a==32'h80000000&&b==32'hffffffff)rdval=0;else rdval=$signed(a)%$signed(b);
      7:rdval=(b==0)?a:a%b;
-    endcase
-    else case({f7,f3})
+     endcase
+    end else case({f7,f3})
      {7'b0,3'b000}:rdval=a+b;{7'b0100000,3'b000}:rdval=a-b;{7'b0,3'b001}:rdval=a<<b[4:0];
      {7'b0,3'b010}:rdval=($signed(a)<$signed(b))?32'd1:32'd0;{7'b0,3'b011}:rdval=(a<b)?32'd1:32'd0;{7'b0,3'b100}:rdval=a^b;
      {7'b0,3'b101}:rdval=a>>b[4:0];{7'b0100000,3'b101}:rdval=$signed(a)>>>b[4:0];
