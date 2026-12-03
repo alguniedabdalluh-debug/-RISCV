@@ -6,21 +6,30 @@
 - MRET is an additional machine-control instruction and is not counted in the 53.
 - No FPGA board/device is selected; no Quartus device fit or TimeQuest timing closure is claimed.
 
-## Booth multiplier hardening branch
+## Booth multiplier feature branch
 - Branch: `feature/booth-radix4-multiplier`.
 - New unit: `rtl/rv32m_booth_radix4.sv`.
-- Integrated into MUL, MULH, MULHSU, MULHU in `rtl/rv32im_zicsr_singlecycle_core.sv`.
-- Uses 17 radix-4 modified Booth groups, 68-bit signed intermediate accumulation, and independently selectable operand signedness.
+- Integrated into MUL, MULH, MULHSU, and MULHU in `rtl/rv32im_zicsr_singlecycle_core.sv`.
+- Uses 17 radix-4 modified Booth groups, independently selectable A/B signedness, a balanced six-level carry-save reduction tree, 68-bit internal rows, and a 64-bit product.
 - Remains fully combinational to preserve the single-cycle architecture. The divider is unchanged and remains a separate timing risk.
-- Unit test: 256 directed operand pairs plus 100,000 seeded-random pairs, all four signedness combinations = 401,024 expected product comparisons.
-- GTKWave trace: `build/booth_radix4.vcd`; save layout: `tb/booth_radix4.gtkw`.
-- CI configured for Icarus simulation, Verilator simulation, GTKWave VCD/FST conversion, Verilator strict RTL lint, Yosys structural check and generic synthesis.
+- Directed/random unit test: 256 directed operand pairs plus 100,000 seeded-random pairs, all four signedness combinations = 401,024 checks.
+- Verified GitHub Actions run [47020558171](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47020558171): Icarus, Verilator, Yosys, and waveform conversion jobs all passed.
+- Icarus core-level RV32M integration test passed 1,600 results over 200 operand pairs; standalone Booth RTL passed 401,024 checks.
+- Verilator Booth simulation independently passed 401,024 checks; strict core lint passed without RTL warnings.
+- Yosys generic synthesis: 9,842 generic cells for Booth and 40,939 cells in the core hierarchy; structural check reported 0 problems and no inferred latches.
+- GTKWave VCD→FST→VCD conversion and signal-name checks passed. This is not a claim of manual GUI waveform review.
+- Yosys maps the current combinational arrays and register-file array into registers; device-specific resource cost still needs measurement.
+- Waveform and synthesis report artifacts are attached to the successful GitHub Actions run.
 
-## Evidence still pending for this branch
-- CI run for the Booth branch has not yet been confirmed.
+## Remaining engineering gates
 - No formal proof or official RISC-V ACT run yet.
-- No Quartus compilation/fitting/TimeQuest report or physical FPGA test.
-- No evidence yet that the Booth critical path meets a target clock; selected device and SDC constraints are prerequisites.
+- No full retirement-trace comparison against an independent ISA reference model.
+- Current directed/random test suites are not exhaustive.
+- No Quartus Analysis & Synthesis, Fitter, TimeQuest, timing closure, device utilization, or Fmax report; board/device and timing constraints are not selected.
+- No physical FPGA programming or board-level bring-up.
+- Divider and multiplier combinational paths may dominate timing.
+- Asynchronous-read memory interfaces may not infer embedded block RAM on the final device.
+- PR #3 remains a draft and must not be merged as a final release until these gates are reviewed.
 
 ## Reference policy
-The user's Harris & Harris Chapter 7, Single-Cycle lecture/lab, architecture decision, instruction matrix, and project audit are used as design/verification references. Open-source Ibex, CORE-V, RISC-V ACT/Sail, Icarus, Verilator, GTKWave, and Yosys/nextpnr are studied as reference projects/tooling. Do not copy an external CPU wholesale; retain license/provenance and adapt only reviewed techniques.
+The project's Harris & Harris material, Single-Cycle lecture/lab, architecture decision, instruction matrix, and project audit guide the design. Ibex, CORE-V, RISC-V ACT/Sail, Icarus, Verilator, GTKWave, and Yosys/nextpnr are reference projects/tooling; external RTL is not copied wholesale.
