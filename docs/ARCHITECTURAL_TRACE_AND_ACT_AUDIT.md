@@ -65,3 +65,10 @@ For each of the 43 rows it compares PC, next PC, destination register, write ena
 This establishes an independently coded architectural oracle for **this fixed smoke program only**. It is not a complete ISA reference model and must not be described as Sail, ACT, random differential testing, or full-core verification.
 
 The trace monitor now uses a monotonically increasing `event_seq` independent of `retired_count`, because traps are observable instruction-boundary events but do not increment `minstret`. It also checks that each prior event's predicted next PC equals the PC sampled at the next event. The same monitor is attached to the trap/CSR regression with reset-aware accounting, so synchronous trap and interrupt entries exercise the side-effect suppression checks across repeated DUT resets.
+
+
+## Sail RVFI-DII differential evidence
+
+The first bounded Sail tandem check passed in CI run [47028816766](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47028816766). Sail 0.13.1 received the first 23 sequential DUT smoke instructions through RVFI-DII v1 and matched instruction words, trap flags, destination addresses/values, and PC progression. The checked prefix includes all eight RV32M operations.
+
+See [SAIL_RVFI_DII_INTEGRATION.md](SAIL_RVFI_DII_INTEGRATION.md) for protocol details and limitations. This first slice does not cover memory, CSR, exceptions, interrupts, branches/jumps, random programs, or full-core equivalence. The current follow-up extends the replay to a taken BEQ and U-type instructions; that extension is not counted as passed until its CI run succeeds.
