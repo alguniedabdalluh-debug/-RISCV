@@ -50,3 +50,18 @@ Consequently:
 Upstream references:
 - ACT repository and framework requirements: https://github.com/riscv/riscv-arch-test
 - Certification Test Plan (draft): https://riscv.github.io/riscv-arch-test/ctp.html
+
+
+## First independent reference checker (fixed smoke program)
+
+The 43-event program in `tb_top.sv` is now checked by `scripts/retirement_reference_check.py`. This is a separate Python interpreter that decodes each instruction word from the captured trace and advances its own architectural state:
+- 32 integer registers with x0 hardwired to zero;
+- little-endian byte-addressed data memory for SW/SB/SH and LW/LBU/LHU;
+- the implemented multiply/divide/remainder operations exercised by this test;
+- the two CSR states exercised by this test (`mstatus` and `mscratch`), including the current core's implemented mstatus writable mask and hardwired MPP bits.
+
+For each of the 43 rows it compares PC, next PC, destination register, write enable/value, effective/aligned memory address, memory read/write data, byte strobes, CSR address/old/new values, and sampled mstatus. Unsupported encodings fail closed. Three negative controls mutate a register result, next PC, and store byte-enable field and require the checker to reject each corrupted trace.
+
+This establishes an independently coded architectural oracle for **this fixed smoke program only**. It is not a complete ISA reference model and must not be described as Sail, ACT, random differential testing, or full-core verification.
+
+The trace monitor now uses a monotonically increasing `event_seq` independent of `retired_count`, because traps are observable instruction-boundary events but do not increment `minstret`. It also checks that each prior event's predicted next PC equals the PC sampled at the next event. The same monitor is attached to the trap/CSR regression with reset-aware accounting, so synchronous trap and interrupt entries exercise the side-effect suppression checks across repeated DUT resets.
