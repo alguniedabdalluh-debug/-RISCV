@@ -11,7 +11,7 @@
 The repository contains a single-cycle RTL implementation, self-checking testbenches, and a GitHub Actions workflow. The current feature branch integrates a dedicated radix-4 Booth multiplier for all RV32M multiply variants and is tracked in draft [PR #3](https://github.com/alguniedabdalluh-debug/-RISCV/pull/3). The RTL is not yet a finished or fully compliant processor.
 
 ## Verification snapshot
-Latest passing integrated-branch run: [GitHub Actions #347](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47042353827), commit `dc4dbd0fd7f13efd175f84b653ee65dd739093ec` (all six jobs passed).
+Latest passing integrated-branch run: [GitHub Actions #359](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47043728711), commit `f1bcf8f7779073be5716648bc8df2b7925d15cf0` (all six jobs passed, including Sail comparison of 45 smoke events and all six Zicsr operations).
 - Icarus and Verilator Booth RTL tests: 401,024 signedness checks each.
 - Core-level RV32M integration: 1,600 differential results; RV32I ALU: 800 results.
 - Trap/CSR/MRET/interrupt, extended RV32I, and waveform VCD/FST conversion checks passed.
