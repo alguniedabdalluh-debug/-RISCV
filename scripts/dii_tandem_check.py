@@ -191,6 +191,24 @@ def build_program(hex_path):
         (0x01, 0), (0x01, 1), (0x01, 2), (0x01, 3),
         (0x01, 4), (0x01, 5), (0x01, 6), (0x01, 7),
     ]
+    # Directed coverage guarantees every selected base R-type and I-type
+    # ALU operation appears in the direct Sail comparison, independent of the
+    # subsequent random draw distribution.
+    base_r_ops = [
+        (0x00, 0), (0x20, 0), (0x00, 1), (0x00, 2), (0x00, 3),
+        (0x00, 4), (0x00, 5), (0x20, 5), (0x00, 6), (0x00, 7),
+    ]
+    for index, (funct7, funct3) in enumerate(base_r_ops):
+        words.append(enc_r(funct7, 2, 1, funct3, 12 + index))
+
+    immediate_ops = [
+        (-13, 0, 22), (-13, 2, 23), (-13, 3, 24),
+        (-13, 4, 25), (-13, 6, 26), (-13, 7, 27),
+        (1, 1, 28), (1, 5, 29), (0x401, 5, 30),
+    ]
+    for immediate, funct3, rd in immediate_ops:
+        words.append(enc_i(immediate, 1, funct3, rd))
+
     for _ in range(128):
         rd = rng.choice(destinations)
         rs1 = rng.choice(sources)
@@ -270,7 +288,7 @@ def build_program(hex_path):
     ])
 
     print(f"INFO: deterministic DII stress seed=0x{stress_seed:08x}; "
-          "128 randomized ALU/M instructions, 64 memory round trips across all 16 pages and both halves, and four Sail-comparable synchronous trap/MRET cases")
+          "19 directed RV32I register/immediate ALU operations, 128 randomized ALU/M instructions, 64 memory round trips across all 16 pages and both halves, and four Sail-comparable synchronous trap/MRET cases")
     return words
 
 
