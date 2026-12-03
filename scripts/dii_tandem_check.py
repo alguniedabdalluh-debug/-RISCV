@@ -390,7 +390,10 @@ def main():
         sail_sock = connect_retry(sail_port, sail_proc, "fresh Sail DII server")
         reset_probe = [
             enc_lui(8, 0x80000),
-            enc_i(0, 8, 2, 28, 0x03),        # LW x28,0(x8) -> zero after reset
+            enc_i(0, 8, 2, 28, 0x03),        # LW x28,0(x8): first RAM word is zero
+            enc_lui(8, 0x80010),
+            enc_i(-4, 8, 0, 8),              # x8 = 0x8000FFFC
+            enc_i(0, 8, 2, 28, 0x03),        # LW x28,0(x8): final RAM word is zero
             enc_csr(0x340, 0, 2, 29),         # CSRRS x29,mscratch,x0 -> zero
             enc_r(0, 2, 1, 0, 30),            # ADD x30,x1,x2 -> zero after GPR reset
             enc_i(1, 0, 0, 31),               # ADDI x31,x0,1
