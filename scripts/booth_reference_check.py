@@ -47,6 +47,13 @@ def golden_product(a: int, b: int, signed_a: bool, signed_b: bool) -> int:
     return (as_signed(a, signed_a) * as_signed(b, signed_b)) & MASK64
 
 
+def xorshift32(state: int) -> int:
+    state ^= (state << 13) & MASK32
+    state ^= state >> 17
+    state ^= (state << 5) & MASK32
+    return state & MASK32
+
+
 def main() -> None:
     directed = [
         0x00000000, 0x00000001, 0x00000002, 0x00000003,
