@@ -37,6 +37,7 @@ module rv32im_zicsr_singlecycle_core #(
    12'hF11:csr_read=32'b0;12'hF12:csr_read=32'b0;12'hF13:csr_read=32'b0;12'hF14:csr_read=32'b0;
    12'h300:csr_read=mstatus;12'h304:csr_read=mie;12'h305:csr_read=mtvec;12'h340:csr_read=mscratch;
    12'h341:csr_read=mepc;12'h342:csr_read=mcause;12'h343:csr_read=mtval;12'h344:csr_read={20'b0,ext_irq_sync,11'b0};
+   12'hB00:csr_read=mcycle[31:0];12'hB80:csr_read=mcycle[63:32];12'hB02:csr_read=minstret[31:0];12'hB82:csr_read=minstret[63:32];
    12'hC00:csr_read=mcycle[31:0];12'hC80:csr_read=mcycle[63:32];12'hC02:csr_read=minstret[31:0];12'hC82:csr_read=minstret[63:32];
    default:csr_read=0;
   endcase
@@ -121,7 +122,7 @@ module rv32im_zicsr_singlecycle_core #(
     else if(insn==32'h00100073)begin exc=1;trap_cause=3;trap_value=pc;end
     else if(insn==32'h30200073)npc=mepc;
     else if(f3!=0)begin
-     if(!((ca==12'h300)||(ca==12'h301)||(ca==12'h304)||(ca==12'h305)||(ca==12'h340)||(ca==12'h341)||(ca==12'h342)||(ca==12'h343)||(ca==12'h344)||(ca==12'hC00)||(ca==12'hC80)||(ca==12'hC02)||(ca==12'hC82)||(ca==12'hF11)||(ca==12'hF12)||(ca==12'hF13)||(ca==12'hF14)))illegal=1;
+     if(!((ca==12'h300)||(ca==12'h301)||(ca==12'h304)||(ca==12'h305)||(ca==12'h340)||(ca==12'h341)||(ca==12'h342)||(ca==12'h343)||(ca==12'h344)||(ca==12'hB00)||(ca==12'hB80)||(ca==12'hB02)||(ca==12'hB82)||(ca==12'hC00)||(ca==12'hC80)||(ca==12'hC02)||(ca==12'hC82)||(ca==12'hF11)||(ca==12'hF12)||(ca==12'hF13)||(ca==12'hF14)))illegal=1;
      case(f3[1:0])
       1:begin csr_new=f3[2]?{27'b0,rs1}:a;wr_intent=1;end
       2:begin csr_new=csr_old|(f3[2]?{27'b0,rs1}:a);wr_intent=(rs1!=0);end
@@ -149,12 +150,16 @@ module rv32im_zicsr_singlecycle_core #(
     if(csrwe)case(ca)
      12'h300:mstatus<=(csr_new&32'h00000888)|32'h00001800;12'h304:mie<=csr_new&32'h00000800;
      12'h301:; // MISA is exposed as all-zero WARL; writes are legally ignored.
-     12'h344:; // MIP bits are read-only in this platform view; MEIP reflects the external input.
+     12'h344:;
+      12'hB00:mcycle[31:0]<=csr_new;12'hB80:mcycle[63:32]<=csr_new;
+      12'hB02:minstret[31:0]<=csr_new;12'hB82:minstret[63:32]<=csr_new; // MIP bits are read-only in this platform view; MEIP reflects the external input.
      12'h305:mtvec<={csr_new[31:2],(csr_new[1:0]==1)?2'b01:2'b00};
      12'h340:mscratch<=csr_new;12'h341:mepc<={csr_new[31:2],2'b00};12'h342:mcause<=csr_new;12'h343:mtval<=csr_new;default:;
     endcase
     if(insn==32'h30200073)begin mstatus[3]<=mstatus[7];mstatus[7]<=1;mstatus[12:11]<=2'b11;end
-    minstret<=minstret+1;
+    if(csrwe && (ca==12'hB02)) minstret[31:0]<=csr_new;
+     else if(csrwe && (ca==12'hB82)) minstret[63:32]<=csr_new;
+     else minstret<=minstret+1;
    end
    x[0]<=0;
   end
