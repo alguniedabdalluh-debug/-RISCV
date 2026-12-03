@@ -240,9 +240,18 @@ def build_program(hex_path):
         base_page = page + 1 if upper_half else page
         half_slot = index % 2
         store_f3 = index % 3  # SB, SH, SW, evenly distributed
-        offset = (upper_page_offsets[page] if upper_half else lower_page_offsets[page])[half_slot]
-        if not (-2048 <= offset <= 2047) or (offset & 3) != 0:
-            raise AssertionError(f"generated invalid word-aligned signed offset: {offset}")
+        word_offset = (upper_page_offsets[page] if upper_half else lower_page_offsets[page])[half_slot]
+        lane_offset = (
+            (index // 3) % 4 if store_f3 == 0 else
+            ((index // 3) % 2) * 2 if store_f3 == 1 else 0
+        )
+        offset = word_offset + lane_offset
+        width = 1 << store_f3
+        if (not (-2048 <= word_offset <= 2044) or (word_offset & 3) != 0
+                or not (-2048 <= offset <= 2047) or (offset & (width - 1)) != 0):
+            raise AssertionError(
+                f"generated invalid aligned memory offset: word={word_offset}, access={offset}"
+            )
         load_f3 = (
             (0 if ((index // 3) % 2 == 0) else 4) if store_f3 == 0 else
             (1 if ((index // 3) % 2 == 0) else 5) if store_f3 == 1 else 2
@@ -251,7 +260,7 @@ def build_program(hex_path):
         words.append(enc_lui(22, 0x80000 + base_page))
         words.append(enc_s(offset, 31, 22, store_f3))
         words.append(enc_i(offset, 22, load_f3, rd, 0x03))
-        memory_probe_words.append((base_page, offset))
+        memory_probe_words.append((base_page, word_offset))
 
     # Synchronous exception and MRET campaign. The direct DII endpoint
     # executes each handler instruction at the architectural mtvec address.
