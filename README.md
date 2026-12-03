@@ -23,9 +23,9 @@ The FPGA top has only clock, active-low reset, external interrupt, and eight LED
 
 ## Verification snapshot
 
-**CI run #406: all seven jobs passed**
+**CI run #432: all seven jobs passed**
 
-[GitHub Actions run #406](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47151848262), commit `b460db1e969f152559933e0f17a290ef28a19908`, passed:
+[GitHub Actions run #432](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47153682461), commit `0cb7cece05c50418f05cd2c9476e6f66a758dc42`, passed:
 
 1. Icarus simulation and directed regression: 45-event smoke test, independent Python architectural oracle, four negative-control mutations, 1,600 RV32M results, 800 RV32I ALU results, trap/CSR/MRET/interrupt tests, all six Zicsr operations, and a 70-event extended RV32I trace.
 2. Direct DUT/Sail RVFI-DII tandem: 441 matching injected instructions and a 138-instruction EndOfTrace reset probe. Coverage includes all selected R/I register/immediate ALU operations, all eight RV32M operations, all six Zicsr operations, branch/jump/U-type behavior, 128 seeded random ALU/M operations, 64 unique non-zero memory writes round-tripped over all 16 pages and both halves of 64 KiB, byte/halfword lanes covered, then all 64 words re-read as zero after EndOfTrace; four synchronous trap/MRET scenarios.
