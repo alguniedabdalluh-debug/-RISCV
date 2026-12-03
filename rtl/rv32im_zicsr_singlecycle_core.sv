@@ -8,32 +8,14 @@ module rv32im_zicsr_singlecycle_core(
  logic [31:0] pc,x[0:31],mstatus,mie,mtvec,mscratch,mepc,mcause,mtval;
  (* ASYNC_REG = "TRUE", altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED" *) logic ext_irq_meta,ext_irq_sync;
  logic [63:0] mcycle,minstret;
- logic [31:0] insn,a,b,imm,rdval,npc,ea,csr_old,csr_new,trap_target,trap_cause,trap_value;
+ logic [31:0] insn,a,b,imm,rdval,npc,ea,csr_old,csr_new,trap_target,trap_cause,trap_value;\n logic [63:0] booth_product;\n logic booth_signed_a,booth_signed_b;
  logic [4:0] rs1,rs2,rd,shamt; logic [6:0] op,f7; logic [2:0] f3;
  logic regwe,csrwe,illegal,exc,branch,irq,wr_intent; logic [11:0] ca;
  logic [3:0] strobe; logic [7:0] lane;
  integer i;
  assign imem_addr=pc; assign pc_debug=pc; assign retire_count_debug=minstret[31:0];
- assign irq=reset_n && ext_irq_sync && mstatus[3] && mie[11];
+ assign irq=reset_n && ext_irq_sync && mstatus[3] && mie[11];\n assign booth_signed_a=(f3==3'b001)||(f3==3'b010);\n assign booth_signed_b=(f3==3'b001);\n rv32m_booth_radix4 u_booth_mul(.a(a),.b(b),.signed_a(booth_signed_a),.signed_b(booth_signed_b),.product(booth_product));
 
- function automatic [31:0] mulh_ss(input logic [31:0] lhs,rhs);
-  /* verilator lint_off UNUSEDSIGNAL */
-  logic signed [63:0] product;
-  begin product=$signed({{32{lhs[31]}},lhs})*$signed({{32{rhs[31]}},rhs});mulh_ss=product[63:32];end
- /* verilator lint_on UNUSEDSIGNAL */
- endfunction
- function automatic [31:0] mulh_su(input logic [31:0] lhs,rhs);
-  /* verilator lint_off UNUSEDSIGNAL */
-  logic signed [63:0] product;
-  begin product=$signed({{32{lhs[31]}},lhs})*$signed({32'b0,rhs});mulh_su=product[63:32];end
- /* verilator lint_on UNUSEDSIGNAL */
- endfunction
- function automatic [31:0] mulh_uu(input logic [31:0] lhs,rhs);
-  /* verilator lint_off UNUSEDSIGNAL */
-  logic [63:0] product;
-  begin product={32'b0,lhs}*{32'b0,rhs};mulh_uu=product[63:32];end
- /* verilator lint_on UNUSEDSIGNAL */
- endfunction
  function automatic [31:0] csr_read(input logic [11:0] c);
   case(c)
    12'h300:csr_read=mstatus;12'h304:csr_read=mie;12'h305:csr_read=mtvec;12'h340:csr_read=mscratch;
