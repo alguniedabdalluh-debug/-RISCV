@@ -54,8 +54,10 @@ module tb_fpga_demo_top;
       $fatal(1, "SB/LBU byte lane test failed: %h", dut.u_core.x[10]);
     if (dut.u_core.x[12] !== 32'h000005a5)
       $fatal(1, "SH/LHU upper lane test failed: %h", dut.u_core.x[12]);
-    if (dut.dmem[16] !== 32'h05a55a0c)
-      $fatal(1, "Byte-lane RAM contents incorrect: %h", dut.dmem[16]);
+    if (dut.dmem[0] !== 32'h05a55a0c)
+      $fatal(1, "Byte-lane RAM word 0 incorrect: %h", dut.dmem[0]);
+    if (dut.dmem[16] !== 32'd12)
+      $fatal(1, "Word 16 was unexpectedly changed by byte-lane stores: %h", dut.dmem[16]);
     if (pc_debug !== 32'h80000044)
       $fatal(1, "Unexpected PC after demo program: %h", pc_debug);
 
@@ -68,8 +70,12 @@ module tb_fpga_demo_top;
       $fatal(1, "GPR reset failed");
     if (retired_count_debug !== 32'd0)
       $fatal(1, "Retirement counter did not reset: %0d", retired_count_debug);
-    if (dut.dmem[16] !== 32'h05a55a0c)
-      $fatal(1, "Data memory was not retained across core reset: %h", dut.dmem[16]);
+    if (dut.dmem[0] !== 32'h05a55a0c)
+      $fatal(1, "RAM word 0 was not retained across reset: %h", dut.dmem[0]);
+    if (dut.dmem[16] !== 32'd12)
+      $fatal(1, "RAM word 16 was not retained across reset: %h", dut.dmem[16]);
+    if (dut.dmem[16383] !== 32'd12)
+      $fatal(1, "RAM last word was not retained across reset: %h", dut.dmem[16383]);
 
     $display("PASS FPGA demo: RV32I arithmetic, RAM boundary SW/LW, SB/LBU, SH/LHU, reset vector and RAM retention");
     $display("TRACE retired=%0d pc=%08x led=%02x", retired_count_debug, pc_debug, led);
