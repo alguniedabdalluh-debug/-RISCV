@@ -23,12 +23,18 @@ jobs:
         run: |
           set -o pipefail
           vvp build/simv | tee build/simulation.log
+      - name: Compile RV32M differential testbench
+        run: iverilog -g2012 -Wall -s tb_m_extension -o build/m_extension_sim rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_m_extension.sv
+      - name: Run RV32M differential tests
+        run: |
+          set -o pipefail
+          vvp build/m_extension_sim | tee build/m_extension.log
       - name: Upload simulation log
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: iverilog-simulation-log
-          path: build/simulation.log
+          path: build/*.log
           if-no-files-found: ignore
 
   verilator-lint:
