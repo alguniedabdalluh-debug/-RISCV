@@ -192,7 +192,7 @@ jobs:
       - name: Install Icarus Verilog and Yosys
         run: |
           sudo apt-get update
-          sudo apt-get install -y iverilog yosys
+          sudo apt-get install -y iverilog verilator yosys
       - name: Compile FPGA demo top and testbench
         run: |
           mkdir -p build
@@ -202,10 +202,18 @@ jobs:
             rtl/rv32im_zicsr_singlecycle_core.sv \
             rtl/rv32_fpga_demo_top.sv \
             tb/tb_fpga_demo_top.sv
-      - name: Run self-checking FPGA demo simulation
+      - name: Build FPGA demo testbench with Verilator
+        run: |
+          verilator --binary --timing -Wno-fatal --top-module tb_fpga_demo_top \
+            --Mdir build/verilator_fpga \
+            rtl/rv32m_booth_radix4.sv \
+            rtl/rv32im_zicsr_singlecycle_core.sv \
+            rtl/rv32_fpga_demo_top.sv \
+            tb/tb_fpga_demo_top.sv
+      - name: Run self-checking FPGA demo simulation with Verilator
         run: |
           set -o pipefail
-          vvp build/fpga_demo_sim | tee build/fpga-demo.log
+          timeout 60s build/verilator_fpga/Vtb_fpga_demo_top | tee build/fpga-demo.log
       - name: Check FPGA demo RTL structure
         run: |
           set -o pipefail
