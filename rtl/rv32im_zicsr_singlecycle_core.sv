@@ -6,6 +6,7 @@ module rv32im_zicsr_singlecycle_core(
  output logic trap_taken,output logic [31:0] pc_debug,output logic [31:0] retire_count_debug
 );
  logic [31:0] pc,x[0:31],mstatus,mie,mtvec,mscratch,mepc,mcause,mtval;
+ (* ASYNC_REG = "TRUE" *) logic ext_irq_meta,ext_irq_sync;
  logic [63:0] mcycle,minstret;
  logic [31:0] insn,a,b,imm,rdval,npc,ea,csr_old,csr_new,trap_target,trap_cause,trap_value;
  logic [4:0] rs1,rs2,rd,shamt; logic [6:0] op,f7; logic [2:0] f3;
@@ -13,7 +14,7 @@ module rv32im_zicsr_singlecycle_core(
  logic [3:0] strobe; logic [7:0] lane;
  integer i;
  assign imem_addr=pc; assign pc_debug=pc; assign retire_count_debug=minstret[31:0];
- assign irq=reset_n && ext_irq && mstatus[3] && mie[11];
+ assign irq=reset_n && ext_irq_sync && mstatus[3] && mie[11];
 
  function automatic [31:0] mulh_ss(input logic [31:0] lhs,rhs);
   /* verilator lint_off UNUSEDSIGNAL */
@@ -36,7 +37,7 @@ module rv32im_zicsr_singlecycle_core(
  function automatic [31:0] csr_read(input logic [11:0] c);
   case(c)
    12'h300:csr_read=mstatus;12'h304:csr_read=mie;12'h305:csr_read=mtvec;12'h340:csr_read=mscratch;
-   12'h341:csr_read=mepc;12'h342:csr_read=mcause;12'h343:csr_read=mtval;12'h344:csr_read={20'b0,ext_irq,11'b0};
+   12'h341:csr_read=mepc;12'h342:csr_read=mcause;12'h343:csr_read=mtval;12'h344:csr_read={20'b0,ext_irq_sync,11'b0};
    12'hC00:csr_read=mcycle[31:0];12'hC80:csr_read=mcycle[63:32];12'hC02:csr_read=minstret[31:0];12'hC82:csr_read=minstret[63:32];
    default:csr_read=0;
   endcase
@@ -125,8 +126,9 @@ module rv32im_zicsr_singlecycle_core(
   trap_taken=exc;
  end
  always_ff @(posedge clk or negedge reset_n)begin
-  if(!reset_n)begin pc<=0;mstatus<=32'h00001800;mie<=0;mtvec<=0;mscratch<=0;mepc<=0;mcause<=0;mtval<=0;mcycle<=0;minstret<=0;for(i=0;i<32;i=i+1)x[i]<=0;end
+  if(!reset_n)begin ext_irq_meta<=0;ext_irq_sync<=0;pc<=0;mstatus<=32'h00001800;mie<=0;mtvec<=0;mscratch<=0;mepc<=0;mcause<=0;mtval<=0;mcycle<=0;minstret<=0;for(i=0;i<32;i=i+1)x[i]<=0;end
   else begin
+   ext_irq_meta<=ext_irq;ext_irq_sync<=ext_irq_meta;
    mcycle<=mcycle+1;
    if(exc)begin mepc<=pc;mcause<=trap_cause;mtval<=trap_value;mstatus[7]<=mstatus[3];mstatus[3]<=0;mstatus[12:11]<=2'b11;pc<=npc;end
    else begin
