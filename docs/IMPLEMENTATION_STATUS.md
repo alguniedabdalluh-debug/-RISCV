@@ -33,3 +33,11 @@
 
 ## Reference policy
 The project's Harris & Harris material, Single-Cycle lecture/lab, architecture decision, instruction matrix, and project audit guide the design. Ibex, CORE-V, RISC-V ACT/Sail, Icarus, Verilator, GTKWave, and Yosys/nextpnr are reference projects/tooling; external RTL is not copied wholesale.
+
+## FPGA demo integration branch
+- Branch: `feature/fpga-demo-system`, based on the Booth feature branch; PR #3 remains unchanged and unmerged.
+- Added configurable core reset vector parameter (default 0 for backwards compatibility).
+- Added platform-neutral top-level with 256 x 32-bit instruction ROM and 16K x 32-bit data RAM (64 KiB), mapped from 0x80000000 by default.
+- Added demo firmware and a self-checking system testbench for arithmetic, SW/LW, reset vector, register reset, and RAM retention.
+- Added Quartus .qpf/.qsf starter project without guessing FPGA device, pin assignments, I/O standards, or clock constraints.
+- CI run #310 is the first validation of this integration; final status must be checked before reporting a pass. Quartus synthesis/Fitter/TimeQuest and physical board tests are still not performed.
