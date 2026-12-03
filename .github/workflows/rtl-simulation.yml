@@ -58,7 +58,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: iverilog-simulation-log
-          path: build/*.log
+          path: |
+            build/*.log
+            build/*.vcd
           if-no-files-found: ignore
 
   verilator-lint:
@@ -123,7 +125,9 @@ jobs:
           mkdir -p build
           iverilog -g2012 -Wall -s tb_booth_multiplier -o build/booth_sim rtl/rv32m_booth_multiplier.sv tb/tb_booth_multiplier.sv
           vvp build/booth_sim | tee build/gtkwave_sim.log
-      - name: Validate waveform with GTKWave conversion utilities
+          iverilog -g2012 -Wall -s tb_m_extension -o build/m_extension_sim rtl/rv32m_booth_multiplier.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_m_extension.sv
+          vvp build/m_extension_sim | tee build/gtkwave_core_sim.log
+      - name: Validate waveforms with GTKWave conversion utilities
         run: |
           command -v vcd2fst
           command -v fst2vcd
@@ -131,6 +135,10 @@ jobs:
           test -s build/booth_multiplier.fst
           fst2vcd -o build/booth_roundtrip.vcd build/booth_multiplier.fst
           test -s build/booth_roundtrip.vcd
+          vcd2fst build/rv32m_core.vcd build/rv32m_core.fst
+          test -s build/rv32m_core.fst
+          fst2vcd -o build/rv32m_core_roundtrip.vcd build/rv32m_core.fst
+          test -s build/rv32m_core_roundtrip.vcd
       - name: Upload GTKWave-compatible waveforms
         if: always()
         uses: actions/upload-artifact@v4
@@ -140,6 +148,11 @@ jobs:
             build/booth_multiplier.vcd
             build/booth_multiplier.fst
             build/booth_roundtrip.vcd
+            build/rv32m_core.vcd
+            build/rv32m_core.fst
+            build/rv32m_core_roundtrip.vcd
             build/gtkwave_sim.log
+            build/gtkwave_core_sim.log
             waves/booth_multiplier.gtkw
+            waves/rv32m_core.gtkw
           if-no-files-found: ignore
