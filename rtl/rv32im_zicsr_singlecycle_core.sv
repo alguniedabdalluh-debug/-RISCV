@@ -1,5 +1,7 @@
 `timescale 1ns/1ps
-module rv32im_zicsr_singlecycle_core(
+module rv32im_zicsr_singlecycle_core #(
+ parameter logic [31:0] RESET_PC = 32'h00000000
+)(
  input logic clk,reset_n,input logic ext_irq,
  output logic [31:0] imem_addr,input logic [31:0] imem_rdata,
  output logic [31:0] dmem_addr,output logic [31:0] dmem_wdata,output logic [3:0] dmem_wstrb,input logic [31:0] dmem_rdata,
@@ -122,7 +124,7 @@ module rv32im_zicsr_singlecycle_core(
   trap_taken=exc;
  end
  always_ff @(posedge clk or negedge reset_n)begin
-  if(!reset_n)begin ext_irq_meta<=0;ext_irq_sync<=0;pc<=0;mstatus<=32'h00001800;mie<=0;mtvec<=0;mscratch<=0;mepc<=0;mcause<=0;mtval<=0;mcycle<=0;minstret<=0;for(i=0;i<32;i=i+1)x[i]<=0;end
+  if(!reset_n)begin ext_irq_meta<=0;ext_irq_sync<=0;pc<=RESET_PC;mstatus<=32'h00001800;mie<=0;mtvec<=0;mscratch<=0;mepc<=0;mcause<=0;mtval<=0;mcycle<=0;minstret<=0;for(i=0;i<32;i=i+1)x[i]<=0;end
   else begin
    ext_irq_meta<=ext_irq;ext_irq_sync<=ext_irq_meta;
    mcycle<=mcycle+1;
