@@ -99,7 +99,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: iverilog-simulation-log
-          path: build
+          path: .
       - name: Install pinned Sail RISC-V 0.13.1 binary
         run: |
           mkdir -p build/sail
