@@ -46,7 +46,7 @@
 ## Verification limits — still open
 - No full-multiplier equivalence proof, full-core formal proof, or official RISC-V Architectural Certification Tests (ACT) run.
 - The directed/random tests are substantial but not exhaustive over every instruction encoding, state combination, CSR interaction, or exception sequence.
-- A bounded Sail 0.13.1 RVFI-DII differential check passed for the first 23 sequential RV32I/M arithmetic instructions (including all eight RV32M operations). This is not a complete-core reference comparison.
+- A bounded Sail 0.13.1 RVFI-DII differential check passed for the first 23 sequential RV32I/M arithmetic instructions (including all eight RV32M operations), plus a taken BEQ, its target instruction, LUI, and AUIPC in CI run [47029298885](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47029298885). Seven intervening DUT memory events were replaced by NOP fillers; no memory comparison is claimed. This is not a complete-core reference comparison.
 - No Quartus Analysis & Synthesis, Fitter, TimeQuest timing report, device utilization, or maximum frequency is available because the FPGA part and board are not selected.
 - No physical FPGA programming, board-level memory integration, reset/clock validation, or hardware bring-up has been performed.
 - The combinational divider and multiplier may dominate the critical path; timing feasibility is unknown until the target device and constraints are defined.
@@ -70,3 +70,10 @@ Do not merge or label the processor as fully compliant, error-free, or hardware-
 - The current run validates the arithmetic prefix only. Branch/jump, memory, CSR, traps, interrupts, and random programs are not yet included in the Sail differential check.
 - Sail's DII v1 `rvfi_order` field is not used because the pinned Sail source zero-initializes the packet and does not populate that field in the current DII path.
 - This is not a complete RVFI implementation on the DUT, not TestRIG/ACT4, and not full-core equivalence.
+
+
+## Sail RVFI-DII smoke and control-flow slice — passed
+- CI run [47029298885](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47029298885) passed all five jobs, including the pinned Sail reference job.
+- Sail 0.13.1 executed 34 DII packets: 23 actual DUT arithmetic instructions, seven NOP fillers replacing the memory portion, and four actual DUT suffix instructions.
+- All eight RV32M operations matched, as did the taken BEQ, branch target ADDI, LUI, and AUIPC. Instruction words, trap flags, destination addresses/values where applicable, and PC before/after matched.
+- This remains bounded: memory, CSR, traps, interrupts, JAL/JALR, and random programs are not covered by this smoke-trace comparison. The extended RV32I/JAL/JALR testbench trace is being added as a separate follow-up gate.
