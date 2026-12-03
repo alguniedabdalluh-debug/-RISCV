@@ -22,14 +22,14 @@ module tb_fpga_demo_top;
     #16 reset_n = 1'b1;
 
     cycles = 0;
-    while ((retired_count_debug < 17) && (cycles < 100)) begin
+    while ((retired_count_debug < 18) && (cycles < 100)) begin
       @(posedge clk);
       cycles = cycles + 1;
     end
     @(negedge clk);
 
-    if (retired_count_debug < 17)
-      $fatal(1, "Timeout: firmware did not retire all 17 expected instructions");
+    if (retired_count_debug < 18)
+      $fatal(1, "Timeout: firmware did not retire all 18 expected instructions");
     if (dut.u_core.x[0] !== 32'd0)
       $fatal(1, "Architectural x0 register changed: %h", dut.u_core.x[0]);
     if (dut.u_core.x[1] !== 32'd5)
@@ -58,7 +58,7 @@ module tb_fpga_demo_top;
       $fatal(1, "Byte-lane RAM word 0 incorrect: %h", dut.dmem[0]);
     if (dut.dmem[16] !== 32'd12)
       $fatal(1, "Word 16 was unexpectedly changed by byte-lane stores: %h", dut.dmem[16]);
-    if (pc_debug !== 32'h80000044)
+    if (pc_debug !== 32'h80000048)
       $fatal(1, "Unexpected PC after demo program: %h", pc_debug);
 
     // Verify reset vector and GPR reset. Data RAM is intentionally retained.
