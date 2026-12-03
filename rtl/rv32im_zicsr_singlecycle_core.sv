@@ -3,8 +3,8 @@ module rv32im_zicsr_singlecycle_core #(
  parameter logic [31:0] RESET_PC = 32'h00000000
 )(
  input logic clk,reset_n,input logic ext_irq,
- output logic [31:0] imem_addr,input logic [31:0] imem_rdata,
- output logic [31:0] dmem_addr,output logic [31:0] dmem_wdata,output logic [3:0] dmem_wstrb,input logic [31:0] dmem_rdata,
+ output logic [31:0] imem_addr,input logic [31:0] imem_rdata,input logic imem_access_fault,
+ output logic [31:0] dmem_addr,output logic [31:0] dmem_wdata,output logic [3:0] dmem_wstrb,input logic [31:0] dmem_rdata,input logic dmem_access_fault,
  output logic trap_taken,output logic [31:0] pc_debug,output logic [31:0] retire_count_debug
 );
  logic [31:0] pc,x[0:31],mstatus,mie,mtvec,mscratch,mepc,mcause,mtval;
@@ -61,6 +61,7 @@ module rv32im_zicsr_singlecycle_core #(
   trap_cause=0;trap_value=0;trap_target={mtvec[31:2],2'b00};dmem_wdata=0;dmem_wstrb=0;strobe=0;lane=0;
   if(pc[1:0]!=0) begin exc=1;trap_cause=0;trap_value=pc;end
   else if(irq) begin exc=1;trap_cause=32'h8000000B;end
+  else if(imem_access_fault) begin exc=1;trap_cause=32'd1;trap_value=pc;end
   else case(op)
    7'b0110011:begin
     regwe=1;
@@ -136,6 +137,11 @@ module rv32im_zicsr_singlecycle_core #(
    default:illegal=1;
   endcase
   if(illegal)begin exc=1;trap_cause=2;trap_value=insn;end
+  else if(!exc && dmem_access_fault && ((op==7'b0000011)||(op==7'b0100011))) begin
+   exc=1;
+   trap_cause=(op==7'b0000011)?32'd5:32'd7;
+   trap_value=ea;
+  end
   if(exc)begin regwe=0;csrwe=0;dmem_wstrb=0;trap_target={mtvec[31:2],2'b00};if(mtvec[1:0]==1&&trap_cause[31])trap_target={mtvec[31:2],2'b00}+{trap_cause[29:0],2'b00};npc=trap_target;end
   trap_taken=exc;
  end

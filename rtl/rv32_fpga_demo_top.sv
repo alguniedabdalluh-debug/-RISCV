@@ -17,6 +17,8 @@ module rv32_fpga_demo_top #(
   logic [31:0] dmem [0:DMEM_WORDS-1];
   logic [31:0] imem_addr, imem_rdata;
   logic [31:0] dmem_addr, dmem_wdata, dmem_rdata;
+  logic imem_in_range, dmem_in_range;
+  logic imem_access_fault, dmem_access_fault;
   // Internal observability signals; intentionally not exposed as FPGA pins.
   logic [31:0] pc_debug, retired_count_debug;
   logic [3:0] dmem_wstrb;
@@ -47,23 +49,24 @@ module rv32_fpga_demo_top #(
     $readmemh("firmware/demo.hex", imem);
   end
 
-  assign imem_rdata =
-    ((imem_addr >= RESET_PC) &&
-     ((imem_addr - RESET_PC) < (IMEM_WORDS * 4)))
+  assign imem_in_range = (imem_addr >= RESET_PC) &&
+                         ((imem_addr - RESET_PC) < (IMEM_WORDS * 4));
+  assign imem_access_fault = !imem_in_range;
+  assign imem_rdata = imem_in_range
       ? imem[(imem_addr - RESET_PC) >> 2] : NOP;
 
   // 64 KiB byte-addressed data window, implemented as 16K x 32-bit words.
   // This is a combinational-read memory because the current core has no
   // ready/valid or wait-state input. Quartus may map it to logic/MLAB rather
   // than block RAM; timing and resource use must be measured for the chosen part.
-  assign dmem_rdata =
-    ((dmem_addr >= RESET_PC) &&
-     ((dmem_addr - RESET_PC) < (DMEM_WORDS * 4)))
+  assign dmem_in_range = (dmem_addr >= RESET_PC) &&
+                         ((dmem_addr - RESET_PC) < (DMEM_WORDS * 4));
+  assign dmem_access_fault = !dmem_in_range;
+  assign dmem_rdata = dmem_in_range
       ? dmem[(dmem_addr - RESET_PC) >> 2] : 32'b0;
 
   always_ff @(posedge clk) begin
-    if (core_reset_n && (dmem_addr >= RESET_PC) &&
-        ((dmem_addr - RESET_PC) < (DMEM_WORDS * 4))) begin
+    if (core_reset_n && dmem_in_range) begin
       for (lane_index = 0; lane_index < 4; lane_index = lane_index + 1)
         if (dmem_wstrb[lane_index])
           dmem[(dmem_addr - RESET_PC) >> 2][8*lane_index +: 8]
@@ -77,10 +80,12 @@ module rv32_fpga_demo_top #(
     .ext_irq(ext_irq),
     .imem_addr(imem_addr),
     .imem_rdata(imem_rdata),
+    .imem_access_fault(imem_access_fault),
     .dmem_addr(dmem_addr),
     .dmem_wdata(dmem_wdata),
     .dmem_wstrb(dmem_wstrb),
     .dmem_rdata(dmem_rdata),
+    .dmem_access_fault(dmem_access_fault),
     .trap_taken(trap_taken),
     .pc_debug(pc_debug),
     .retire_count_debug(retired_count_debug)
