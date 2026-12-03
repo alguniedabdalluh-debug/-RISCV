@@ -1,0 +1,27 @@
+# Quartus generated output
+db/
+incremental_db/
+output_files/
+*.qws
+*.qws.bak
+*.rpt
+*.summary
+*.jdi
+*.sof
+*.pof
+*.rbf
+*.qdb
+*.smsg
+
+# Simulator output
+*.vcd
+*.fst
+*.lxt
+*.lxt2
+*.vvp
+simv
+*.log
+
+# Editor / OS
+.DS_Store
+Thumbs.db
