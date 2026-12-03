@@ -58,11 +58,15 @@ jobs:
       - name: Validate waveform with GTKWave command-line converters
         run: |
           test -s build/booth_radix4.vcd
-          gtkwave --version
+          command -v gtkwave
+          command -v vcd2fst
+          command -v fst2vcd
           vcd2fst build/booth_radix4.vcd build/booth_radix4.fst
           test -s build/booth_radix4.fst
           fst2vcd build/booth_radix4.fst build/booth_roundtrip.vcd
           test -s build/booth_roundtrip.vcd
+          grep -q 'product' build/booth_roundtrip.vcd
+          grep -q 'booth_code' build/booth_roundtrip.vcd
       - name: Upload simulation log
         if: always()
         uses: actions/upload-artifact@v4
