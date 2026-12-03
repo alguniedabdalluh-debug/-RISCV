@@ -67,7 +67,7 @@ Do not merge or label the processor as fully compliant, error-free, or hardware-
 - CI run [47028816766](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47028816766) passed all five jobs, including `sail-rvfi-dii-reference`.
 - The job installs the pinned Sail RISC-V 0.13.1 Linux x86-64 release and verifies its reported version and RV32IM ISA string.
 - `scripts/sail_rvfi_dii_check.py` replays the first 23 DUT trace events over Sail RVFI-DII v1 and compares each instruction word, trap flag, destination register address/value, and PC before/after. All 23 matched, including MUL, MULH, MULHSU, MULHU, DIV, DIVU, REM, and REMU.
-- The current run validates the arithmetic prefix only. Branch/jump, memory, CSR, traps, interrupts, and random programs are not yet included in the Sail differential check.
+- The initial run validated the arithmetic prefix; a later extension now also covers the taken BEQ smoke suffix and a separate 61-event extended RV32I trace with all six branch conditions, JAL, JALR, and U-type instructions. Memory instructions are NOP-substituted and not compared.
 - Sail's DII v1 `rvfi_order` field is not used because the pinned Sail source zero-initializes the packet and does not populate that field in the current DII path.
 - This is not a complete RVFI implementation on the DUT, not TestRIG/ACT4, and not full-core equivalence.
 
@@ -77,3 +77,11 @@ Do not merge or label the processor as fully compliant, error-free, or hardware-
 - Sail 0.13.1 executed 34 DII packets: 23 actual DUT arithmetic instructions, seven NOP fillers replacing the memory portion, and four actual DUT suffix instructions.
 - All eight RV32M operations matched, as did the taken BEQ, branch target ADDI, LUI, and AUIPC. Instruction words, trap flags, destination addresses/values where applicable, and PC before/after matched.
 - This remains bounded: memory, CSR, traps, interrupts, JAL/JALR, and random programs are not covered by this smoke-trace comparison. The extended RV32I/JAL/JALR testbench trace is being added as a separate follow-up gate.
+
+
+## Sail RVFI-DII extended architectural comparison — passed
+- CI run [47029684535](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47029684535) passed all five jobs, including the pinned Sail reference job.
+- The `tb_top` replay processed 34 DII packets: 23 actual arithmetic instructions, seven NOP fillers replacing the memory section, and the taken BEQ plus its target ADDI, LUI, and AUIPC. All compared instruction/result/PC fields matched.
+- The `tb_rv32i_extended` replay processed 61 executed events. Sail matched the non-memory ALU and control-flow instructions, including all six branch conditions, JAL, JALR, LUI, and AUIPC. Load/store instructions were replaced by NOPs to preserve PC progression; their memory effects and load results were not checked.
+- PC-relative result normalization handles AUIPC/JAL/JALR and dependent ADDI/ADD values using tracked PC-origin taint. An earlier adapter attempt exposed a missing ADDI normalization; the adapter was corrected and the full Sail job then passed.
+- No CSR/trap/interrupt Sail comparison, randomized Sail differential test, external TestRIG vengine, ACT certification, or full-core proof is claimed.
