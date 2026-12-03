@@ -123,6 +123,9 @@ def build_smoke_replay(rows):
 
 def build_extended_replay(rows):
     replay = []
+    # Track registers whose values include Sail's DII PC-origin offset.
+    # This matters for ADDI x25,x25,imm after AUIPC, not just for AUIPC itself.
+    pc_origin_tainted = set()
     for i, row in enumerate(rows):
         insn = int(row["insn"], 16)
         opcode = insn & 0x7f
@@ -134,9 +137,24 @@ def build_extended_replay(rows):
                                 f"memory instruction replaced by NOP at event {i}",
                                 compare_insn=True, compare_rd=False))
             continue
+
+        rd = (insn >> 7) & 0x1f
+        rs1 = (insn >> 15) & 0x1f
+        rs2 = (insn >> 20) & 0x1f
+        funct3 = (insn >> 12) & 0x7
+        writes_rd = int(row["rd_write"]) != 0
         pc_relative = opcode in (0x17, 0x6f, 0x67)  # AUIPC, JAL, JALR link result
+        if opcode == 0x13 and funct3 == 0 and rs1 in pc_origin_tainted:
+            pc_relative = True  # ADDI propagates the PC-origin offset
+        if opcode == 0x33 and funct3 == 0 and (rs1 in pc_origin_tainted or rs2 in pc_origin_tainted):
+            pc_relative = True  # ADD propagates the PC-origin offset
         replay.append(entry(insn, pc_before, pc_after, row,
                             f"extended RV32I event {i}", pc_relative_result=pc_relative))
+        if writes_rd and rd != 0:
+            if pc_relative:
+                pc_origin_tainted.add(rd)
+            else:
+                pc_origin_tainted.discard(rd)
     return replay
 
 
