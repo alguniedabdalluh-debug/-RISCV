@@ -25,7 +25,7 @@ The CI checker consumes two independent DUT retirement traces.
 ### 2. `tb_rv32i_extended` trace
 - The 61-event executed trace is replayed through Sail.
 - All six branch conditions, JAL, JALR, ALU instructions, and U-type instructions are compared.
-- Load/store instructions are replaced by NOPs to preserve the PC stream. Their memory data, masks, and loaded destination values are deliberately not compared.
+- Load/store instructions are executed against the testbench's 1 KiB data-memory window mapped at 0x80000000. Sail and the DUT are compared for effective byte address, read/write masks, read/write data, and loaded destination result. The current directed program touches three words at offsets 0x40, 0x44, and 0x48; it does not validate the full 64 KiB TestRIG memory region.
 
 For every compared instruction, the script checks:
 - instruction word and trap flag;
@@ -65,7 +65,7 @@ ACT certification.
 
 ## Next extension gates
 
-1. Define a shared deterministic 64 KiB memory image and address map, then compare load/store address, masks, read data, and write data. Prefer RVFI-DII v2 where its packet fields support the required access information.
+1. Expand the current three-word memory test to the full 64 KiB TestRIG memory region and add additional boundary, alignment, and randomized memory tests.
 2. Add CSR and trap programs only after matching Sail's privilege/CSR reset configuration to the core's intentionally restricted machine-mode model.
 3. Introduce seeded random instruction sequences after the memory and CSR adapters are stable.
 4. Implement a DUT-side DII transport/reset wrapper before attempting the external TestRIG vengine.
@@ -100,3 +100,9 @@ A real TestRIG integration therefore needs a separate simulation wrapper/transpo
 
 ## Extended RV32I control-flow differential — passed
 CI run [47029684535](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47029684535) passed all five jobs. Sail matched the 61-event extended trace for ALU operations, all six branch conditions, JAL, JALR, and U-type PC-relative behavior. The testbench trace monitor checks the DUT's actual control-flow transitions. Load/store instructions in this replay are NOP-substituted; no memory semantics are claimed.
+
+
+## Byte-lane memory differential — passed
+CI run [47030494094](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47030494094) passed all five jobs. The extended trace now places its test data at 0x80000040, 0x80000044, and 0x80000048 inside the Sail/TestRIG RAM address window. Sail and the DUT matched byte-addressed memory addresses, read/write masks, read/write data, destination values for loads, and the normalization from the DUT's aligned 32-bit bus/strobes to the RVFI-DII byte-addressed access representation.
+
+The DUT testbench memory is still only 1 KiB, and this is a directed three-word window—not validation of a complete 64 KiB memory or memory ordering.
