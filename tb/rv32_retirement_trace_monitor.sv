@@ -1,4 +1,4 @@
-timescale 1ns/1ps
+`timescale 1ns/1ps
 // Testbench-only architectural event logger and retirement invariants.
 // Event sequence is distinct from minstret: traps create events but do not retire.
 module rv32_retirement_trace_monitor #(
