@@ -1,0 +1,113 @@
+`timescale 1ns/1ps
+module tb_trap_csr;
+  logic clk=0, reset_n=0, ext_irq=0;
+  logic [31:0] imem_addr, imem_rdata, dmem_addr, dmem_wdata, dmem_rdata;
+  logic [3:0] dmem_wstrb;
+  logic trap_taken;
+  logic [31:0] pc_debug, retire_count_debug;
+  logic [31:0] imem [0:127];
+  logic [31:0] dmem [0:127];
+  integer i,j;
+
+  rv32im_zicsr_singlecycle_core dut(.*);
+  always #5 clk=~clk;
+  always @* begin
+    imem_rdata=imem[imem_addr[8:2]];
+    dmem_rdata=dmem[dmem_addr[8:2]];
+  end
+  always @(posedge clk) begin
+    if(reset_n)
+      for(j=0;j<4;j=j+1)
+        if(dmem_wstrb[j])
+          dmem[dmem_addr[8:2]][8*j+:8] <= dmem_wdata[8*j+:8];
+  end
+
+  function automatic [31:0] enc_i(input [11:0] imm,input [4:0] rs1,
+                                  input [2:0] f3,input [4:0] rd,
+                                  input [6:0] opcode);
+    enc_i={imm,rs1,f3,rd,opcode};
+  endfunction
+  function automatic [31:0] enc_s(input [11:0] imm,input [4:0] rs2,
+                                  input [4:0] rs1,input [2:0] f3);
+    enc_s={imm[11:5],rs2,rs1,f3,imm[4:0],7'b0100011};
+  endfunction
+  function automatic [31:0] enc_b(input [12:0] imm,input [4:0] rs2,
+                                  input [4:0] rs1,input [2:0] f3);
+    enc_b={imm[12],imm[10:5],rs2,rs1,f3,imm[4:1],imm[11],7'b1100011};
+  endfunction
+  function automatic [31:0] enc_j(input [20:0] imm,input [4:0] rd);
+    enc_j={imm[20],imm[10:1],imm[11],imm[19:12],rd,7'b1101111};
+  endfunction
+
+  task automatic ck(input bit ok,input [255:0] msg);
+    if(!ok) begin $display("FAIL %0s pc=%h",msg,pc_debug); $fatal(1); end
+  endtask
+
+  task automatic run_trap_case(input [31:0] trap_inst,
+                               input [31:0] expected_cause,
+                               input [31:0] expected_tval,
+                               input [255:0] label);
+    integer k;
+    begin
+      for(k=0;k<128;k=k+1) begin imem[k]=32'h00000013; dmem[k]=0; end
+      imem[0]=enc_i(12'h100,5'd0,3'b000,5'd1,7'b0010011);
+      imem[1]=enc_i(12'h305,5'd1,3'b001,5'd0,7'b1110011);
+      imem[2]=enc_i(12'd8,5'd0,3'b000,5'd4,7'b0010011);
+      imem[3]=enc_i(12'h300,5'd4,3'b001,5'd0,7'b1110011);
+      imem[4]=trap_inst;
+      imem[5]=enc_i(12'd77,5'd0,3'b000,5'd3,7'b0010011);
+      imem[64]=enc_i(12'd20,5'd0,3'b000,5'd2,7'b0010011);
+      imem[65]=enc_i(12'h341,5'd2,3'b001,5'd0,7'b1110011);
+      imem[66]=32'h30200073;
+      ext_irq=0; reset_n=0; #12 reset_n=1;
+      repeat(12) @(posedge clk);
+      #1;
+      ck(dut.mcause===expected_cause,{label," cause"});
+      ck(dut.mtval===expected_tval,{label," tval"});
+      ck(dut.mepc===32'd20,{label," MRET return PC"});
+      ck(dut.x[3]===32'd77,{label," resumed instruction"});
+      ck(dut.mstatus[3]===1'b1,{label," MIE restored"});
+      ck(dut.mstatus[7]===1'b1,{label," MPIE set"});
+      ck(dut.mstatus[12:11]===2'b11,{label," MPP remains Machine"});
+      ck(dmem[0]===32'd0,{label," no unintended store"});
+    end
+  endtask
+
+  initial begin
+    for(i=0;i<128;i=i+1) begin imem[i]=32'h00000013; dmem[i]=0; end
+
+    run_trap_case(32'h00000073,32'd11,32'd0,"ECALL");
+    run_trap_case(32'h00100073,32'd3,32'd16,"EBREAK");
+    run_trap_case(32'hffffffff,32'd2,32'hffffffff,"illegal instruction");
+    run_trap_case(enc_i(12'd1,5'd0,3'b010,5'd5,7'b0000011),32'd4,32'd1,"misaligned LW");
+    run_trap_case(enc_s(12'd1,5'd0,5'd0,3'b010),32'd6,32'd1,"misaligned SW");
+    run_trap_case(enc_j(21'd2,5'd0),32'd0,32'd18,"misaligned JAL target");
+    run_trap_case(enc_i(12'd2,5'd0,3'b000,5'd0,7'b1100111),32'd0,32'd2,"misaligned JALR target");
+    run_trap_case(enc_b(13'd2,5'd0,5'd0,3'b000),32'd0,32'd18,"misaligned branch target");
+    run_trap_case(enc_i(12'hC00,5'd1,3'b001,5'd0,7'b1110011),32'd2,
+                  enc_i(12'hC00,5'd1,3'b001,5'd0,7'b1110011),"write read-only cycle CSR");
+
+    // Machine external interrupt in vectored mtvec mode: BASE + 4*cause.
+    for(i=0;i<128;i=i+1) begin imem[i]=32'h00000013; dmem[i]=0; end
+    imem[0]=enc_i(12'h101,5'd0,3'b000,5'd1,7'b0010011);
+    imem[1]=enc_i(12'h305,5'd1,3'b001,5'd0,7'b1110011);
+    imem[2]=enc_i(12'd8,5'd0,3'b000,5'd4,7'b0010011);
+    imem[3]=enc_i(12'h300,5'd4,3'b001,5'd0,7'b1110011);
+    imem[4]=enc_i(12'h800,5'd0,3'b000,5'd5,7'b0010011); // -2048 sets MEIE after mask
+    imem[5]=enc_i(12'h304,5'd5,3'b001,5'd0,7'b1110011);
+    reset_n=0; ext_irq=0; #12 reset_n=1;
+    repeat(6) @(posedge clk);
+    #1 ext_irq=1;
+    repeat(2) @(posedge clk); #1;
+    ck(trap_taken===1'b1,"synchronized interrupt request recognized");
+    @(posedge clk); #1 ext_irq=0;
+    ck(pc_debug===32'h0000012c,"vectored interrupt PC");
+    ck(dut.mcause===32'h8000000b,"interrupt mcause");
+    ck(dut.mepc===32'd32,"interrupt mepc after two-stage synchronization");
+    ck(dut.mtval===32'd0,"interrupt mtval");
+    ck(dut.mstatus[3]===1'b0 && dut.mstatus[7]===1'b1,"interrupt MIE stacking");
+    ck(dut.mtvec===32'h00000101,"vectored mtvec retained");
+    $display("PASS: synchronous traps, misalignment, CSR read-only protection, MRET, and vectored interrupt");
+    $finish;
+  end
+endmodule

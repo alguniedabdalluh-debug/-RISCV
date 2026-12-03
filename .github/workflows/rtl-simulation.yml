@@ -2,7 +2,7 @@ name: RTL Simulation and Lint
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'hardening/**']
   pull_request:
   workflow_dispatch:
 
@@ -18,17 +18,41 @@ jobs:
       - name: Compile SystemVerilog
         run: |
           mkdir -p build
-          iverilog -g2012 -Wall -s tb_top -o build/simv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_top.sv
+          iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_top -o build/simv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_top.sv
       - name: Run self-checking testbench
         run: |
           set -o pipefail
           vvp build/simv | tee build/simulation.log
+      - name: Compile RV32M differential testbench
+        run: iverilog -g2012 -Wall -s tb_m_extension -o build/m_extension_sim rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_m_extension.sv
+      - name: Run RV32M differential tests
+        run: |
+          set -o pipefail
+          vvp build/m_extension_sim | tee build/m_extension.log
+      - name: Compile randomized RV32I ALU testbench
+        run: iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_alu_random -o build/alu_random_sim rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_alu_random.sv
+      - name: Run randomized RV32I ALU tests
+        run: |
+          set -o pipefail
+          vvp build/alu_random_sim | tee build/alu_random.log
+      - name: Compile trap and CSR testbench
+        run: iverilog -g2012 -Wall -s tb_trap_csr -o build/trap_sim rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_trap_csr.sv
+      - name: Run trap and CSR tests
+        run: |
+          set -o pipefail
+          vvp build/trap_sim | tee build/trap_csr.log
+      - name: Compile extended RV32I testbench
+        run: iverilog -g2012 -Wall -s tb_rv32i_extended -o build/rv32i_extended_sim rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_rv32i_extended.sv
+      - name: Run extended RV32I tests
+        run: |
+          set -o pipefail
+          vvp build/rv32i_extended_sim | tee build/rv32i_extended.log
       - name: Upload simulation log
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: iverilog-simulation-log
-          path: build/simulation.log
+          path: build/*.log
           if-no-files-found: ignore
 
   verilator-lint:
@@ -40,4 +64,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y verilator
       - name: Lint RTL
-        run: verilator --lint-only --timing -Wall -Wno-fatal --top-module rv32im_zicsr_singlecycle_core rtl/rv32im_zicsr_singlecycle_core.sv
+        run: verilator --lint-only --timing -Wall --top-module rv32im_zicsr_singlecycle_core rtl/rv32im_zicsr_singlecycle_core.sv
+
+  yosys-structural-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Yosys
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y yosys
+      - name: Elaborate and check synthesized RTL structure
+        run: |
+          yosys -Q -p 'read_verilog -sv rtl/rv32im_zicsr_singlecycle_core.sv; hierarchy -check -top rv32im_zicsr_singlecycle_core; proc; opt; check -assert; stat'
