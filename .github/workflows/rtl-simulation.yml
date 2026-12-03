@@ -60,6 +60,12 @@ jobs:
         run: |
           set -o pipefail
           vvp build/zicsr_ops_sim | tee build/zicsr_ops.log
+      - name: Compile MIP write-permission regression
+        run: iverilog -g2012 -Wall -s tb_mip_write_permissions -o build/mip_write_permissions_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_mip_write_permissions.sv
+      - name: Run MIP write-permission regression
+        run: |
+          set -o pipefail
+          vvp build/mip_write_permissions_sim | tee build/mip_write_permissions.log
       - name: Compile mandatory machine CSR regression
         run: iverilog -g2012 -Wall -s tb_mandatory_machine_csrs -o build/mandatory_machine_csrs_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_mandatory_machine_csrs.sv
       - name: Run mandatory machine CSR regression
