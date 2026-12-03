@@ -1,0 +1,89 @@
+# Sail RVFI-DII differential-check integration
+
+## Purpose
+
+This is the first executable connection between the DUT retirement trace and an
+independent architectural implementation. It uses the Sail RISC-V simulator's
+RVFI Direct Instruction Injection (RVFI-DII) socket protocol. Sail is pinned to
+release **0.13.1**, matching the version documented by the current RISC-V ACT4
+framework.
+
+The CI job is named `sail-rvfi-dii-reference`. It downloads the trace artifact
+from the Icarus job, installs the pinned Sail release, and runs
+`scripts/sail_rvfi_dii_check.py`.
+
+## Exact checked scope
+
+The checker replays the first **23 sequential instructions** from the existing
+`tb_top` smoke trace. These are:
+- RV32I integer register/immediate arithmetic, shifts, comparisons, and logic;
+- all eight RV32M arithmetic operations: MUL, MULH, MULHSU, MULHU, DIV, DIVU,
+  REM, and REMU.
+
+For every instruction, the script compares the Sail RVFI-DII response against
+the DUT trace for:
+- instruction word;
+- trap flag (must be clear for this non-trapping prefix);
+- destination register address and 32-bit write value;
+- PC before and after execution;
+- contiguous RVFI instruction order.
+
+Sail's DII model starts at `0x80000000`, whereas this DUT smoke test starts at
+zero. The checker therefore validates Sail's sequential PC progression at its
+DII base and separately validates that the DUT prefix itself advances by four
+bytes. It does not falsely compare the two absolute address spaces.
+
+The DII v1 response is 704 bits (88 bytes). The client sends 64-bit little-endian
+instruction packets with command value 1, then decodes the documented v1
+fields: order, instruction, trap, rd address/value, and PC read/write data.
+The default DII trace format is v1; no implicit protocol-version negotiation is
+assumed.
+
+## Reproducibility and CI
+
+- Sail source/release: [riscv/sail-riscv 0.13.1](https://github.com/riscv/sail-riscv/tree/0.13.1)
+- Pinned Linux x86-64 binary asset:
+  `sail-riscv-Linux-x86_64.tar.gz`
+- The CI job checks the exact simulator version and that the selected default
+  configuration advertises an `rv32im...` ISA string before replay.
+- The DUT trace is produced by the existing Icarus simulation job and passed
+  as a workflow artifact; the Sail job does not regenerate or modify it.
+
+## What this does not prove
+
+This is a **bounded tandem differential check**, not full-core equivalence and
+not a complete RVFI implementation on the DUT.
+
+It does not yet compare:
+- branch/jump control flow or PC-relative instructions;
+- loads, stores, memory ordering, or initialized data-memory state;
+- CSR values, privilege transitions, synchronous exceptions, or interrupts;
+- arbitrary/random programs or the complete 53-instruction project profile;
+- the complete architectural state after arbitrary sequences.
+
+It also does not integrate the external TestRIG test generator or ACT4. Sail's
+RVFI-DII socket is used directly as the independent instruction-execution
+oracle for this first slice. TestRIG/ACT4 require additional DUT configuration,
+memory-map, test termination, and environment work; passing this job is not
+ACT certification.
+
+## Next extension gates
+
+1. Add a second directed program covering branches, JAL/JALR, and U-type
+   instructions, with an explicit PC-origin mapping.
+2. Define a shared deterministic memory image and compare load/store address,
+   masks, and data through RVFI-DII v2 or a normalized RVFI trace.
+3. Add CSR and trap programs only after matching Sail's privilege/CSR reset
+   configuration to the core's intentionally restricted machine-mode model.
+4. Introduce seeded random instruction sequences after the directed reference
+   adapter is stable.
+5. Evaluate TestRIG/ACT4 candidate tests individually; do not call a selected
+   subset a certification run.
+
+## Reference protocol sources
+
+- [Sail RISC-V RVFI-DII v1 packet definition](https://github.com/riscv/sail-riscv/blob/0.13.1/model/core/rvfi_dii_v1.sail)
+- [Sail RISC-V RVFI-DII socket handler](https://github.com/riscv/sail-riscv/blob/0.13.1/c_emulator/rvfi_dii.cpp)
+- [Sail RISC-V command-line options](https://github.com/riscv/sail-riscv/blob/0.13.1/c_emulator/cli_options.cpp)
+- [RISC-V Formal Interface specification](https://github.com/YosysHQ/riscv-formal/blob/main/docs/source/rvfi.rst)
+- [RISC-V ACT4 framework requirements](https://github.com/riscv/riscv-arch-test)
