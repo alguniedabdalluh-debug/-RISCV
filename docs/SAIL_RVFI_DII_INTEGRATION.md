@@ -147,8 +147,8 @@ The DUT testbench memory is still only 1 KiB, and this is a directed three-word 
 
 The direct tandem checker reads the 19-word FPGA demo HEX image and appends
 a deterministic coverage stream. GitHub Actions run
-[#406](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47151848262),
-commit `b460db1e969f152559933e0f17a290ef28a19908`, passed all seven jobs.
+[#432](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47153682461),
+commit `0cb7cece05c50418f05cd2c9476e6f66a758dc42`, passed all seven jobs.
 Its `dii-tandem-reference` job reported:
 
 - **441 directly injected instruction events** matched between the DUT and
