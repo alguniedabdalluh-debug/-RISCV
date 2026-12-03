@@ -61,3 +61,11 @@ The project's Harris & Harris material, Single-Cycle lecture/lab, architecture d
 - The endpoint is simulation-only and is not included in the FPGA synthesis source set. This verification does not claim external TestRIG vengine or ACT certification.
 - Direct DII verification extension is tracked by Draft PR [#6](https://github.com/alguniedabdalluh-debug/-RISCV/pull/6), based on `feature/fpga-demo-system`; it is still open and unmerged.
 - The DII endpoint is a simulation-only harness, separate from the FPGA top. Its interrupt packet flag remains zero because this adapter does not inject asynchronous interrupts. Data-misalignment policy is covered by local trap tests, not compared against Sail's default EEI that permits misaligned scalar accesses. The external TestRIG vengine and official ACT certification remain unrun.
+
+
+## External interrupt mask regression — verified
+- Added `tb/tb_interrupt_mask.sv` and wired it into the Icarus CI suite.
+- The test programs `mtvec`, `mie`, and `mstatus` through real instructions; verifies that global `mstatus.MIE=0` masks a synchronized external interrupt; enables MIE while the request is pending; checks direct-mode trap entry, `mepc`, `mcause`, MIE/MPIE/MPP stacking; deasserts the request; and verifies synchronized deassertion, MRET return, and no spurious retrap.
+- GitHub Actions run [#444](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47189101624), commit `8a53d0b0b78d02b9aa8725874b534baa75b01a02`, passed all seven jobs: Icarus simulation, Verilator lint/stress, Yosys structural check, FPGA demo simulation, direct DUT/Sail tandem, Sail trace replay, and CSA invariant proof.
+- The new test emitted: `PASS: external IRQ synchronization, global masking, trap stacking, deassertion, and MRET`.
+- This is a verification-only change; no processor RTL was modified. The test covers a focused interrupt scenario, not exhaustive interrupt/privilege verification.
