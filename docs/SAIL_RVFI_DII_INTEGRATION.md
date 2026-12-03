@@ -147,11 +147,11 @@ The DUT testbench memory is still only 1 KiB, and this is a directed three-word 
 
 The direct tandem checker reads the 19-word FPGA demo HEX image and appends
 a deterministic coverage stream. GitHub Actions run
-[#395](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47150504153),
-commit `dd200ef7d13c92644c005fc5b4feb3308ce4c622`, passed all seven jobs.
+[#406](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47151848262),
+commit `b460db1e969f152559933e0f17a290ef28a19908`, passed all seven jobs.
 Its `dii-tandem-reference` job reported:
 
-- **440 directly injected instruction events** matched between the DUT and
+- **441 directly injected instruction events** matched between the DUT and
   Sail 0.13.1.
 - The stream includes the 19-word firmware, 19 directed RV32I R/I ALU
   operations (all ten selected register-register ALU operations and all nine
@@ -160,9 +160,11 @@ Its `dii-tandem-reference` job reported:
   conditions in taken and not-taken cases, JAL/JALR, LUI/AUIPC, 128 seeded
   pseudo-random ALU/M operations, and 64 store/load round trips.
 - The 64 memory round trips cover all 16 pages and both halves of the 64 KiB
-  DII memory window. Stores include SB/SH/SW; matching loads include LB/LBU,
-  LH/LHU and LW. Offsets are constrained to the signed 12-bit immediate range
-  and aligned to the access size.
+  DII memory window. Each transaction writes a guaranteed non-zero pattern to
+  a unique word, with SB stores covering byte lanes 0..3, SH stores covering
+  halfword lanes 0 and 2, and SW stores word-aligned data. Matching loads
+  include LB/LBU, LH/LHU and LW. Effective offsets remain in the signed 12-bit
+  immediate range and satisfy the access-size alignment.
 - Four Sail-comparable synchronous trap scenarios execute and return through
   MRET: instruction-address-misaligned control flow, illegal instruction,
   EBREAK and ECALL from M-mode. The direct DII endpoint does not inject
@@ -177,9 +179,11 @@ Its `dii-tandem-reference` job reported:
   compressed extension disabled (`Zca/Zcf/Zcd` disabled), so both sides use
   32-bit instruction alignment (`IALIGN=32`). The script checks the emitted
   ISA string before starting the tandem run.
-- A separate **8-instruction EndOfTrace probe** verifies restart of PC and
-  DII event order, reset of GPRs and `mscratch`, and zeroed first and last
-  RAM words, including `0x8000FFFC`.
+- A separate **138-instruction EndOfTrace probe** verifies restart of PC and
+  DII event order, reset of GPRs and `mscratch`, zeroed first/middle/final
+  firmware RAM words, and all 64 distinct words written by the preceding DII
+  memory stress. Every one of those 64 addresses is loaded after reset and
+  compared with zero; the final RAM word includes `0x8000FFFC`.
 
 The run also passed Icarus simulation and independent reference checks,
 Verilator lint and Booth tests, FPGA demo simulation, Yosys structural checks,
