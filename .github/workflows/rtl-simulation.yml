@@ -63,7 +63,7 @@ jobs:
           command -v fst2vcd
           vcd2fst build/booth_radix4.vcd build/booth_radix4.fst
           test -s build/booth_radix4.fst
-          fst2vcd build/booth_radix4.fst build/booth_roundtrip.vcd
+          fst2vcd build/booth_radix4.fst > build/booth_roundtrip.vcd
           test -s build/booth_roundtrip.vcd
           grep -q 'product' build/booth_roundtrip.vcd
           grep -q 'booth_code' build/booth_roundtrip.vcd
