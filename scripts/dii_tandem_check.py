@@ -235,8 +235,46 @@ def build_program(hex_path):
         words.append(enc_s(offset, rs2, 22, store_f3))
         words.append(enc_i(offset, 22, load_f3, rd, 0x03))
 
+    # Synchronous exception and MRET campaign. The direct DII endpoint
+    # executes each handler instruction at the architectural mtvec address.
+    # The checker validates trap flags/PC transitions and reads back mcause,
+    # mtval, and mepc from the DUT and Sail CSR state.
+    words.extend([
+        enc_lui(8, 0x80000),
+        enc_i(0x100, 8, 0, 9),               # mtvec base = 0x80000100
+        enc_csr(0x305, 9, 1, 0),             # CSRRW x0,mtvec,x9
+        enc_i(1, 8, 0, 10),                  # x10 = 0x80000001
+        enc_i(0, 10, 2, 11, 0x03),           # misaligned LW -> cause 4
+        enc_csr(0x342, 0, 2, 12),             # read mcause
+        enc_csr(0x343, 0, 2, 13),             # read mtval
+        enc_csr(0x341, 0, 2, 14),             # read mepc
+        0x30200073,                          # MRET
+        enc_i(42, 0, 0, 15),                 # continue at faulting PC
+        enc_i(1, 8, 0, 16),                  # x16 = 0x80000001
+        enc_s(0, 17, 16, 1),                 # misaligned SH -> cause 6
+        enc_csr(0x342, 0, 2, 18),             # read mcause
+        enc_csr(0x343, 0, 2, 19),             # read mtval
+        0x30200073,                          # MRET
+        enc_i(99, 0, 0, 20),
+        0xffffffff,                          # unsupported opcode -> cause 2
+        enc_csr(0x342, 0, 2, 21),             # read mcause
+        enc_csr(0x343, 0, 2, 22),             # read mtval
+        0x30200073,                          # MRET
+        enc_i(123, 0, 0, 23),
+        0x00100073,                          # EBREAK -> cause 3
+        enc_csr(0x342, 0, 2, 24),             # read mcause
+        enc_csr(0x341, 0, 2, 25),             # read mepc
+        0x30200073,                          # MRET
+        enc_i(55, 0, 0, 26),
+        0x00000073,                          # ECALL from M-mode -> cause 11
+        enc_csr(0x342, 0, 2, 27),             # read mcause
+        enc_csr(0x343, 0, 2, 28),             # read mtval
+        0x30200073,                          # MRET
+        enc_i(77, 0, 0, 29),
+    ])
+
     print(f"INFO: deterministic DII stress seed=0x{stress_seed:08x}; "
-          "128 randomized ALU/M instructions and 64 memory round trips across all 16 pages and both halves")
+          "128 randomized ALU/M instructions, 64 memory round trips across all 16 pages and both halves, and five synchronous trap/MRET cases")
     return words
 
 
