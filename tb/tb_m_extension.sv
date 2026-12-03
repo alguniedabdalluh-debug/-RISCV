@@ -52,7 +52,7 @@ module tb_m_extension;
 
   initial begin
     $dumpfile("build/rv32m_core.vcd");
-    $dumpvars(0,dut);
+    $dumpvars(0,dut.pc,dut.insn,dut.a,dut.b,dut.mul_a,dut.mul_b,dut.mul_signed_a,dut.mul_signed_b,dut.mul_product,dut.rdval,dut.regwe,dut.exc,dut.minstret,dut.mcycle,dut.dmem_addr,dut.dmem_wdata,dut.dmem_wstrb);
     p=0; result_count=0; seed=32'h6a09e667;
     for(i=0;i<4096;i=i+1) begin imem[i]=32'h00000013; dmem[i]=0; end
 
