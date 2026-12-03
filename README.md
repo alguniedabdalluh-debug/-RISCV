@@ -45,6 +45,13 @@ The direct DII endpoint is a simulation-only adapter, not the upstream TestRIG v
 
 The exact ratified specification snapshot, selected instruction profile, machine CSR policy, and unsupported-feature boundaries are pinned in [`docs/ISA_BASELINE.md`](docs/ISA_BASELINE.md). The active reference is RISC-V Ratified Specifications Library v20260120 (RV32I 2.1, M 2.0, Zicsr 2.0, Machine ISA 1.13).
 
+## Latest verification snapshot
+
+- PR #8 head `494b5bf241e9e5dc1e4039a127f4280f9bdc33e0` passed all seven GitHub Actions jobs in [CI #477](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47215443512).
+- The run includes the new instruction/load/store access-fault regression, plus Icarus, Verilator, Yosys, FPGA-demo, formal CSA invariant, and Sail/DII checks.
+- The FPGA top reset-release synchronizer passed its separate system test in [CI #476](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47214027072).
+- The repository ISA profile currently covers 53 instructions. Earlier graduation-project planning specified 60; the seven-instruction scope difference remains open and is not represented as complete.
+
 ## Repository map
 
 - `rtl/`: synthesizable CPU and FPGA wrapper RTL; simulation-only DII endpoint.
@@ -63,6 +70,7 @@ The exact ratified specification snapshot, selected instruction profile, machine
 - The FPGA memory reads are combinational. Do not assume embedded block-RAM inference; resource use and timing depend on the final device and Quartus implementation.
 - No Quartus Analysis & Synthesis, Fitter, TimeQuest, device utilization, Fmax, timing closure, or .sof generation has been completed.
 - No FPGA board has been selected or physically programmed. Board pinout, I/O standards, oscillator frequency, reset wiring, and interrupt-source policy remain open.
+- The FPGA demo now asserts architectural access-fault traps for out-of-range instruction fetch/load/store transactions; no external bus wait/ready/retry or MMIO protocol exists.
 - The multiplier and divider are combinational and may dominate the critical path.
 - The custom DII endpoint is simulation-only and is deliberately excluded from the FPGA synthesis source set.
 
@@ -72,4 +80,4 @@ The exact ratified specification snapshot, selected instruction profile, machine
 - `feature/fpga-demo-system`: board-neutral FPGA demo top and Quartus starter project; Draft PR [#5](https://github.com/alguniedabdalluh-debug/-RISCV/pull/5).
 - `feature/test-rig-dii-endpoint`: direct DUT DII endpoint and Sail tandem verification extension; Draft PR [#6](https://github.com/alguniedabdalluh-debug/-RISCV/pull/6), targeting `feature/fpga-demo-system`.
 
-PR #3, PR #5 and PR #6 remain Draft/unmerged. Do not merge until code, documentation, board constraints and the required verification gates have been reviewed.
+PR #8 remains Draft/unmerged. Historical PRs #3, #5 and #6 are separate earlier development tracks; review the current PR #8 and its CI evidence before merging. PR #8 does not establish board readiness or full ISA certification.

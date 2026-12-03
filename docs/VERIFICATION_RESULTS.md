@@ -1,8 +1,15 @@
-# Verification results — 2026-12-03
+# Verification results — 2026-12-04
+
+## Latest verified branch head
+- Commit `494b5bf241e9e5dc1e4039a127f4280f9bdc33e0` passed GitHub Actions run [#477](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47215443512): all seven jobs completed successfully (Icarus, Verilator lint, Yosys structural/synthesis, Booth CSA formal invariant, FPGA demo system, direct DII/Sail tandem, and Sail RVFI-DII reference).
+- This run includes the new architectural memory access-fault inputs, FPGA/DII integration, and the five-case access-fault regression.
+- Run [#476](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47214027072) on `86dbeb49753eb12db4b0bb5989038904e950ce61` also passed all seven jobs after adding asynchronous reset assertion and two-clock synchronized release in the FPGA demo.
+- Run [#475](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47211517045) passed all seven jobs on `28ec29039d45a4f7693596c1674c01c87ccc7aee`, including the Zicsr write-intent, mandatory machine CSR/mconfigptr, MIP write permissions, and machine counter regressions.
+- These results establish bounded test success for the exact tested commits; they are not proof that all possible defects or state combinations have been eliminated.
 
 ## Design baseline
 - 32-bit RV32 single-cycle SystemVerilog core.
-- Selected profile: 53 instructions = 39 selected RV32I (FENCE excluded), 8 RV32M, and 6 Zicsr.
+- Selected repository profile: 53 instructions = 39 selected RV32I (FENCE excluded), 8 RV32M, and 6 Zicsr. Earlier graduation-project planning specified 60 instructions; the seven-instruction difference remains an explicit scope-alignment item and must not be counted as implemented until those instructions are selected, coded, and tested.
 - MRET is an additional machine-control instruction and is not counted in the 53.
 - Board/device remains unselected; no Quartus device fit, TimeQuest timing closure, or physical FPGA test is claimed.
 
@@ -53,7 +60,7 @@
 - The asynchronous-read instruction/data memory contract may not infer embedded block RAM directly; memory implementation must be reviewed for the selected FPGA.
 
 ## Release policy
-Do not merge or label the processor as fully compliant, error-free, or hardware-ready on the basis of these tests. Keep PR #3 as a draft until the remaining architectural, formal, platform, and hardware gates are reviewed.
+Do not merge or label the processor as fully compliant, error-free, or hardware-ready on the basis of these tests. Keep PR #8 as a draft until the remaining architectural, formal, platform, and hardware gates are reviewed.
 
 ## Independent retirement reference — smoke-program scope
 - The retirement monitor now emits a monotonically increasing `event_seq` separately from `retired_count`, so trap events cannot duplicate event identifiers.
@@ -104,21 +111,28 @@ Do not merge or label the processor as fully compliant, error-free, or hardware-
 - RTL correction changes CSRRS/CSRRC write-intent detection from source data value to the encoded source register index. This aligns the write-attempt decision with Zicsr semantics: a non-x0 source register with zero contents is still a write attempt; x0 and zero zimm suppress writes for set/clear forms.
 - New Icarus testbench `tb/tb_zicsr_write_intent.sv` includes two positive suppression controls and seven negative read-only counter-alias cases covering `cycle`, `cycleh`, `instret`, and `instreth`, including CSRRS/CSRRC with `rs1=x3` while `x3=0` and CSRRSI/CSRRCI with nonzero zimm.
 - The test checks illegal-instruction cause, `mepc`, `mtval`, trap-vector redirection, and suppression of destination-register/data-memory side effects.
-- **Status: pending CI.** Do not report this correction as verified until the Icarus job passes on the final commit SHA containing both RTL and testbench changes.
+- **Status: PASS in CI #475** on tested SHA `28ec29039d45a4f7693596c1674c01c87ccc7aee`.
 ## Mandatory machine identification CSR regression — pending
 - The RTL now provides required reads for `misa`, `mvendorid`, `marchid`, `mimpid`, and `mhartid`. This core reports zero for these fields; `misa` is treated as a hardwired all-zero WARL view, so writes are ignored rather than trapped.
 - `tb/tb_mandatory_machine_csrs.sv` checks that the five CSR reads are legal and return zero, that writing `misa` remains legal and does not change its value, and that a write attempt to read-only `mhartid` raises illegal-instruction with the expected `mepc`/`mtval`.
-- **Status: pending CI.** Do not report this addition as verified until the new regression and complete suite pass on the final PR-head SHA.
+- **Status: PASS in CI #475** on tested SHA `28ec29039d45a4f7693596c1674c01c87ccc7aee`, including the `mconfigptr` read/write case.
 ## MIP field-level write permissions — pending
 - The `mip` CSR no longer rejects every write attempt. The machine external-interrupt pending bit is read-only and reflects the synchronized platform input; writes to this read-only field view are accepted at the CSR level and have no effect. Unimplemented pending fields remain zero.
 - New `tb/tb_mip_write_permissions.sv` checks CSRRW/CSRRS/CSRRC/CSRRSI/CSRRCI writes without illegal-instruction traps, then verifies that writing zero or one does not clear or synthesize the external MEIP level.
-- **Status: pending CI.** Verify the new Icarus run before marking this behavior passed.
+- **Status: PASS in CI #475** on tested SHA `28ec29039d45a4f7693596c1674c01c87ccc7aee`.
 ## Machine counter CSR regression — pending
 - Writable machine counter CSRs are now implemented: `mcycle/mcycleh` at `0xB00/0xB80` and `minstret/minstreth` at `0xB02/0xB82`. Read-only shadows `cycle/cycleh/instret/instreth` remain at `0xC00/0xC80/0xC02/0xC82`.
 - The sequential logic gives explicit counter writes priority over automatic updates for the addressed counter; an `minstret` write does not get overwritten by the same-cycle retirement increment.
 - New `tb/tb_machine_counters.sv` programs low/high writes and reads through the shadow aliases and checks the architectural values and no-trap behavior.
-- **Status: pending CI.** Verify on the final PR-head SHA before claiming success.
+- **Status: PASS in CI #475** on tested SHA `28ec29039d45a4f7693596c1674c01c87ccc7aee`.
 ## mconfigptr read-only CSR — pending
 - Added required read-only `mconfigptr` (`0xF15`) support with a value of zero to indicate no published configuration data structure.
 - The mandatory machine CSR regression now validates a legal zero read and an illegal write attempt with expected cause, `mepc`, `mtval`, and trap vector.
-- **Status: pending CI** for this latest addition. This is based on the current RISC-V Ratified Privileged Architecture Machine ISA 1.13.
+- **Status: PASS in CI #475** on tested SHA `28ec29039d45a4f7693596c1674c01c87ccc7aee`. This is based on the current RISC-V Ratified Privileged Architecture Machine ISA 1.13.
+
+
+## Memory access-fault regression — passed
+- The core now accepts `imem_access_fault` and `dmem_access_fault`. Instruction access faults report cause 1 and `mtval=PC`; load/store access faults report causes 5/7 and `mtval=effective address`.
+- The FPGA wrapper asserts these signals for out-of-range ROM/RAM accesses. The simulation-only DII endpoint ties instruction-fetch fault low because instructions are injected directly and derives data faults from its 64 KiB aperture.
+- `tb_memory_access_faults.sv` passed five scenarios: instruction fetch fault, load fault, store fault, misalignment-versus-access-fault priority, and illegal-load-versus-access-fault priority. It checks `mcause`, `mepc`, `mtval`, destination suppression, and store suppression.
+- GitHub Actions run [#477](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47215443512), exact head `494b5bf241e9e5dc1e4039a127f4280f9bdc33e0`, passed all seven CI jobs.

@@ -9,10 +9,7 @@
 ## Memory contract
 - Harvard instruction and data ports with combinational read data. This is a deliberate single-cycle interface contract; many FPGA embedded block RAMs use synchronous reads, so the final memory implementation may require distributed logic or a future latency-aware core/memory redesign.
 - Data address output is word aligned. dmem_wstrb[n] selects byte lane n of dmem_wdata at the active edge.
-- No wait states, ready/valid protocol, cache, MMIO bridge, or access-fault
-  input exists in this baseline. The FPGA demo wrapper returns zero for
-  out-of-range data reads and ignores out-of-range stores; it does not currently
-  generate load/store access-fault traps.
+- The core exposes `imem_access_fault` and `dmem_access_fault` inputs. Instruction-fetch faults raise cause 1; load and store access faults raise causes 5 and 7, respectively, and place the faulting PC/effective address in `mtval`. Misalignment and illegal-instruction exceptions retain priority over data access faults. The FPGA demo wrapper asserts these inputs for addresses outside its configured ROM/RAM windows. There is no wait-state, ready/valid, retry, cache, MMIO bridge, or external peripheral-bus protocol.
 
 ## Reset and machine traps
 - The core uses active-low asynchronous reset. The FPGA demo wrapper adds a two-flop reset-release synchronizer: assertion is asynchronous and immediate, while deassertion is synchronized and reaches the core after two rising clock edges. Core unit testbenches and the simulation-only DII endpoint drive the core reset directly. The core parameter `RESET_PC` defaults to
@@ -25,7 +22,7 @@
 - One active-high, level-sensitive external interrupt input is passed through a two-flop synchronizer inside the core, marked with generic and Intel Quartus synchronizer attributes. The source must hold the request until serviced and deassert it before MRET to avoid immediate re-entry. Device-side acknowledgement remains platform-specific.
 
 ## Limitations / open engineering gates
-- No FENCE, supervisor/user privilege, virtual memory, PMP, debug module, NMI, bus access-fault handling, or external peripheral bus.
+- No FENCE, supervisor/user privilege, virtual memory, PMP, debug module, NMI, bus retry/ready-valid protocol, or external peripheral bus.
 - CSR WARL behavior is deliberately restricted to the M-mode subset.
 - RV32M multiplication is implemented by a separate combinational radix-4 Booth unit with a six-level carry-save compressor tree and one final adder. The divider remains combinational and may dominate timing. Fmax cannot be claimed until a real FPGA part, constraints, and Quartus timing analysis exist.
 - Board reset polarity/vector, interrupt synchronization, memory implementation and pinout must be reviewed after board selection.
