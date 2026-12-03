@@ -1,0 +1,26 @@
+[*] GTKWave Analyzer save file
+[dumpfile] "build/booth_multiplier.vcd"
+[timestart] 0
+[size] 1600 900
+[pos] -1 -1
+*-1
+[treeopen] tb_booth_multiplier.
+[sst_expanded] 1
+[signals]
+@28
+tb_booth_multiplier.lhs
+tb_booth_multiplier.rhs
+tb_booth_multiplier.signed_a
+tb_booth_multiplier.signed_b
+tb_booth_multiplier.product
+tb_booth_multiplier.expected
+tb_booth_multiplier.dut.b_radix
+tb_booth_multiplier.dut.a_ext
+tb_booth_multiplier.dut.selected
+tb_booth_multiplier.checks
+@29
+tb_booth_multiplier.dut.pp[0]
+tb_booth_multiplier.dut.pp[1]
+tb_booth_multiplier.dut.pp[2]
+tb_booth_multiplier.dut.pp[15]
+tb_booth_multiplier.dut.pp[16]
