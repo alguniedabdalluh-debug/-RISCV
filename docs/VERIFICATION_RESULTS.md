@@ -102,7 +102,7 @@ Do not merge or label the processor as fully compliant, error-free, or hardware-
 
 ## CSR write-intent corner-case regression — pending
 - RTL correction changes CSRRS/CSRRC write-intent detection from source data value to the encoded source register index. This aligns the write-attempt decision with Zicsr semantics: a non-x0 source register with zero contents is still a write attempt; x0 and zero zimm suppress writes for set/clear forms.
-- New Icarus testbench `tb/tb_zicsr_write_intent.sv` includes two positive suppression controls and four negative read-only-`mcycle` cases: CSRRS, CSRRC with `rs1=x3` while `x3=0`, and CSRRSI/CSRRCI with nonzero zimm.
+- New Icarus testbench `tb/tb_zicsr_write_intent.sv` includes two positive suppression controls and seven negative read-only counter-alias cases covering `cycle`, `cycleh`, `instret`, and `instreth`, including CSRRS/CSRRC with `rs1=x3` while `x3=0` and CSRRSI/CSRRCI with nonzero zimm.
 - The test checks illegal-instruction cause, `mepc`, `mtval`, trap-vector redirection, and suppression of destination-register/data-memory side effects.
 - **Status: pending CI.** Do not report this correction as verified until the Icarus job passes on the final commit SHA containing both RTL and testbench changes.
 ## Mandatory machine identification CSR regression — pending
