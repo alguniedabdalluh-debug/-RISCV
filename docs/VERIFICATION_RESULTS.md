@@ -13,8 +13,8 @@
 
 ## Booth feature branch — verified CI
 - Branch: `feature/booth-radix4-multiplier`.
-- Commit: `ce8d471a11e3c3d522d6e0ba92a81e361ed77b11`.
-- GitHub Actions run [47021826507](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47021826507): all three jobs completed successfully, including the dedicated Zicsr and illegal-decode regressions.
+- Commit: `4f5b84bbaa02e23fc44ace5588c2b59a615eafbc`.
+- Latest GitHub Actions run [47023467332](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47023467332): all four jobs completed successfully, including the new Z3-based formal invariant job.
 - Icarus Verilog:
   - Core directed smoke test passed; retired=43.
   - RV32M core-level differential test passed: 1,600 results across 200 operand pairs.
@@ -38,8 +38,13 @@
   - Yosys reports that the Booth intermediate arrays and register-file array are mapped to lists of registers. These are expected consequences of the current combinational arrays/register-file coding and must be considered in later device-specific resource analysis.
   - Generic mapped statistics in this run: 9,842 cells for the standalone Booth module and 40,939 cells in the synthesized core hierarchy. These are Yosys generic logic cells, not Intel FPGA ALMs/LABs.
 
+## Limited formal result — passed
+- `formal/booth_csa_formal.sv` instantiates the actual `rv32m_booth_radix4` RTL with arbitrary 32-bit operands and both signedness controls.
+- Yosys 0.52 generated the SMT model and Z3 proved that the sum of the 17 generated partial products equals the sum of the two final CSA rows modulo 2^68. CI job `formal-csa-invariant` passed in run [47023467332](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47023467332).
+- This is a proof of the CSA reduction-tree sum-preservation invariant only. It does not prove the Booth recoding table, full product equivalence, any RV32M instruction, or the full core.
+
 ## Verification limits — still open
-- No formal proof or official RISC-V Architectural Certification Tests (ACT) run.
+- No full-multiplier equivalence proof, full-core formal proof, or official RISC-V Architectural Certification Tests (ACT) run.
 - The directed/random tests are substantial but not exhaustive over every instruction encoding, state combination, CSR interaction, or exception sequence.
 - No independent ISA reference-model retirement trace comparison for the complete core has been completed.
 - No Quartus Analysis & Synthesis, Fitter, TimeQuest timing report, device utilization, or maximum frequency is available because the FPGA part and board are not selected.
