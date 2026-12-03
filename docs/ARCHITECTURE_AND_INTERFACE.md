@@ -7,7 +7,7 @@
 - Platform-independent. No board/device/pinout/clock target is assumed.
 
 ## Memory contract
-- Harvard instruction and data ports with combinational read data.
+- Harvard instruction and data ports with combinational read data. This is a deliberate single-cycle interface contract; many FPGA embedded block RAMs use synchronous reads, so the final memory implementation may require distributed logic or a future latency-aware core/memory redesign.
 - Data address output is word aligned. dmem_wstrb[n] selects byte lane n of dmem_wdata at the active edge.
 - No wait states, ready/valid protocol, cache, MMIO bridge, or access-fault input exists in this baseline.
 
@@ -16,7 +16,7 @@
 - Implemented synchronous causes: instruction-address-misaligned (0), illegal instruction (2), breakpoint (3), load-address-misaligned (4), store-address-misaligned (6), ECALL from M-mode (11).
 - CSR subset: mstatus, mie, mtvec, mscratch, mepc, mcause, mtval, mip read view, mcycle/minstret read views.
 - MRET is implemented as a control instruction but is not included in the 53-instruction count.
-- One active-high, level-sensitive external interrupt input is passed through a two-flop synchronizer inside the core. The source must hold the request until serviced and deassert it before MRET to avoid immediate re-entry. Device-side acknowledgement remains platform-specific.
+- One active-high, level-sensitive external interrupt input is passed through a two-flop synchronizer inside the core, marked with generic and Intel Quartus synchronizer attributes. The source must hold the request until serviced and deassert it before MRET to avoid immediate re-entry. Device-side acknowledgement remains platform-specific.
 
 ## Limitations / open engineering gates
 - No FENCE, supervisor/user privilege, virtual memory, PMP, debug module, NMI, bus access-fault handling, or external peripheral bus.
