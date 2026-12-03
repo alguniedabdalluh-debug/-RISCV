@@ -20,7 +20,7 @@ def booth_reference(a: int, b: int, signed_a: bool, signed_b: bool) -> int:
 
     for group in range(17):
         if group == 0:
-            code = ((encoded >> 1) & 1) << 1 | (encoded & 1)
+            code = (((encoded >> 1) & 1) << 2) | ((encoded & 1) << 1)
         else:
             code = (
                 (((encoded >> (2 * group + 1)) & 1) << 2)
