@@ -132,7 +132,7 @@ def build_extended_replay(rows):
             # Skip the memory side effect, but preserve the architectural PC stream.
             replay.append(entry(NOP, pc_before, pc_after, None,
                                 f"memory instruction replaced by NOP at event {i}",
-                                compare_insn=False, compare_rd=False))
+                                compare_insn=True, compare_rd=False))
             continue
         pc_relative = opcode in (0x17, 0x6f, 0x67)  # AUIPC, JAL, JALR link result
         replay.append(entry(insn, pc_before, pc_after, row,
