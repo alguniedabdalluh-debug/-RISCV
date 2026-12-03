@@ -79,6 +79,7 @@ void reset_dut(Vrv32_dii_endpoint_top* top) {
 
 void execute_instruction(Vrv32_dii_endpoint_top* top,
                          std::uint32_t instruction,
+                         std::uint64_t rvfi_order,
                          std::uint8_t response[kExecutionBytes]) {
   top->clk = 0;
   top->dii_insn = instruction;
@@ -104,7 +105,6 @@ void execute_instruction(Vrv32_dii_endpoint_top* top,
   top->clk = 1;
   top->eval();
   const std::uint64_t pc_after = top->pc_debug;
-  const std::uint64_t order_after = top->retired_count_debug;
   top->clk = 0;
   top->eval();
 
@@ -112,7 +112,7 @@ void execute_instruction(Vrv32_dii_endpoint_top* top,
   // exception must not be mislabeled as an interrupt-handler instruction.
 
   std::memset(response, 0, kExecutionBytes);
-  store_u64_le(response + 0, order_after);
+  store_u64_le(response + 0, rvfi_order);
   store_u64_le(response + 8, pc_before);
   store_u64_le(response + 16, pc_after);
   store_u64_le(response + 24, instruction);
@@ -186,6 +186,7 @@ int main(int argc, char** argv) {
   auto* top = new Vrv32_dii_endpoint_top;
   reset_dut(top);
   std::uint64_t instruction_count = 0;
+  std::uint64_t rvfi_order = 0;
   std::uint64_t reset_count = 0;
 
   std::uint8_t command[kInstructionBytes];
@@ -196,6 +197,7 @@ int main(int argc, char** argv) {
 
     if (rvfi_cmd == kEndOfTrace) {
       reset_dut(top);
+      rvfi_order = 0;  // RVFI order restarts with each EndOfTrace stream.
       ++reset_count;
       continue;  // EndOfTrace is a reset command and has no execution packet.
     }
@@ -207,12 +209,13 @@ int main(int argc, char** argv) {
       return 1;
     }
 
-    execute_instruction(top, instruction, response);
+    ++instruction_count;
+    ++rvfi_order;  // Count execution events, including trapping instructions.
+    execute_instruction(top, instruction, rvfi_order, response);
     if (!send_exact(client_fd, response, sizeof(response))) {
       std::cerr << "socket write failed\n";
       break;
     }
-    ++instruction_count;
   }
 
   std::cout << "DII endpoint completed: instructions=" << instruction_count
