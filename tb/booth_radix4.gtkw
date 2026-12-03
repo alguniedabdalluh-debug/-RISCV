@@ -1,0 +1,19 @@
+[timestart] 0
+[signals]
+@28
+- tb_booth_multiplier
+@22
+ a[31:0]
+ b[31:0]
+ signed_a
+ signed_b
+ product[63:0]
+ @200
+- dut
+ @22
+ dut.booth_code[2:0]
+ dut.group_index
+ dut.partial[65:0]
+ dut.accumulator[65:0]
+[pattern_trace] 1
+[pattern_trace] 0
