@@ -72,3 +72,10 @@ The trace monitor now uses a monotonically increasing `event_seq` independent of
 The first bounded Sail tandem check passed in CI run [47028816766](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47028816766). Sail 0.13.1 received the first 23 sequential DUT smoke instructions through RVFI-DII v1 and matched instruction words, trap flags, destination addresses/values, and PC progression. The checked prefix includes all eight RV32M operations.
 
 See [SAIL_RVFI_DII_INTEGRATION.md](SAIL_RVFI_DII_INTEGRATION.md) for protocol details and limitations. This first slice does not cover memory, CSR, exceptions, interrupts, branches/jumps, random programs, or full-core equivalence. The current follow-up extends the replay to a taken BEQ and U-type instructions; that extension is not counted as passed until its CI run succeeds.
+
+
+## Sail RVFI-DII smoke-trace extension
+
+Run [47029298885](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47029298885) passed the expanded 34-packet Sail replay. It compares the first 23 arithmetic instructions, then uses seven NOP fillers for the skipped memory section, followed by the taken BEQ, its target ADDI, LUI, and AUIPC. This validates the branch decision and PC-relative U-type result with explicit reset-PC normalization. It does not compare the skipped memory operations.
+
+The separate extended RV32I testbench trace, including all six branches, JAL, JALR, and load/store operations, is being connected to Sail in a second bounded run. Load/store effects will remain excluded until memory models and address maps are aligned.
