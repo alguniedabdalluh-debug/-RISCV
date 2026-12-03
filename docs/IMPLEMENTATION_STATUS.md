@@ -75,3 +75,8 @@ The project's Harris & Harris material, Single-Cycle lecture/lab, architecture d
 - RTL is corrected to derive CSRRS/CSRRC write intent from `rs1 != x0`. The same encoded field is the zimm value for immediate forms.
 - Added `tb/tb_zicsr_write_intent.sv`: positive controls verify x0/zimm=0 suppress writes to read-only `mcycle`; negative tests verify CSRRS/CSRRC with `rs1=x3` and `x3=0`, plus CSRRSI/CSRRCI with nonzero zimm, raise illegal-instruction traps without destination-register or memory side effects.
 - Added the test to the Icarus CI workflow. This section must remain pending until a run on the exact resulting commit completes successfully.
+## Mandatory machine identification CSRs — pending CI verification
+- A second ISA audit found that the machine identification CSRs were absent from the implemented-address decode. The current privileged specification requires `misa`, `mvendorid`, `marchid`, `mimpid`, and `mhartid` to be readable; zero is permitted for the unimplemented/non-commercial identification fields, and `misa` may be exposed as all-read-only zero.
+- The CSR read path now exposes `misa` as hardwired zero, and returns zero for `mvendorid`, `marchid`, `mimpid`, and `mhartid`. Writes to the hardwired-zero WARL `misa` are accepted and ignored; the ID registers retain read-only protection from their CSR address encoding.
+- Added `tb/tb_mandatory_machine_csrs.sv` to verify all five reads, legal ignored write to `misa`, illegal write to `mhartid`, trap metadata, and no unintended side effects.
+- Added the regression to Icarus CI. Status remains pending until the exact final PR-head CI run passes.
