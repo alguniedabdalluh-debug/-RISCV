@@ -4,6 +4,13 @@
 
 This is a board-neutral integration target for the selected single-cycle RV32 processor. It is intended to validate the processor, ROM/RAM connection, byte enables, reset vector, and a small executable firmware image before a specific FPGA board is selected.
 
+The external FPGA top-level ports are intentionally limited to `clk`,
+active-low `reset_n`, `ext_irq`, and `led[7:0]`. The PC and retirement
+counter remain internal observability signals for simulation; they are not
+exposed as 64 additional FPGA I/O pins. The eight LEDs display selected low
+bits of the retirement counter and instruction PC. This is a diagnostic
+display, not a clock-calibrated heartbeat.
+
 - Core: `rtl/rv32im_zicsr_singlecycle_core.sv`
 - Multiplier: `rtl/rv32m_booth_radix4.sv`
 - Top-level: `rtl/rv32_fpga_demo_top.sv`
@@ -83,6 +90,19 @@ Expected results after 18 retired instructions:
 8. GPR and retirement-counter reset behavior.
 9. Retention of RAM words 0, 16, and 16383 across core reset.
 10. A global simulation timeout.
+
+## FPGA top-level I/O contract
+
+| Direction | Port | Purpose |
+|---|---|---|
+| Input | `clk` | Board oscillator input; constrain only after confirming its frequency |
+| Input | `reset_n` | Active-low core reset |
+| Input | `ext_irq` | Optional active-high external interrupt request; synchronize/source policy must follow the core contract |
+| Output | `led[7:0]` | Diagnostic status bits |
+ 
+`pc_debug` and `retired_count_debug` are internal logic signals in the FPGA
+top. The testbench reads them hierarchically, avoiding unnecessary external
+pin assignments on boards with limited user I/O.
 
 ## Verification evidence and limits
 
