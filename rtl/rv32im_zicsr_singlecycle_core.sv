@@ -13,6 +13,16 @@ module rv32im_zicsr_singlecycle_core(
  integer i;
  assign imem_addr=pc; assign pc_debug=pc; assign retire_count_debug=minstret[31:0];
  assign irq=reset_n && ext_irq && mstatus[3] && mie[11];
+
+ function automatic [31:0] mulh_ss(input logic [31:0] x,y);
+  logic signed [63:0] p; begin p=$signed({{32{x[31]}},x})*$signed({{32{y[31]}},y});mulh_ss=p[63:32];end
+ endfunction
+ function automatic [31:0] mulh_su(input logic [31:0] x,y);
+  logic signed [63:0] p; begin p=$signed({{32{x[31]}},x})*$signed({32'b0,y});mulh_su=p[63:32];end
+ endfunction
+ function automatic [31:0] mulh_uu(input logic [31:0] x,y);
+  logic [63:0] p; begin p={32'b0,x}*{32'b0,y};mulh_uu=p[63:32];end
+ endfunction
  function automatic [31:0] csr_read(input logic [11:0] c);
   case(c)
    12'h300:csr_read=mstatus;12'h304:csr_read=mie;12'h305:csr_read=mtvec;12'h340:csr_read=mscratch;
@@ -33,9 +43,9 @@ module rv32im_zicsr_singlecycle_core(
     regwe=1;
     if(f7==1) case(f3)
      0:rdval=a*b;
-     1:rdval=($signed({{32{a[31]}},a})*$signed({{32{b[31]}},b}))[63:32];
-     2:rdval=($signed({{32{a[31]}},a})*$signed({32'b0,b}))[63:32];
-     3:rdval=({32'b0,a}*{32'b0,b})[63:32];
+     1:rdval=mulh_ss(a,b);
+     2:rdval=mulh_su(a,b);
+     3:rdval=mulh_uu(a,b);
      4:if(b==0)rdval=32'hffffffff;else if(a==32'h80000000&&b==32'hffffffff)rdval=a;else rdval=$signed(a)/$signed(b);
      5:rdval=(b==0)?32'hffffffff:a/b;
      6:if(b==0)rdval=a;else if(a==32'h80000000&&b==32'hffffffff)rdval=0;else rdval=$signed(a)%$signed(b);
@@ -52,6 +62,7 @@ module rv32im_zicsr_singlecycle_core(
     0:rdval=a+imm;2:rdval=($signed(a)<$signed(imm));3:rdval=(a<imm);4:rdval=a^imm;6:rdval=a|imm;7:rdval=a&imm;
     1:if(f7==0)rdval=a<<shamt;else illegal=1;
     5:if(f7==0)rdval=a>>shamt;else if(f7==7'b0100000)rdval=$signed(a)>>>shamt;else illegal=1;
+    default:illegal=1;
    endcase end
    7'b0000011:begin
     imm={{20{insn[31]}},insn[31:20]};ea=a+imm;dmem_addr={ea[31:2],2'b00};lane=dmem_rdata>>(ea[1:0]*8);regwe=1;
