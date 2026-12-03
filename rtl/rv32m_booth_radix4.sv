@@ -38,7 +38,7 @@ module rv32m_booth_radix4 (
     end
   endfunction
 
-  always_comb begin
+  always @* begin
     multiplicand = signed_a
       ? $signed({{36{a[31]}}, a})
       : $signed({36'b0, a});
