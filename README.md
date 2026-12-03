@@ -8,25 +8,29 @@
 - FPGA board/device remains unselected.
 
 ## Current implementation
-The repository now contains an initial single-cycle RTL implementation, self-checking testbenches, and a GitHub Actions workflow. The active hardening work is on `hardening/rv32im-zicsr-v1` and is tracked in draft PR #1. Do not treat the RTL as a finished or fully compliant processor yet.
+- Single-cycle RV32 core in `rtl/rv32im_zicsr_singlecycle_core.sv`.
+- Dedicated radix-4 modified Booth multiplier in `rtl/rv32m_booth_multiplier.sv`.
+- Self-checking directed and randomized testbenches.
+- GTKWave VCD/FST trace generation and a checked-in signal layout under `waves/`.
+
+Booth work is tracked in [draft PR #2](https://github.com/alguniedabdalluh-debug/-RISCV/pull/2). Do not treat this RTL as a finished or fully compliant processor yet.
 
 ## Verification snapshot
-Latest passing run: [GitHub Actions #49](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47013649175).
-- 640 RV32M differential results.
-- 800 RV32I register-ALU differential results.
-- Directed RV32I, CSR, trap, MRET, and interrupt tests.
-- Strict Verilator lint passed without RTL warnings; Yosys structural check found zero problems and no inferred latches.
+- First Booth run: [GitHub Actions #59](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47014908546). Icarus, Verilator timed Booth simulation, and Yosys structural checks passed; strict lint and GTKWave conversion exposed issues that were corrected.
+- Corrected run: [GitHub Actions #74](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47015308564). Check its final status before treating all new gates as passed.
+- Booth regression target: 402,304 exact 64-bit comparisons over all four signedness combinations, including directed edge values and 100,000 seeded-random operand pairs.
 
-See `docs/VERIFICATION_RESULTS.md` and `docs/IMPLEMENTATION_STATUS.md` for evidence and remaining gates.
+See `docs/BOOTH_MULTIPLIER_DESIGN.md`, `docs/OPEN_SOURCE_REFERENCES_AND_TOOLCHAIN.md`, and `docs/IMPLEMENTATION_STATUS.md`.
 
 ## Repository map
-- `docs/`: architecture decisions, design guide, audit, instruction matrix, verification plan and results.
-- `rtl/`: synthesizable SystemVerilog core.
+- `docs/`: architecture decisions, study guide, audit, instruction matrix, verification plan/results, Booth design, and toolchain references.
+- `rtl/`: synthesizable SystemVerilog core and Booth multiplier.
 - `tb/`: self-checking directed and differential testbenches.
-- `.github/workflows/`: automated simulation and lint.
+- `waves/`: GTKWave save file and instructions for viewing traces.
+- `.github/workflows/`: automated simulation, lint, waveform, and structural checks.
 
 ## Important limitations
 - FENCE is excluded from this selected 53-instruction profile; this is not the complete unmodified RV32IM ISA.
-- No formal verification or official architectural-suite pass has been established.
+- No official RISC-V architectural-suite pass or formal proof has been established.
 - No Quartus synthesis, timing closure, board programming, or hardware bring-up has been performed.
-- Combinational multiply/divide timing must be measured on the final FPGA device.
+- Booth multiplier and divider timing must be measured on the final FPGA device.
