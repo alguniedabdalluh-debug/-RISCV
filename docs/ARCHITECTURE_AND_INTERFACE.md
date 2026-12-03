@@ -9,10 +9,16 @@
 ## Memory contract
 - Harvard instruction and data ports with combinational read data. This is a deliberate single-cycle interface contract; many FPGA embedded block RAMs use synchronous reads, so the final memory implementation may require distributed logic or a future latency-aware core/memory redesign.
 - Data address output is word aligned. dmem_wstrb[n] selects byte lane n of dmem_wdata at the active edge.
-- No wait states, ready/valid protocol, cache, MMIO bridge, or access-fault input exists in this baseline.
+- No wait states, ready/valid protocol, cache, MMIO bridge, or access-fault
+  input exists in this baseline. The FPGA demo wrapper returns zero for
+  out-of-range data reads and ignores out-of-range stores; it does not currently
+  generate load/store access-fault traps.
 
 ## Reset and machine traps
-- Active-low asynchronous reset; provisional reset PC is 0x00000000.
+- Active-low asynchronous reset. The core parameter `RESET_PC` defaults to
+  `0x00000000` for the core unit testbenches; the FPGA demo wrapper overrides
+  it to `0x80000000`. The simulation-only DII endpoint also uses
+  `0x80000000` as its required injection entry PC.
 - Implemented synchronous causes: instruction-address-misaligned (0), illegal instruction (2), breakpoint (3), load-address-misaligned (4), store-address-misaligned (6), ECALL from M-mode (11).
 - CSR subset: mstatus, mie, mtvec, mscratch, mepc, mcause, mtval, mip read view, mcycle/minstret read views.
 - MRET is implemented as a control instruction but is not included in the 53-instruction count.
@@ -23,3 +29,18 @@
 - CSR WARL behavior is deliberately restricted to the M-mode subset.
 - RV32M multiplication is implemented by a separate combinational radix-4 Booth unit with a six-level carry-save compressor tree and one final adder. The divider remains combinational and may dominate timing. Fmax cannot be claimed until a real FPGA part, constraints, and Quartus timing analysis exist.
 - Board reset polarity/vector, interrupt synchronization, memory implementation and pinout must be reviewed after board selection.
+
+
+## FPGA demonstration wrapper
+
+`rtl/rv32_fpga_demo_top.sv` wraps the core with a 256 x 32-bit instruction
+ROM and a 16K x 32-bit (64 KiB) data RAM at `0x80000000`. The external port
+list is deliberately small: clock, active-low reset, one external interrupt
+input, and eight diagnostic LEDs. PC and retirement count are internal signals
+used by the testbench through hierarchical observation; they are not external
+board pins.
+
+The memory read contract remains combinational and writes remain synchronous
+with four byte strobes. This can prevent inference of embedded block RAM on
+some FPGA families. The top-level contains no device, pin, I/O-standard, or
+clock-period assignment until the exact board and FPGA part are selected.
