@@ -271,10 +271,12 @@ def check_rows(rows):
 
 def self_test(rows):
     # Negative controls prove the checker rejects independent architectural faults.
-    for field, bad in (("rd_value", "deadbeef"), ("next_pc", "00000000"),
-                       ("memory_wstrb", "0")):
+    for field, bad, index in (("insn", "ffffffff", 0),
+                              ("rd_value", "deadbeef", 2),
+                              ("next_pc", "00000000", 2),
+                              ("memory_wstrb", "0", 24)):
         mutant = copy.deepcopy(rows)
-        mutant[2 if field != "memory_wstrb" else 24][field] = bad
+        mutant[index][field] = bad
         try:
             check_rows(mutant)
         except AssertionError:
@@ -290,7 +292,7 @@ def main():
     count = check_rows(rows)
     self_test(rows)
     print(f"PASS: independent architectural oracle matched {count} retirement events")
-    print("PASS: negative controls detected corrupted rd_value, next_pc, and memory_wstrb")
+    print("PASS: negative controls detected corrupted instruction fetch, rd_value, next_pc, and memory_wstrb")
 
 if __name__ == "__main__":
     try:
