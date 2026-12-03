@@ -115,7 +115,7 @@ module tb_rv32i_extended;
     emit(enc_i(12'd7,5'd0,3'b000,5'd24,7'b0010011));        // target
     auipc_index=p;
     emit({20'd0,5'd25,7'b0010111});                          // AUIPC x25,0
-    emit(enc_i(12'd16,5'd25,3'b000,5'd25,7'b0010011));      // prepare JALR target
+    emit(enc_i(12'd17,5'd25,3'b000,5'd25,7'b0010011));      // odd target; JALR must clear bit 0
     emit(enc_i(12'd0,5'd25,3'b000,5'd26,7'b1100111));       // JALR x26,0(x25)
     emit(enc_i(12'd99,5'd0,3'b000,5'd27,7'b0010011));       // skipped
     emit(enc_i(12'd8,5'd0,3'b000,5'd27,7'b0010011));        // target
@@ -146,7 +146,7 @@ module tb_rv32i_extended;
     ck(dut.x[22]===32'd6,"BGEU");
     ck(dut.x[23]===((jal_index+1)*4),"JAL link address");
     ck(dut.x[24]===32'd7,"JAL target");
-    ck(dut.x[25]===((auipc_index*4)+16),"AUIPC and JALR target");
+    ck(dut.x[25]===((auipc_index*4)+17),"AUIPC plus odd JALR target source");
     ck(dut.x[26]===((auipc_index+3)*4),"JALR link address");
     ck(dut.x[27]===32'd8,"JALR target");
     ck(dut.x[28]===32'd1 && dut.x[29]===32'd1 &&
