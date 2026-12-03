@@ -89,7 +89,7 @@ module tb_rv32i_extended;
     emit(enc_i(12'd2,5'd8,3'b101,5'd15,7'b0000011));         // LHU after SH
     emit(enc_i(12'd1,5'd8,3'b000,5'd16,7'b0000011));         // LB after SB
 
-    emit(enc_i(12'd68,5'd0,3'b000,5'd8,7'b0010011));        // second word
+    emit(enc_i(12'd4,5'd8,3'b000,5'd8,7'b0010011));         // second word at base + 4
     emit(enc_s(12'd0,5'd2,5'd8,3'b000));                     // SB lane 0
     emit(enc_s(12'd1,5'd2,5'd8,3'b000));                     // SB lane 1
     emit(enc_s(12'd2,5'd2,5'd8,3'b000));                     // SB lane 2
@@ -99,7 +99,7 @@ module tb_rv32i_extended;
     emit(enc_i(12'd2,5'd8,3'b100,5'd30,7'b0000011));         // LBU lane 2
     emit(enc_i(12'd3,5'd8,3'b100,5'd31,7'b0000011));         // LBU lane 3
 
-    emit(enc_i(12'd72,5'd0,3'b000,5'd8,7'b0010011));        // halfword test word
+    emit(enc_i(12'd4,5'd8,3'b000,5'd8,7'b0010011));         // halfword test word at base + 8
     emit(enc_s(12'd0,5'd2,5'd8,3'b001));                     // SH lane 0
     emit(enc_s(12'd2,5'd2,5'd8,3'b001));                     // SH lane 1
     emit(enc_i(12'd2,5'd8,3'b101,5'd15,7'b0000011));         // LHU upper halfword
