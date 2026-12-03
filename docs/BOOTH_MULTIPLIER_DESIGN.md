@@ -47,6 +47,10 @@ CI toolchain:
 - Yosys hierarchy/process/structural check.
 - Verilator strict lint.
 
+## Generic synthesis comparison
+
+A test-only behavioral operator baseline is kept in `tb/rv32m_mul_operator_reference.sv`; it is not instantiated by the CPU. CI now runs Yosys generic synthesis on both the Booth unit and this behavioral baseline and archives separate statistics. This is useful for a first logic-structure comparison, but generic cell counts are not FPGA LUT/DSP/ALM utilization and do not predict Quartus Fmax. Final selection must be based on the actual FPGA device and vendor timing reports.
+
 ## Design trade-off and unresolved timing question
 This is a combinational radix-4 Booth tree chosen to preserve the project's single-cycle RV32M contract. It reduces the number of partial-product rows relative to a simple shift-add array, but it does not guarantee the best Fmax on every FPGA. The final adder, Booth selection, routing, and the separate divider may dominate the critical path. Area, Fmax, and power must be measured after selecting a concrete FPGA and running the vendor fitter/timing engine. If timing is inadequate, evaluate a separately versioned multi-cycle M-unit or a pipelined core; do not silently add wait cycles to this single-cycle baseline.
 
