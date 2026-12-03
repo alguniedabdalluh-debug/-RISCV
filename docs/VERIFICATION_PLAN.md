@@ -1,22 +1,33 @@
-# Verification plan and current evidence
+# Verification plan and evidence status
 
-## Completed automated checks
-1. SystemVerilog-2012 compile and Icarus simulation.
-2. Directed execution coverage for each of the 53 selected instruction mnemonics.
-3. 640 RV32M differential results across 80 operand pairs, including divide-by-zero and signed overflow cases.
-4. 800 RV32I register-ALU differential results across 80 operand pairs.
-5. Load/store byte and halfword lane tests, including sign/zero extension and byte-strobe placement.
-6. All six branch conditions, taken and not-taken examples, JAL/JALR link addresses and alignment behavior.
-7. Six Zicsr operations, writable machine CSRs, read-only CSR write rejection, unsupported CSR illegal-instruction behavior.
-8. ECALL, EBREAK, illegal instruction, misaligned load/store, misaligned control-transfer targets, MRET, and vectored machine external interrupt.
-9. Verilator strict lint: `verilator --lint-only --timing -Wall`, with warnings treated as fatal by default.
+## Verified simulation and structural checks
+1. SystemVerilog-2012 compilation and Icarus self-checking simulation.
+2. Core smoke program: 43 retired instructions.
+3. RV32M integration: 1,600 differential results over 200 operand pairs.
+4. RV32I register-ALU: 800 differential results over 80 operand pairs.
+5. Directed load/store lanes, six branch conditions, JAL/JALR, and U-type operations.
+6. Six Zicsr operations, zero-source write suppression, rd=x0 behavior, read-only CSR reads and write rejection.
+7. Synchronous traps, illegal decode cases, misalignment, MRET, and vectored external interrupt.
+8. Booth unit: 256 directed plus 100,000 seeded-random operand pairs × four signedness modes = 401,024 checks in Icarus and Verilator.
+9. Independent Python Booth arithmetic reference: 401,024 comparisons.
+10. Verilator strict lint; Yosys structural checks and generic synthesis; GTKWave VCD/FST conversion checks.
 
-## Booth multiplier unit verification\n- Dedicated RTL testbench: 256 directed operand pairs plus 100,000 seeded-random pairs.\n- Four independently selected operand signedness modes are checked per pair (401,024 comparisons).\n- Run on Icarus and Verilator; retain VCD/FST traces and GTKWave signal layout.\n- Run Yosys structural checks and generic synthesis statistics for both the Booth unit and integrated core.\n\n## Remaining verification work
-1. Run the official RISC-V architectural tests where compatible with this deliberately selected 53-instruction profile; document exclusions such as FENCE.
-2. Add seeded randomized reference-model testing for branches, loads/stores, CSR read-modify-write, and trap sequences.
-3. Add stronger invariants/scoreboarding for x0, retirement, no-side-effects-on-trap, and CSR state transitions.
-4. Evaluate synthesis-friendly structure and the critical path of the combinational multiplier/divider.
-5. Inspect synthesis warnings, inferred latches, critical paths, and resource estimates.
-6. After FPGA selection: Quartus Analysis & Synthesis, Fitter, TimeQuest, pin assignments, reset/clock constraints, and board bring-up.
+## Formal verification — scope is intentionally limited
+A new SMT-based flow is being introduced with Yosys and Boolector. The first property checks that the actual RTL carry-save reduction tree preserves the modulo-2^68 sum of its 17 generated partial products for arbitrary 32-bit operands and both signedness controls.
 
-A passing smoke or directed test is not full ISA compliance. Passing simulation does not establish timing closure or physical FPGA operation.
+This property is a formal proof of the compressor-tree sum invariant only. It does NOT prove the Booth recoding table, full 64-bit product equivalence, RV32M instruction semantics, or the complete processor. The CI result must be observed before this property is marked passed.
+
+## Architectural verification still required
+1. Review the 53-instruction profile against the unmodified ISA specifications. This is a selected subset, not a claim of complete RV32I compliance; FENCE is excluded.
+2. Determine which official RISC-V Architectural Certification Tests can run against the selected subset. Do not claim ACT certification from a partial compatible test subset.
+3. Add an independent full-core retirement trace (PC, instruction, rd/write data, memory effects, trap/CSR state) and compare it with a trusted ISA reference model.
+4. Expand seeded randomized tests for branches, load/store, CSR read-modify-write, and trap sequences.
+5. Add assertions/scoreboards for x0, retirement accounting, no side effects on trap, and CSR state transitions.
+
+## Platform and implementation gates
+1. Review the combinational divider and Booth critical paths and synthesis warnings.
+2. Review asynchronous-read instruction/data memory against the selected FPGA's RAM resources.
+3. After board/device selection, run Quartus Analysis & Synthesis, Fitter, TimeQuest, pin assignments, clock/reset constraints, and resource/timing review.
+4. Program the physical board and test reset, instruction/data memories, interrupts, and representative programs.
+
+A passing smoke, directed, randomized, or partial formal test is not full ISA compliance. No timing closure or physical FPGA operation is claimed until measured on the selected device.
