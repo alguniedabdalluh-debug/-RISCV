@@ -1,3 +1,4 @@
+`timescale 1ns/1ps
 // 32x32 radix-4 modified Booth multiplier with carry-save reduction.
 // 17 recoding groups are intentional: the extra top group preserves unsigned
 // products when rhs[31]=1 while remaining zero for correctly sign-extended
