@@ -86,6 +86,8 @@ module tb_trap_csr;
     run_trap_case(enc_b(13'd2,5'd0,5'd0,3'b000),32'd0,32'd18,"misaligned branch target");
     run_trap_case(enc_i(12'hC00,5'd1,3'b001,5'd0,7'b1110011),32'd2,
                   enc_i(12'hC00,5'd1,3'b001,5'd0,7'b1110011),"write read-only cycle CSR");
+    run_trap_case(enc_i(12'h7FF,5'd0,3'b010,5'd5,7'b1110011),32'd2,
+                  enc_i(12'h7FF,5'd0,3'b010,5'd5,7'b1110011),"access unsupported CSR");
 
     // Machine external interrupt in vectored mtvec mode: BASE + 4*cause.
     for(i=0;i<128;i=i+1) begin imem[i]=32'h00000013; dmem[i]=0; end
