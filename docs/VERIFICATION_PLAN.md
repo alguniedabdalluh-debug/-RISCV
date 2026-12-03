@@ -11,7 +11,7 @@
 8. ECALL, EBREAK, illegal instruction, misaligned load/store, misaligned control-transfer targets, MRET, and vectored machine external interrupt.
 9. Verilator strict lint: `verilator --lint-only --timing -Wall`, with warnings treated as fatal by default.
 
-## Remaining verification work
+## Booth multiplier unit verification\n- Dedicated RTL testbench: 256 directed operand pairs plus 100,000 seeded-random pairs.\n- Four independently selected operand signedness modes are checked per pair (401,024 comparisons).\n- Run on Icarus and Verilator; retain VCD/FST traces and GTKWave signal layout.\n- Run Yosys structural checks and generic synthesis statistics for both the Booth unit and integrated core.\n\n## Remaining verification work
 1. Run the official RISC-V architectural tests where compatible with this deliberately selected 53-instruction profile; document exclusions such as FENCE.
 2. Add seeded randomized reference-model testing for branches, loads/stores, CSR read-modify-write, and trap sequences.
 3. Add stronger invariants/scoreboarding for x0, retirement, no-side-effects-on-trap, and CSR state transitions.
