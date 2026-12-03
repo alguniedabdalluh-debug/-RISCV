@@ -85,3 +85,10 @@ Do not merge or label the processor as fully compliant, error-free, or hardware-
 - The `tb_rv32i_extended` replay processed 61 executed events. Sail matched the non-memory ALU and control-flow instructions, including all six branch conditions, JAL, JALR, LUI, and AUIPC. Load/store instructions were replaced by NOPs to preserve PC progression; their memory effects and load results were not checked.
 - PC-relative result normalization handles AUIPC/JAL/JALR and dependent ADDI/ADD values using tracked PC-origin taint. An earlier adapter attempt exposed a missing ADDI normalization; the adapter was corrected and the full Sail job then passed.
 - No CSR/trap/interrupt Sail comparison, randomized Sail differential test, external TestRIG vengine, ACT certification, or full-core proof is claimed.
+
+
+## Sail byte-lane memory comparison — passed
+- CI run [47030494094](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47030494094) passed all five jobs.
+- The extended trace executed 62 events. Sail and the DUT matched memory access byte addresses, byte masks, read/write data, and load destination values for SW, SB, SH, LB, LH, LBU, and LHU cases.
+- DUT bus values are 32-bit aligned words with lane-shifted write data and strobes. The checker normalizes these to the byte-addressed RVFI-DII representation before comparing.
+- The data-memory testbench is still a 1 KiB array, and the directed test covers three words at offsets 0x40, 0x44, and 0x48. This is not a full 64 KiB memory-map validation.
