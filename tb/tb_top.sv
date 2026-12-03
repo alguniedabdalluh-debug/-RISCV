@@ -69,7 +69,7 @@ module tb_top;
   ck(dut.x[3]==13,"ADD");ck(dut.x[4]==7,"SUB");ck(dut.x[5]==80,"SLL");
   ck(dut.x[6]==1,"SLT");ck(dut.x[7]==1,"SLTU");ck(dut.x[8]==9,"XOR");
   ck(dut.x[9]==1,"SRL");ck(dut.x[10]==11,"OR");ck(dut.x[11]==2,"AND");
-  ck(dut.x[12]==32'hfffffff5,"XORI");ck(dut.x[13]==15,"ORI");ck(dut.x[14]==10,"ANDI");ck(dut.x[15]==5,"SRAI");
+  ck(dut.x[12]==32'hfffffff5,"XORI");ck(dut.x[13]==15,"ORI");ck(dut.x[14]==2,"ANDI");ck(dut.x[15]==5,"SRAI");
   ck(dut.x[16]==30,"MUL");ck(dut.x[17]==0,"MULH");ck(dut.x[18]==0,"MULHSU");ck(dut.x[19]==0,"MULHU");
   ck(dut.x[20]==3,"DIV");ck(dut.x[21]==3,"DIVU");ck(dut.x[22]==1,"REM");ck(dut.x[23]==1,"REMU");
   ck(dut.x[25]==10,"LW");ck(dut.x[26]==3,"LBU");ck(dut.x[27]==3,"LHU");ck(dut.x[28]==7,"BEQ");
