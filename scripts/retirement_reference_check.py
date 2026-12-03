@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent RV32IM/Zicsr architectural oracle for tb_top's 43-event program.
+"""Independent RV32IM/Zicsr architectural oracle for tb_top's 45-event program.
 
 This deliberately small interpreter is not a complete RISC-V model. It decodes
 the instruction words in the captured trace, maintains its own integer register
@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 MASK = 0xFFFFFFFF
-EXPECTED_EVENTS = 43
+EXPECTED_EVENTS = 45
 # Golden words for the actually executed path in tb_top. Keeping this separate
 # from the DUT trace prevents a corrupted instruction fetch from becoming its
 # own reference input.
@@ -29,10 +29,10 @@ EXPECTED_INSTRUCTIONS = {
     0x60: 0x001c2023, 0x64: 0x000c2c83, 0x68: 0x002c00a3,
     0x6c: 0x001c4d03, 0x70: 0x002c1123, 0x74: 0x002c5d83,
     0x78: 0x00108463, 0x80: 0x00700e13, 0x84: 0x12345eb7,
-    0x88: 0x00001f17, 0x8c: 0x30001073, 0x90: 0x30002ff3,
-    0x94: 0x34009073, 0x98: 0x34002173, 0x9c: 0x340131f3,
-    0xa0: 0x3402d273, 0xa4: 0x340162f3, 0xa8: 0x3400f373,
-    0xac: 0x00000013,
+    0x88: 0x00001f17, 0x8c: 0x00002c37, 0x90: 0x800c0c13,
+    0x94: 0x300c1073, 0x98: 0x30002ff3, 0x9c: 0x34009073,
+    0xa0: 0x34002173, 0xa4: 0x340131f3, 0xa8: 0x3402d273,
+    0xac: 0x340162f3, 0xb0: 0x3400f373, 0xb4: 0x00000013,
 }
 
 def u32(x):
@@ -275,7 +275,7 @@ def check_rows(rows):
                     f"DUT=0x{actual:x}, reference=0x{expected[field]:x}")
         if int(row["trap"]) != 0:
             raise AssertionError(f"unexpected trap in smoke trace at row {idx}")
-    if oracle.pc != 0xb0:
+    if oracle.pc != 0xb8:
         raise AssertionError(f"unexpected final PC 0x{oracle.pc:08x}")
     return len(rows)
 

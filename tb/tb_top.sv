@@ -74,14 +74,16 @@ module tb_top;
   imem[32]=I(7,0,0,28,7'b0010011);
   imem[33]={20'h12345,5'd29,7'b0110111}; // LUI
   imem[34]={20'h00001,5'd30,7'b0010111}; // AUIPC
-  imem[35]=I(12'h300,0,1,0,7'b1110011); // CSRRW x0,mstatus,x0
-  imem[36]=I(12'h300,0,2,31,7'b1110011); // CSRRS x31,mstatus,x0
-  imem[37]=I(12'h340,1,1,0,7'b1110011); // CSRRW mscratch,x1
-  imem[38]=I(12'h340,0,2,2,7'b1110011); // CSRRS x2,mscratch,x0
-  imem[39]=I(12'h340,2,3,3,7'b1110011); // CSRRC x3,mscratch,x2
-  imem[40]=I(12'h340,5,5,4,7'b1110011); // CSRRWI x4,mscratch,5
-  imem[41]=I(12'h340,2,6,5,7'b1110011); // CSRRSI x5,mscratch,2
-  imem[42]=I(12'h340,1,7,6,7'b1110011); // CSRRCI x6,mscratch,1
+  imem[35]={20'h00002,5'd24,7'b0110111}; // LUI x24,0x2 -> 0x2000
+  imem[36]=I(12'h800,24,3'b000,24,7'b0010011); // ADDI x24,x24,-2048 -> 0x1800
+  imem[37]=I(12'h300,24,3'b001,0,7'b1110011); // CSRRW x0,mstatus,x24
+  imem[38]=I(12'h300,0,3'b010,31,7'b1110011); // CSRRS x31,mstatus,x0
+  imem[39]=I(12'h340,1,3'b001,0,7'b1110011); // CSRRW mscratch,x1
+  imem[40]=I(12'h340,0,3'b010,2,7'b1110011); // CSRRS x2,mscratch,x0
+  imem[41]=I(12'h340,2,3'b011,3,7'b1110011); // CSRRC x3,mscratch,x2
+  imem[42]=I(12'h340,5,3'b101,4,7'b1110011); // CSRRWI x4,mscratch,5
+  imem[43]=I(12'h340,2,3'b110,5,7'b1110011); // CSRRSI x5,mscratch,2
+  imem[44]=I(12'h340,1,3'b111,6,7'b1110011); // CSRRCI x6,mscratch,1
   #12 reset_n=1;
   repeat(35) @(posedge clk);
   #1;
@@ -93,7 +95,7 @@ module tb_top;
   ck(dut.x[20]==3,"DIV");ck(dut.x[21]==3,"DIVU");ck(dut.x[22]==1,"REM");ck(dut.x[23]==1,"REMU");
   ck(dut.x[25]==10,"LW");ck(dut.x[26]==3,"LBU");ck(dut.x[27]==3,"LHU");ck(dut.x[28]==7,"BEQ");
   ck(dut.x[29]==32'h12345000,"LUI");ck(dut.x[30]==32'h00001088,"AUIPC");
-  repeat(8) @(posedge clk);
+  repeat(10) @(posedge clk);
   #1;
   ck(dut.x[31]==32'h00001800,"CSR read / machine-only MPP");
   ck(dut.x[2]==10,"CSRRW/CSRRS readback");ck(dut.x[3]==10,"CSRRC old value");

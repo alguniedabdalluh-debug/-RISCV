@@ -2,9 +2,10 @@
 """Bounded Sail RVFI-DII differential checks for the DUT smoke programs.
 
 The tb_top trace checks the first 23 sequential arithmetic instructions (all
-RV32M operations), then a taken BEQ and its branch-target/LUI/AUIPC suffix.
-Its intervening memory instructions are replaced with NOPs to preserve PC;
-their effects are not checked.
+RV32M operations), then a taken BEQ and its branch-target/LUI/AUIPC suffix,
+followed by all six Zicsr operations. Its intervening memory instructions are
+replaced with NOPs to preserve PC; their effects are checked separately by the
+extended RV32I trace.
 
 The extended RV32I trace checks ALU, all six branch conditions, JAL, JALR,
 LUI/AUIPC, and byte-lane loads/stores. The DUT testbench maps data memory into
@@ -59,8 +60,8 @@ def read_trace(path):
 
 def load_smoke_rows(path):
     rows = read_trace(path)
-    if len(rows) < 34:
-        raise AssertionError(f"smoke trace has {len(rows)} events; need at least 34")
+    if len(rows) < 45:
+        raise AssertionError(f"smoke trace has {len(rows)} events; need at least 45")
     for i in range(23):
         row = rows[i]
         if int(row["rd_write"]) != 1:
@@ -75,6 +76,14 @@ def load_smoke_rows(path):
     for i in (31, 32, 33):
         if int(rows[i]["rd_write"]) != 1:
             raise AssertionError(f"expected destination write at DUT suffix row {i}")
+    if (int(rows[34]["insn"], 16) & 0x7f) != 0x37:
+        raise AssertionError("expected LUI to prepare the MPP-compatible machine status")
+    if (int(rows[35]["insn"], 16) & 0x7f) != 0x13:
+        raise AssertionError("expected ADDI to prepare the MPP-compatible machine status")
+    for i in range(36, 44):
+        insn = int(rows[i]["insn"], 16)
+        if (insn & 0x7f) != 0x73 or ((insn >> 12) & 0x7) == 0:
+            raise AssertionError(f"expected Zicsr instruction at DUT row {i}")
     return rows
 
 
@@ -119,6 +128,11 @@ def build_smoke_replay(rows):
         insn = int(row["insn"], 16)
         replay.append(entry(insn, int(row["pc"], 16), int(row["next_pc"], 16),
                             row, f"tb_top event {i}", pc_relative_result=(i == 33)))
+    for i in range(34, 45):
+        row = rows[i]
+        insn = int(row["insn"], 16)
+        replay.append(entry(insn, int(row["pc"], 16), int(row["next_pc"], 16),
+                            row, f"tb_top Zicsr event {i}"))
     return replay
 
 
@@ -299,7 +313,8 @@ def main():
     print(f"PASS: Sail {version} ({isa}) executed {smoke_count} smoke RVFI-DII instructions")
     print("PASS: tb_top arithmetic prefix matched, including all eight RV32M operations")
     print("PASS: tb_top taken BEQ, branch target, LUI, and AUIPC suffix matched")
-    print("NOTE: tb_top memory events 23..29 were replaced by NOP fillers; no memory comparison is claimed")
+    print("PASS: all six Zicsr operations matched Sail register and PC results")
+    print("NOTE: tb_top memory events 23..29 were replaced by NOP fillers; memory is compared in the extended RV32I trace")
 
     if args.extended_trace:
         extended_rows = read_trace(args.extended_trace)

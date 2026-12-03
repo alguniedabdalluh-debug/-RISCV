@@ -1,5 +1,7 @@
 `timescale 1ns/1ps
-module rv32im_zicsr_singlecycle_core(
+module rv32im_zicsr_singlecycle_core #(
+ parameter logic [31:0] RESET_PC = 32'h00000000
+)(
  input logic clk,reset_n,input logic ext_irq,
  output logic [31:0] imem_addr,input logic [31:0] imem_rdata,
  output logic [31:0] dmem_addr,output logic [31:0] dmem_wdata,output logic [3:0] dmem_wstrb,input logic [31:0] dmem_rdata,
@@ -8,7 +10,7 @@ module rv32im_zicsr_singlecycle_core(
  logic [31:0] pc,x[0:31],mstatus,mie,mtvec,mscratch,mepc,mcause,mtval;
  (* ASYNC_REG = "TRUE", altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED" *) logic ext_irq_meta,ext_irq_sync;
  logic [63:0] mcycle,minstret;
- logic [31:0] insn,a,b,imm,rdval,npc,ea,csr_old,csr_new,trap_target,trap_cause,trap_value;
+ logic [31:0] insn,a,b,imm,rdval,npc,ea,mem_ea,csr_old,csr_new,trap_target,trap_cause,trap_value;
  logic [63:0] booth_product;
  logic booth_signed_a,booth_signed_b;
  logic [4:0] rs1,rs2,rd,shamt; logic [6:0] op,f7; logic [2:0] f3;
@@ -37,10 +39,23 @@ module rv32im_zicsr_singlecycle_core(
    default:csr_read=0;
   endcase
  endfunction
+ // Generate the memory address independently of returned load data.
+ // This keeps the address path acyclic and avoids a process-level feedback
+ // warning through the combined load decode process.
+ always @* begin
+  mem_ea=0;
+  case(op)
+   7'b0000011: mem_ea=a+{{20{insn[31]}},insn[31:20]};
+   7'b0100011: mem_ea=a+{{20{insn[31]}},insn[31:25],insn[11:7]};
+   default: mem_ea=0;
+  endcase
+  dmem_addr={mem_ea[31:2],2'b00};
+ end
+
  always @* begin
   imm=0;rdval=0;npc=pc+4;ea=0;
   regwe=0;csrwe=0;illegal=0;exc=0;branch=0;wr_intent=0;ca=insn[31:20];csr_old=csr_read(ca);csr_new=0;
-  trap_cause=0;trap_value=0;trap_target={mtvec[31:2],2'b00};dmem_addr=0;dmem_wdata=0;dmem_wstrb=0;strobe=0;lane=0;
+  trap_cause=0;trap_value=0;trap_target={mtvec[31:2],2'b00};dmem_wdata=0;dmem_wstrb=0;strobe=0;lane=0;
   if(pc[1:0]!=0) begin exc=1;trap_cause=0;trap_value=pc;end
   else if(irq) begin exc=1;trap_cause=32'h8000000B;end
   else case(op)
@@ -72,7 +87,7 @@ module rv32im_zicsr_singlecycle_core(
     default:illegal=1;
    endcase end
    7'b0000011:begin
-    imm={{20{insn[31]}},insn[31:20]};ea=a+imm;dmem_addr={ea[31:2],2'b00};lane=dmem_rdata[(ea[1:0]*8)+:8];regwe=1;
+    imm={{20{insn[31]}},insn[31:20]};ea=mem_ea;lane=dmem_rdata[(ea[1:0]*8)+:8];regwe=1;
     case(f3)
      0:rdval={{24{lane[7]}},lane};4:rdval={24'b0,lane};
      1:if(ea[0])begin exc=1;trap_cause=4;trap_value=ea;end else rdval=ea[1]?{{16{dmem_rdata[31]}},dmem_rdata[31:16]}:{{16{dmem_rdata[15]}},dmem_rdata[15:0]};
@@ -82,7 +97,7 @@ module rv32im_zicsr_singlecycle_core(
     endcase
    end
    7'b0100011:begin
-    imm={{20{insn[31]}},insn[31:25],insn[11:7]};ea=a+imm;dmem_addr={ea[31:2],2'b00};
+    imm={{20{insn[31]}},insn[31:25],insn[11:7]};ea=mem_ea;
     case(f3)
      0:begin strobe=4'b0001<<ea[1:0];dmem_wdata=b<<(ea[1:0]*8);end
      1:if(ea[0])begin exc=1;trap_cause=6;trap_value=ea;end else begin strobe=ea[1]?4'b1100:4'b0011;dmem_wdata=b<<(ea[1]*16);end
@@ -122,7 +137,7 @@ module rv32im_zicsr_singlecycle_core(
   trap_taken=exc;
  end
  always_ff @(posedge clk or negedge reset_n)begin
-  if(!reset_n)begin ext_irq_meta<=0;ext_irq_sync<=0;pc<=0;mstatus<=32'h00001800;mie<=0;mtvec<=0;mscratch<=0;mepc<=0;mcause<=0;mtval<=0;mcycle<=0;minstret<=0;for(i=0;i<32;i=i+1)x[i]<=0;end
+  if(!reset_n)begin ext_irq_meta<=0;ext_irq_sync<=0;pc<=RESET_PC;mstatus<=32'h00001800;mie<=0;mtvec<=0;mscratch<=0;mepc<=0;mcause<=0;mtval<=0;mcycle<=0;minstret<=0;for(i=0;i<32;i=i+1)x[i]<=0;end
   else begin
    ext_irq_meta<=ext_irq;ext_irq_sync<=ext_irq_meta;
    mcycle<=mcycle+1;

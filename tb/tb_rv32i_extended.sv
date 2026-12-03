@@ -6,7 +6,8 @@ module tb_rv32i_extended;
   logic trap_taken;
   logic [31:0] pc_debug, retire_count_debug;
   logic [31:0] imem [0:255];
-  logic [31:0] dmem [0:255];
+  logic [31:0] dmem [0:16383];
+  localparam logic [31:0] DMEM_BASE = 32'h80000000;
   integer p,i,j,jal_index,auipc_index;
 
   rv32im_zicsr_singlecycle_core dut(.*);
@@ -25,13 +26,17 @@ module tb_rv32i_extended;
   always #5 clk=~clk;
   always @* begin
     imem_rdata=imem[imem_addr[9:2]];
-    dmem_rdata=dmem[dmem_addr[9:2]];
+    dmem_rdata=32'b0;
+    if ((dmem_addr >= DMEM_BASE) &&
+        ((dmem_addr - DMEM_BASE) < 32'd65536))
+      dmem_rdata=dmem[(dmem_addr - DMEM_BASE) >> 2];
   end
   always @(posedge clk) begin
-    if(reset_n)
+    if(reset_n && (dmem_addr >= DMEM_BASE) &&
+       ((dmem_addr - DMEM_BASE) < 32'd65536))
       for(j=0;j<4;j=j+1)
         if(dmem_wstrb[j])
-          dmem[dmem_addr[9:2]][8*j+:8] <= dmem_wdata[8*j+:8];
+          dmem[(dmem_addr - DMEM_BASE) >> 2][8*j+:8] <= dmem_wdata[8*j+:8];
   end
 
   function automatic [31:0] enc_i(input [11:0] imm,input [4:0] rs1,
@@ -64,7 +69,8 @@ module tb_rv32i_extended;
 
   initial begin
     p=0; jal_index=0; auipc_index=0;
-    for(i=0;i<256;i=i+1) begin imem[i]=32'h00000013; dmem[i]=0; end
+    for(i=0;i<256;i=i+1) imem[i]=32'h00000013;
+    for(i=0;i<16384;i=i+1) dmem[i]=32'b0;
 
     emit({20'h80000,5'd1,7'b0110111});                         // LUI x1,0x80000000
     emit(enc_i(12'd1,5'd0,3'b000,5'd2,7'b0010011));          // ADDI x2,1
@@ -103,6 +109,16 @@ module tb_rv32i_extended;
     emit(enc_s(12'd0,5'd2,5'd8,3'b001));                     // SH lane 0
     emit(enc_s(12'd2,5'd2,5'd8,3'b001));                     // SH lane 1
     emit(enc_i(12'd2,5'd8,3'b101,5'd15,7'b0000011));         // LHU upper halfword
+
+    // Exercise the final word of the full 64 KiB TestRIG RAM window.
+    emit({20'h80010,5'd24,7'b0110111});                       // LUI x24,0x80010000
+    emit(enc_i(12'hffc,5'd24,3'b000,5'd24,7'b0010011));       // x24 = 0x8000FFFC
+    emit(enc_s(12'd0,5'd2,5'd24,3'b010));                    // SW at final word
+    emit(enc_i(12'd0,5'd24,3'b010,5'd16,7'b0000011));        // LW final word
+    emit(enc_s(12'd3,5'd2,5'd24,3'b000));                    // SB final byte lane
+    emit(enc_i(12'd3,5'd24,3'b100,5'd16,7'b0000011));        // LBU final byte lane
+    emit(enc_s(12'd2,5'd2,5'd24,3'b001));                    // SH upper halfword
+    emit(enc_i(12'd2,5'd24,3'b101,5'd16,7'b0000011));        // LHU upper halfword
 
     emit(enc_b(13'd8,5'd0,5'd2,3'b001));                     // BNE taken
     emit(enc_i(12'd99,5'd0,3'b000,5'd17,7'b0010011));       // skipped
@@ -167,6 +183,7 @@ module tb_rv32i_extended;
     ck(dmem[16]===32'h000101ef,"SB/SH lane placement");
     ck(dmem[17]===32'h01010101,"all SB lanes");
     ck(dmem[18]===32'h00010001,"both SH lanes");
+    ck(dmem[16383]===32'h00010001,"64 KiB RAM final-word SW/SB/SH lane behavior");
     ck(dut.x[0]===32'd0,"x0 hardwired zero");
     $display("PASS: extended RV32I ALU, load/store lanes, branches, JAL/JALR, and U-type tests");
     $finish;
