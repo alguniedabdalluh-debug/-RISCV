@@ -67,6 +67,10 @@ module tb_booth_multiplier;
             for (j = 0; j < 24; j = j + 1)
                 check_pair(vectors[i], vectors[j]);
 
+        // Keep the GTKWave trace compact and human-inspectable: retain the
+        // complete directed corner-case sweep, then stop dumping before fuzzing.
+        $dumpoff;
+
         // Deterministic pseudo-random regression; four signedness modes per pair.
         for (random_index = 0; random_index < 100000; random_index = random_index + 1) begin
             check_pair($urandom(seed), $urandom(seed));
