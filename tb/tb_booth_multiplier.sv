@@ -6,7 +6,8 @@ module tb_booth_multiplier;
   logic signed [63:0] expected_ss,expected_su,expected_us;
   logic [63:0] expected_uu;
   logic [31:0] directed [0:15];
-  integer i,j,k,checks;\n  logic [31:0] rng_state;
+  integer i,j,k,checks;
+  logic [31:0] rng_state;
 
   rv32m_booth_radix4 dut(.a(a),.b(b),.signed_a(signed_a),.signed_b(signed_b),.product(product));
 
@@ -79,7 +80,8 @@ module tb_booth_multiplier;
     $dumpoff;
     // 100,000 deterministic pseudo-random operand pairs × 4 modes.
     for(k=0;k<100000;k=k+1) begin
-      rng_state=xorshift32(rng_state); a=rng_state;\n      rng_state=xorshift32(rng_state); b=rng_state; check_all_modes();
+      rng_state=xorshift32(rng_state); a=rng_state;
+      rng_state=xorshift32(rng_state); b=rng_state; check_all_modes();
     end
 
     $display("PASS: radix-4 Booth multiplier: %0d signedness checks (%0d operand pairs)",
