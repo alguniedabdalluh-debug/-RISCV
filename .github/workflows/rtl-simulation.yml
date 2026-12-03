@@ -65,3 +65,15 @@ jobs:
           sudo apt-get install -y verilator
       - name: Lint RTL
         run: verilator --lint-only --timing -Wall --top-module rv32im_zicsr_singlecycle_core rtl/rv32im_zicsr_singlecycle_core.sv
+
+  yosys-structural-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Yosys
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y yosys
+      - name: Elaborate and check synthesized RTL structure
+        run: |
+          yosys -Q -p 'read_verilog -sv rtl/rv32im_zicsr_singlecycle_core.sv; hierarchy -check -top rv32im_zicsr_singlecycle_core; proc; opt; check -assert; stat'
