@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Bounded Sail RVFI-DII differential check for the DUT smoke program.
+"""Bounded Sail RVFI-DII differential checks for the DUT smoke programs.
 
-The first 23 DUT events are replayed exactly (RV32I integer ALU + all RV32M).
-For the control-flow suffix, DUT events 23..29 are replaced by NOPs solely to
-preserve the PC position: those memory instructions do not produce operands
-used by the later BEQ/LUI/AUIPC checks. The taken BEQ and rows 32..34 are then
-compared against the corresponding DUT trace events.
+The tb_top trace checks the first 23 sequential arithmetic instructions (all
+RV32M operations), then a taken BEQ and its branch-target/LUI/AUIPC suffix.
+Its intervening memory instructions are replaced with NOPs to preserve PC;
+their effects are not checked.
 
-This is not full-program tandem verification. Loads/stores, CSR, traps,
-interrupts, JAL/JALR, and random programs remain outside this check.
+The extended RV32I trace checks ALU, all six branch conditions, JAL, JALR,
+LUI/AUIPC, and PC progression. Load/store instructions are replaced with NOPs
+because this first DII integration has not yet aligned Sail and DUT memory
+maps/data models. Their effects are not checked.
+
+This is bounded tandem checking, not full-program or full-core equivalence.
 """
 import argparse
 import csv
@@ -41,19 +44,23 @@ def field(packet, lo, width):
     return (packet >> lo) & ((1 << width) - 1)
 
 
-def load_rows(path):
+def read_trace(path):
     with path.open(newline="") as f:
         rows = list(csv.DictReader(f))
-    if len(rows) < 35:
-        raise AssertionError(f"trace has {len(rows)} events; need at least 35")
-    # Check trace indexing and traps for every DUT event used in this bounded replay.
-    selected_indices = list(range(23)) + [30, 31, 32, 33]
-    for i in selected_indices:
-        row = rows[i]
+    if not rows:
+        raise AssertionError(f"empty retirement trace: {path}")
+    for i, row in enumerate(rows):
         if int(row["event_seq"]) != i:
-            raise AssertionError(f"trace event sequence breaks at row {i}")
+            raise AssertionError(f"{path}: event sequence breaks at row {i}")
         if int(row["trap"]) != 0:
-            raise AssertionError(f"unexpected DUT trap in compared event {i}")
+            raise AssertionError(f"{path}: unexpected trap at row {i}")
+    return rows
+
+
+def load_smoke_rows(path):
+    rows = read_trace(path)
+    if len(rows) < 34:
+        raise AssertionError(f"smoke trace has {len(rows)} events; need at least 34")
     for i in range(23):
         row = rows[i]
         if int(row["rd_write"]) != 1:
@@ -66,8 +73,7 @@ def load_rows(path):
     if int(branch["next_pc"], 16) != ((int(branch["pc"], 16) + 8) & 0xffffffff):
         raise AssertionError("DUT BEQ at event 30 is not the expected taken +8 branch")
     for i in (31, 32, 33):
-        row = rows[i]
-        if int(row["rd_write"]) != 1:
+        if int(rows[i]["rd_write"]) != 1:
             raise AssertionError(f"expected destination write at DUT suffix row {i}")
     return rows
 
@@ -84,21 +90,58 @@ def sail_version_and_isa(binary):
     return version, isa
 
 
-def build_replay(rows):
+def entry(insn, pc_before, pc_after, row, label, compare_insn=True,
+          compare_rd=True, pc_relative_result=False):
+    return {
+        "insn": insn,
+        "pc_before": pc_before,
+        "pc_after": pc_after,
+        "row": row,
+        "label": label,
+        "compare_insn": compare_insn,
+        "compare_rd": compare_rd,
+        "pc_relative_result": pc_relative_result,
+    }
+
+
+def build_smoke_replay(rows):
     replay = []
-    # Exact DUT instruction stream: ADDI/ALU and all eight RV32M operations.
     for i in range(23):
-        replay.append((int(rows[i]["insn"], 16), rows[i], i, f"DUT event {i}", False))
-    # Preserve the PC position while intentionally bypassing memory instructions.
+        row = rows[i]
+        replay.append(entry(int(row["insn"], 16), int(row["pc"], 16),
+                            int(row["next_pc"], 16), row, f"tb_top event {i}"))
     for i in range(23, 30):
-        replay.append((NOP, None, i, f"PC filler NOP for DUT event {i}", False))
-    # Compare the taken branch, the branch target instruction, LUI, and AUIPC.
+        replay.append(entry(NOP, i * 4, (i + 1) * 4, None,
+                            f"PC filler NOP for tb_top event {i}"))
     for i in (30, 31, 32, 33):
-        replay.append((int(rows[i]["insn"], 16), rows[i], i, f"DUT event {i}", i == 33))
+        row = rows[i]
+        insn = int(row["insn"], 16)
+        replay.append(entry(insn, int(row["pc"], 16), int(row["next_pc"], 16),
+                            row, f"tb_top event {i}", pc_relative_result=(i == 33)))
+    return replay
+
+
+def build_extended_replay(rows):
+    replay = []
+    for i, row in enumerate(rows):
+        insn = int(row["insn"], 16)
+        opcode = insn & 0x7f
+        pc_before = int(row["pc"], 16)
+        pc_after = int(row["next_pc"], 16)
+        if opcode in (0x03, 0x23):
+            # Skip the memory side effect, but preserve the architectural PC stream.
+            replay.append(entry(NOP, pc_before, pc_after, None,
+                                f"memory instruction replaced by NOP at event {i}",
+                                compare_insn=False, compare_rd=False))
+            continue
+        pc_relative = opcode in (0x17, 0x6f, 0x67)  # AUIPC, JAL, JALR link result
+        replay.append(entry(insn, pc_before, pc_after, row,
+                            f"extended RV32I event {i}", pc_relative_result=pc_relative))
     return replay
 
 
 def run_dii(binary, replay, log_path):
+    log_path.parent.mkdir(parents=True, exist_ok=True)
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
@@ -125,7 +168,8 @@ def run_dii(binary, replay, log_path):
                 raise RuntimeError(f"could not connect to Sail RVFI-DII server: {last_error}; see {log_path}")
             client.settimeout(10)
 
-            for packet_index, (insn, dut_row, pc_word_index, label, auipc_adjust) in enumerate(replay):
+            for packet_index, item in enumerate(replay):
+                insn = item["insn"]
                 command = (1 << 48) | insn  # cmd=Instruction, time=0, insn[31:0]
                 client.sendall(struct.pack("<Q", command))
                 response = recv_exact(client, PACKET_BYTES)
@@ -138,34 +182,29 @@ def run_dii(binary, replay, log_path):
                 pc_rdata = field(packet, 64, 64)
                 pc_wdata = field(packet, 128, 64)
 
-                expected_pc_rdata = DII_ENTRY_PC + (4 * pc_word_index if dut_row is None else int(dut_row["pc"], 16))
-                if dut_row is None:
-                    expected_pc_wdata = expected_pc_rdata + 4
-                    expected_rd = 0
-                    expected_value = 0
-                else:
-                    expected_pc_wdata = DII_ENTRY_PC + int(dut_row["next_pc"], 16)
-                    expected_rd = int(dut_row["rd"]) if int(dut_row["rd_write"]) else 0
-                    expected_value = int(dut_row["rd_value"], 16)
-                    # AUIPC is PC-relative; the DII model starts 0x80000000 above
-                    # the DUT's reset PC, so the architectural result differs by
-                    # precisely that documented origin offset.
-                    if auipc_adjust:
-                        expected_value = (expected_value + DII_ENTRY_PC) & 0xffffffff
-
                 checks = [
-                    ("instruction", sail_insn, insn),
                     ("trap", trap, 0),
-                    ("rd address", rd_addr, expected_rd),
-                    ("rd value", rd_wdata, expected_value),
-                    ("PC before", pc_rdata, expected_pc_rdata),
-                    ("PC after", pc_wdata, expected_pc_wdata),
+                    ("PC before", pc_rdata, DII_ENTRY_PC + item["pc_before"]),
+                    ("PC after", pc_wdata, DII_ENTRY_PC + item["pc_after"]),
                 ]
+                if item["compare_insn"]:
+                    checks.append(("instruction", sail_insn, insn))
+                if item["compare_rd"]:
+                    row = item["row"]
+                    expected_rd = int(row["rd"]) if row is not None and int(row["rd_write"]) else 0
+                    expected_value = int(row["rd_value"], 16) if row is not None and int(row["rd_write"]) else 0
+                    if item["pc_relative_result"]:
+                        expected_value = (expected_value + DII_ENTRY_PC) & 0xffffffff
+                    checks.extend([
+                        ("rd address", rd_addr, expected_rd),
+                        ("rd value", rd_wdata, expected_value),
+                    ])
                 for name, actual, expected in checks:
                     if actual != expected:
                         raise AssertionError(
-                            f"Sail/DUT mismatch at replay packet {packet_index} ({label}, {name}): "
-                            f"Sail=0x{actual:x}, expected=0x{expected:x}, insn=0x{insn:08x}"
+                            f"Sail/DUT mismatch at replay packet {packet_index} "
+                            f"({item['label']}, {name}): Sail=0x{actual:x}, "
+                            f"expected=0x{expected:x}, injected_insn=0x{insn:08x}"
                         )
 
             client.shutdown(socket.SHUT_WR)
@@ -192,16 +231,23 @@ def main():
     parser.add_argument("trace", type=Path)
     parser.add_argument("--sail-binary", type=Path, required=True)
     parser.add_argument("--sail-log", type=Path, default=Path("build/sail-rvfi-dii.log"))
+    parser.add_argument("--extended-trace", type=Path)
     args = parser.parse_args()
 
-    rows = load_rows(args.trace)
-    replay = build_replay(rows)
+    smoke_rows = load_smoke_rows(args.trace)
     version, isa = sail_version_and_isa(args.sail_binary)
-    count = run_dii(args.sail_binary, replay, args.sail_log)
-    print(f"PASS: Sail {version} ({isa}) executed {count} RVFI-DII instructions")
-    print("PASS: first 23 DUT arithmetic events matched, including all eight RV32M operations")
-    print("PASS: taken BEQ, branch target, LUI, and AUIPC suffix matched with documented PC-origin normalization")
-    print("NOTE: DUT memory events 23..29 were replaced by NOP fillers; no load/store comparison is claimed")
+    smoke_count = run_dii(args.sail_binary, build_smoke_replay(smoke_rows), args.sail_log)
+    print(f"PASS: Sail {version} ({isa}) executed {smoke_count} smoke RVFI-DII instructions")
+    print("PASS: tb_top arithmetic prefix matched, including all eight RV32M operations")
+    print("PASS: tb_top taken BEQ, branch target, LUI, and AUIPC suffix matched")
+    print("NOTE: tb_top memory events 23..29 were replaced by NOP fillers; no memory comparison is claimed")
+
+    if args.extended_trace:
+        extended_rows = read_trace(args.extended_trace)
+        extended_count = run_dii(args.sail_binary, build_extended_replay(extended_rows),
+                                 Path("build/sail-rvfi-dii-extended.log"))
+        print(f"PASS: Sail matched {extended_count} extended RV32I events for ALU, branches, JAL/JALR, and U-type PC flow")
+        print("NOTE: extended load/store instructions were replaced by NOP fillers; no memory comparison is claimed")
 
 
 if __name__ == "__main__":
