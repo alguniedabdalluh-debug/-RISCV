@@ -225,33 +225,33 @@ def build_program(hex_path):
                 immediate = rng.randrange(-2048, 2048)
             words.append(enc_i(immediate, rs1, funct3, rd))
 
-    # Exercise all 16 pages of the 64 KiB DII RAM with aligned SB/SH/SW
-    # followed by matching LB/LBU, LH/LHU, or LW loads.
-    memory_sources = [r for r in range(1, 32) if r != 22]
+    # Every DII memory transaction writes a guaranteed non-zero value to a
+    # unique, word-aligned location. Two locations are selected randomly in
+    # each half of each 4 KiB page. The addresses are retained for an exact
+    # post-EndOfTrace zeroing check.
+    words.append(enc_i(0x5A5, 0, 0, 31))  # x31 = 0x000005A5 (non-zero store data)
+    memory_destinations = [r for r in range(1, 31) if r != 22]
+    lower_page_offsets = [rng.sample(list(range(0, 2048, 4)), 2) for _ in range(16)]
+    upper_page_offsets = [rng.sample(list(range(-2048, 0, 4)), 2) for _ in range(16)]
+    memory_probe_words = []
     for index in range(64):
         page = index // 4
         upper_half = ((index // 2) % 2) == 1
         base_page = page + 1 if upper_half else page
+        half_slot = index % 2
         store_f3 = index % 3  # SB, SH, SW, evenly distributed
-        width = 1 << store_f3
-        if upper_half:
-            # Signed 12-bit offsets reach the upper half of this page from
-            # the next page boundary (including page 15 via 0x80010000).
-            offset = (-rng.randrange(1, 2049)) & ~(width - 1)
-        else:
-            # Positive signed 12-bit offsets reach the lower half.
-            offset = rng.randrange(2048) & ~(width - 1)
-        if not (-2048 <= offset <= 2047):
-            raise AssertionError(f"generated out-of-range signed offset: {offset}")
+        offset = (upper_page_offsets[page] if upper_half else lower_page_offsets[page])[half_slot]
+        if not (-2048 <= offset <= 2047) or (offset & 3) != 0:
+            raise AssertionError(f"generated invalid word-aligned signed offset: {offset}")
         load_f3 = (
             (0 if ((index // 3) % 2 == 0) else 4) if store_f3 == 0 else
             (1 if ((index // 3) % 2 == 0) else 5) if store_f3 == 1 else 2
         )
-        rs2 = rng.choice(memory_sources)
-        rd = rng.choice(memory_sources)
+        rd = rng.choice(memory_destinations)
         words.append(enc_lui(22, 0x80000 + base_page))
-        words.append(enc_s(offset, rs2, 22, store_f3))
+        words.append(enc_s(offset, 31, 22, store_f3))
         words.append(enc_i(offset, 22, load_f3, rd, 0x03))
+        memory_probe_words.append((base_page, offset))
 
     # Synchronous exception and MRET campaign. The direct DII endpoint
     # executes each handler instruction at the architectural mtvec address.
@@ -289,7 +289,7 @@ def build_program(hex_path):
 
     print(f"INFO: deterministic DII stress seed=0x{stress_seed:08x}; "
           "19 directed RV32I register/immediate ALU operations, 128 randomized ALU/M instructions, 64 memory round trips across all 16 pages and both halves, and four Sail-comparable synchronous trap/MRET cases")
-    return words
+    return words, memory_probe_words
 
 
 def uses_rs1(insn):
@@ -436,7 +436,7 @@ def main():
         dut_sock = connect_retry(dut_port, dut_proc, "DUT DII server")
 
         # Both endpoints start at the required DII entry PC 0x80000000.
-        program = build_program(args.firmware)
+        program, memory_probe_words = build_program(args.firmware)
         send_sequence(dut_sock, sail_sock, program, "directed-RV32IM-Zicsr")
 
         # EndOfTrace must clear PC, GPRs, CSRs, and the full 64 KiB data RAM.
@@ -457,14 +457,21 @@ def main():
         sail_sock = connect_retry(sail_port, sail_proc, "fresh Sail DII server")
         reset_probe = [
             enc_lui(8, 0x80000),
-            enc_i(0, 8, 2, 28, 0x03),        # LW x28,0(x8): first RAM word is zero
+            enc_i(0, 8, 2, 28, 0x03),        # First RAM word must be zero.
+            enc_i(64, 8, 2, 28, 0x03),       # Demo firmware word 16 must be zero.
             enc_lui(8, 0x80010),
-            enc_i(-4, 8, 0, 8),              # x8 = 0x8000FFFC
-            enc_i(0, 8, 2, 28, 0x03),        # LW x28,0(x8): final RAM word is zero
-            enc_csr(0x340, 0, 2, 29),         # CSRRS x29,mscratch,x0 -> zero
-            enc_r(0, 2, 1, 0, 30),            # ADD x30,x1,x2 -> zero after GPR reset
-            enc_i(1, 0, 0, 31),               # ADDI x31,x0,1
+            enc_i(-4, 8, 0, 8),              # x8 = 0x8000FFFC.
+            enc_i(0, 8, 2, 28, 0x03),        # Final RAM word must be zero.
         ]
+        for base_page, word_offset in memory_probe_words:
+            reset_probe.append(enc_lui(8, 0x80000 + base_page))
+            reset_probe.append(enc_i(word_offset, 8, 2, 28, 0x03))
+        reset_probe.extend([
+            enc_csr(0x340, 0, 2, 29),         # CSRRS x29,mscratch,x0 -> zero
+            enc_r(0, 2, 1, 0, 30),            # ADD x30,x1,x2 -> zero after reset
+            enc_r(0, 0, 31, 0, 29),           # ADD x29,x31,x0 -> zero after reset
+            enc_i(1, 0, 0, 31),               # ADDI x31,x0,1
+        ])
         send_sequence(dut_sock, sail_sock, reset_probe, "EndOfTrace-reset-probe")
         send_end_of_trace(dut_sock)
         print("PASS: EndOfTrace reset replayed PC, GPR, CSR, and 64 KiB memory state")
