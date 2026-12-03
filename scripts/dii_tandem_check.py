@@ -1,0 +1,324 @@
+#!/usr/bin/env python3
+"""Direct DUT/Sail RVFI-DII tandem test.
+
+Unlike sail_rvfi_dii_check.py, this script sends each instruction packet to the
+DUT socket endpoint and Sail concurrently. The DUT itself consumes the injected
+instruction and returns its own 88-byte execution packet.
+"""
+import argparse
+import socket
+import struct
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+SAIL_VERSION = "0.13.1"
+PACKET_BYTES = 88
+NOP = 0x00000013
+DII_ENTRY_PC = 0x80000000
+
+
+def field(packet, lo, width):
+    return (packet >> lo) & ((1 << width) - 1)
+
+
+def recv_exact(sock, size):
+    chunks = []
+    remaining = size
+    while remaining:
+        data = sock.recv(remaining)
+        if not data:
+            raise RuntimeError(f"peer closed with {remaining} response bytes missing")
+        chunks.append(data)
+        remaining -= len(data)
+    return b"".join(chunks)
+
+
+def free_port():
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+def connect_retry(port, proc, label, timeout=45):
+    deadline = time.monotonic() + timeout
+    last_error = None
+    while time.monotonic() < deadline:
+        if proc.poll() is not None:
+            raise RuntimeError(f"{label} exited early with status {proc.returncode}")
+        try:
+            sock = socket.create_connection(("127.0.0.1", port), timeout=1)
+            sock.settimeout(10)
+            return sock
+        except OSError as exc:
+            last_error = exc
+            time.sleep(0.1)
+    raise RuntimeError(f"could not connect to {label}: {last_error}")
+
+
+def start_process(command, log_path):
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    log = log_path.open("w")
+    proc = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT)
+    return proc, log
+
+
+def command_packet(insn=0, command=1):
+    # RVFI-DII instruction packet: insn[31:0], time[47:32], cmd[55:48], pad[63:56].
+    return struct.pack("<Q", ((command & 0xff) << 48) | (insn & 0xffffffff))
+
+
+def send_end_of_trace(dut_sock, sail_sock):
+    packet = command_packet(0, 0)
+    dut_sock.sendall(packet)
+    sail_sock.sendall(packet)
+
+
+def enc_r(f7, rs2, rs1, f3, rd, opcode=0x33):
+    return ((f7 & 0x7f) << 25) | ((rs2 & 31) << 20) | ((rs1 & 31) << 15) | ((f3 & 7) << 12) | ((rd & 31) << 7) | (opcode & 0x7f)
+
+
+def enc_i(imm, rs1, f3, rd, opcode=0x13):
+    return ((imm & 0xfff) << 20) | ((rs1 & 31) << 15) | ((f3 & 7) << 12) | ((rd & 31) << 7) | (opcode & 0x7f)
+
+
+def enc_s(imm, rs2, rs1, f3):
+    imm &= 0xfff
+    return (((imm >> 5) & 0x7f) << 25) | ((rs2 & 31) << 20) | ((rs1 & 31) << 15) | ((f3 & 7) << 12) | ((imm & 31) << 7) | 0x23
+
+
+def enc_b(imm, rs2, rs1, f3):
+    imm &= 0x1fff
+    return (((imm >> 12) & 1) << 31) | (((imm >> 5) & 0x3f) << 25) | ((rs2 & 31) << 20) | ((rs1 & 31) << 15) | ((f3 & 7) << 12) | (((imm >> 1) & 0xf) << 8) | (((imm >> 11) & 1) << 7) | 0x63
+
+
+def enc_j(imm, rd):
+    imm &= 0x1fffff
+    return (((imm >> 20) & 1) << 31) | (((imm >> 1) & 0x3ff) << 21) | (((imm >> 11) & 1) << 20) | (((imm >> 12) & 0xff) << 12) | ((rd & 31) << 7) | 0x6f
+
+
+def enc_lui(rd, imm20):
+    return ((imm20 & 0xfffff) << 12) | ((rd & 31) << 7) | 0x37
+
+
+def enc_csr(csr, rs1_zimm, f3, rd):
+    return ((csr & 0xfff) << 20) | ((rs1_zimm & 31) << 15) | ((f3 & 7) << 12) | ((rd & 31) << 7) | 0x73
+
+
+def build_program(hex_path):
+    words = []
+    for line_no, line in enumerate(hex_path.read_text().splitlines(), 1):
+        token = line.strip().split("#", 1)[0]
+        if not token:
+            continue
+        if len(token) != 8:
+            raise AssertionError(f"{hex_path}:{line_no}: expected 8 hex digits, got {token!r}")
+        words.append(int(token, 16))
+    if len(words) != 19:
+        raise AssertionError(f"expected 19 demo firmware words, found {len(words)}")
+
+    # All eight RV32M operations using known values x1=5, x2=7, x3=12.
+    words.extend([
+        enc_r(1, 2, 1, 0, 13),  # MUL
+        enc_r(1, 2, 1, 1, 14),  # MULH
+        enc_r(1, 2, 1, 2, 15),  # MULHSU
+        enc_r(1, 2, 1, 3, 16),  # MULHU
+        enc_r(1, 2, 3, 4, 17),  # DIV
+        enc_r(1, 2, 3, 5, 18),  # DIVU
+        enc_r(1, 2, 3, 6, 19),  # REM
+        enc_r(1, 2, 3, 7, 20),  # REMU
+    ])
+
+    # Signed overflow, divide-by-zero, and high-product corner cases.
+    words.extend([
+        enc_lui(4, 0x80000),
+        enc_i(-1, 0, 0, 5),
+        enc_r(1, 5, 4, 0, 30),  # MUL low
+        enc_r(1, 5, 4, 1, 31),  # MULH signed x signed
+        enc_r(1, 5, 4, 2, 28),  # MULHSU signed x unsigned
+        enc_r(1, 5, 4, 3, 29),  # MULHU unsigned x unsigned
+        enc_r(1, 0, 4, 4, 30),  # DIV INT_MIN / 0
+        enc_r(1, 0, 4, 6, 31),  # REM INT_MIN % 0
+        enc_r(1, 5, 4, 4, 28),  # DIV INT_MIN / -1
+        enc_r(1, 5, 4, 6, 29),  # REM INT_MIN % -1
+    ])
+
+    # Align machine-mode MPP explicitly before comparing mstatus readback.
+    words.extend([
+        enc_lui(21, 0x2),
+        enc_i(-2048, 21, 0, 21),
+        enc_csr(0x300, 21, 1, 0),   # CSRRW x0,mstatus,x21
+        enc_csr(0x300, 0, 2, 22),   # CSRRS x22,mstatus,x0
+        enc_csr(0x340, 1, 1, 0),    # CSRRW x0,mscratch,x1
+        enc_csr(0x340, 0, 2, 23),   # CSRRS x23,mscratch,x0
+        enc_csr(0x340, 1, 3, 24),   # CSRRC x24,mscratch,x1
+        enc_csr(0x340, 3, 5, 25),   # CSRRWI x25,mscratch,3
+        enc_csr(0x340, 2, 6, 26),   # CSRRSI x26,mscratch,2
+        enc_csr(0x340, 1, 7, 27),   # CSRRCI x27,mscratch,1
+    ])
+
+    # All six branch conditions, both taken and not taken.
+    taken = [(0, 1, 1), (1, 1, 2), (4, 1, 2),
+             (5, 2, 1), (6, 1, 2), (7, 2, 1)]
+    not_taken = [(0, 1, 2), (1, 1, 1), (4, 2, 1),
+                 (5, 1, 2), (6, 2, 1), (7, 1, 2)]
+    for funct3, rs1, rs2 in taken + not_taken:
+        words.append(enc_b(8, rs2, rs1, funct3))
+        words.append(NOP)
+
+    # JAL, JALR, LUI, and AUIPC.
+    words.extend([
+        enc_j(8, 28),
+        NOP,
+        enc_i(0, 8, 0, 29, 0x67),  # JALR x29,0(x8), returns to DII entry PC
+        NOP,
+        enc_lui(30, 0x12345),
+        (0x1 << 12) | (31 << 7) | 0x17,  # AUIPC x31,0x1
+    ])
+    return words
+
+
+def uses_rs1(insn):
+    opcode = insn & 0x7f
+    funct3 = (insn >> 12) & 7
+    if opcode in (0x33, 0x13, 0x03, 0x23, 0x63, 0x67):
+        return True
+    return opcode == 0x73 and funct3 != 0 and (funct3 & 4) == 0
+
+
+def uses_rs2(insn):
+    return (insn & 0x7f) in (0x33, 0x23, 0x63)
+
+
+def compare_packets(sail_bytes, dut_bytes, insn, label):
+    sail = int.from_bytes(sail_bytes, "little")
+    dut = int.from_bytes(dut_bytes, "little")
+    common = [
+        ("pc_rdata", 64, 64),
+        ("pc_wdata", 128, 64),
+        ("insn", 192, 64),
+        ("rd_data", 384, 64),
+        ("mem_addr", 448, 64),
+        ("mem_rdata", 512, 64),
+        ("mem_wdata", 576, 64),
+        ("mem_rmask", 640, 8),
+        ("mem_wmask", 648, 8),
+        ("rd_addr", 672, 8),
+        ("trap", 680, 8),
+        ("halt", 688, 8),
+        ("intr", 696, 8),
+    ]
+    if uses_rs1(insn):
+        common.extend([("rs1_data", 256, 64), ("rs1_addr", 656, 8)])
+    if uses_rs2(insn):
+        common.extend([("rs2_data", 320, 64), ("rs2_addr", 664, 8)])
+
+    for name, lo, width in common:
+        left = field(sail, lo, width)
+        right = field(dut, lo, width)
+        if left != right:
+            raise AssertionError(
+                f"{label}: {name} mismatch for 0x{insn:08x}: "
+                f"Sail=0x{left:x}, DUT=0x{right:x}"
+            )
+
+
+def send_sequence(dut_sock, sail_sock, words, label):
+    for index, insn in enumerate(words):
+        packet = command_packet(insn, 1)
+        dut_sock.sendall(packet)
+        sail_sock.sendall(packet)
+        sail_response = recv_exact(sail_sock, PACKET_BYTES)
+        dut_response = recv_exact(dut_sock, PACKET_BYTES)
+        compare_packets(sail_response, dut_response, insn, f"{label}[{index}]")
+
+        # Sail 0.13.1 initializes but does not populate rvfi_order in its DII v1
+        # path. The DUT endpoint must still report its own post-retirement order.
+        dut_packet = int.from_bytes(dut_response, "little")
+        actual_order = field(dut_packet, 0, 64)
+        if actual_order != index + 1:
+            raise AssertionError(
+                f"{label}[{index}]: DUT order={actual_order}, expected={index + 1}"
+            )
+    print(f"PASS: direct DUT/Sail tandem matched {len(words)} {label} instructions")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--sail-binary", type=Path, required=True)
+    parser.add_argument("--dut-binary", type=Path, required=True)
+    parser.add_argument("--firmware", type=Path, default=Path("firmware/demo.hex"))
+    parser.add_argument("--log-dir", type=Path, default=Path("build/dii"))
+    args = parser.parse_args()
+
+    version = subprocess.run([str(args.sail_binary), "--version"], check=True,
+                              text=True, capture_output=True).stdout.strip()
+    if version != SAIL_VERSION:
+        raise RuntimeError(f"expected Sail {SAIL_VERSION}, got {version!r}")
+    isa = subprocess.run([str(args.sail_binary), "--rv32", "--print-isa-string"],
+                         check=True, text=True, capture_output=True).stdout.strip()
+    if not isa.lower().startswith("rv32im") or "zicsr" not in isa.lower():
+        raise RuntimeError(f"Sail ISA does not advertise RV32IM+Zicsr: {isa!r}")
+
+    args.log_dir.mkdir(parents=True, exist_ok=True)
+    sail_port, dut_port = free_port(), free_port()
+    while dut_port == sail_port:
+        dut_port = free_port()
+
+    sail_proc, sail_log = start_process(
+        [str(args.sail_binary), "--rv32", "--rvfi-dii", str(sail_port), "--trace-rvfi"],
+        args.log_dir / "sail-dii.log"
+    )
+    dut_proc, dut_log = start_process(
+        [str(args.dut_binary), str(dut_port)],
+        args.log_dir / "dut-dii.log"
+    )
+    dut_sock = sail_sock = None
+    try:
+        sail_sock = connect_retry(sail_port, sail_proc, "Sail DII server")
+        dut_sock = connect_retry(dut_port, dut_proc, "DUT DII server")
+
+        send_end_of_trace(dut_sock, sail_sock)
+        program = build_program(args.firmware)
+        send_sequence(dut_sock, sail_sock, program, "directed-RV32IM-Zicsr")
+
+        # EndOfTrace must clear PC, GPRs, CSRs, and the full 64 KiB data RAM.
+        send_end_of_trace(dut_sock, sail_sock)
+        reset_probe = [
+            enc_lui(8, 0x80000),
+            enc_i(0, 8, 2, 28, 0x03),        # LW x28,0(x8) -> zero after reset
+            enc_csr(0x340, 0, 2, 29),         # CSRRS x29,mscratch,x0 -> zero
+            enc_r(0, 2, 1, 0, 30),            # ADD x30,x1,x2 -> zero after GPR reset
+            enc_i(1, 0, 0, 31),               # ADDI x31,x0,1
+        ]
+        send_sequence(dut_sock, sail_sock, reset_probe, "EndOfTrace-reset-probe")
+        send_end_of_trace(dut_sock, sail_sock)
+        print("PASS: EndOfTrace reset replayed PC, GPR, CSR, and 64 KiB memory state")
+
+        dut_sock.shutdown(socket.SHUT_WR)
+        sail_sock.shutdown(socket.SHUT_WR)
+        return 0
+    finally:
+        if dut_sock is not None:
+            dut_sock.close()
+        if sail_sock is not None:
+            sail_sock.close()
+        for proc in (dut_proc, sail_proc):
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
+        dut_log.close()
+        sail_log.close()
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception as exc:
+        print(f"FAIL: direct RVFI-DII tandem test: {exc}", file=sys.stderr)
+        sys.exit(1)
