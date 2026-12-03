@@ -56,6 +56,7 @@ module tb_m_extension;
 
     emit_load(5'd4,32'h00001000); // second result-memory bank
     emit_load(5'd5,32'h00002000); // third result-memory bank
+    emit_load(5'd6,32'h00003000); // fourth result-memory bank
     for(pair_index=0;pair_index<200;pair_index=pair_index+1) begin
       case(pair_index)
         0: begin a_val=0; b_val=0; end
@@ -124,7 +125,8 @@ module tb_m_extension;
         imem[p]=enc_r(7'b0000001,5'd2,5'd1,op_index[2:0],5'd3); p=p+1;
         if(result_count<512) imem[p]=enc_s(result_count*4,5'd3,5'd0);
         else if(result_count<1024) imem[p]=enc_s((result_count-512)*4,5'd3,5'd4);
-        else imem[p]=enc_s((result_count-1024)*4,5'd3,5'd5);
+        else if(result_count<1536) imem[p]=enc_s((result_count-1024)*4,5'd3,5'd5);
+        else imem[p]=enc_s((result_count-1536)*4,5'd3,5'd6);
         p=p+1;
         result_count=result_count+1;
       end
@@ -134,8 +136,8 @@ module tb_m_extension;
     repeat(p+3) @(posedge clk);
     #1;
     for(i=0;i<result_count;i=i+1) begin
-      if(dmem[(i<512)?i:((i<1024)?(i+512):(i+1024))]!==expected[i]) begin
-        $display("M-extension mismatch index=%0d expected=%h actual=%h",i,expected[i],dmem[(i<512)?i:((i<1024)?(i+512):(i+1024))]);
+      if(dmem[(i<512)?i:((i<1024)?(i+512):((i<1536)?(i+1024):(i+1536)))]!==expected[i]) begin
+        $display("M-extension mismatch index=%0d expected=%h actual=%h",i,expected[i],dmem[(i<512)?i:((i<1024)?(i+512):((i<1536)?(i+1024):(i+1536)))]);
         $display("PC=%h retired=%0d",pc_debug,retire_count_debug);
         $fatal(1,"M-extension differential test failed");
       end
