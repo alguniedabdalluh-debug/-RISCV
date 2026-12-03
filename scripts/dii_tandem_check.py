@@ -234,6 +234,13 @@ def build_program(hex_path):
     lower_page_offsets = [rng.sample(list(range(0, 2048, 4)), 2) for _ in range(16)]
     upper_page_offsets = [rng.sample(list(range(-2048, 0, 4)), 2) for _ in range(16)]
     memory_probe_words = []
+    memory_word_addresses = set()
+    covered_pages = set()
+    covered_halves = set()
+    covered_store_funct3 = set()
+    covered_load_funct3 = set()
+    covered_sb_lanes = set()
+    covered_sh_lanes = set()
     for index in range(64):
         page = index // 4
         upper_half = ((index // 2) % 2) == 1
@@ -261,6 +268,43 @@ def build_program(hex_path):
         words.append(enc_s(offset, 31, 22, store_f3))
         words.append(enc_i(offset, 22, load_f3, rd, 0x03))
         memory_probe_words.append((base_page, word_offset))
+
+        effective_word_address = base_page * 4096 + word_offset
+        effective_access_address = base_page * 4096 + offset
+        actual_page = effective_access_address // 4096
+        actual_half = (effective_access_address % 4096) // 2048
+        memory_word_addresses.add(effective_word_address // 4)
+        covered_pages.add(actual_page)
+        covered_halves.add(actual_half)
+        covered_store_funct3.add(store_f3)
+        covered_load_funct3.add(load_f3)
+        if store_f3 == 0:
+            covered_sb_lanes.add(offset & 3)
+        elif store_f3 == 1:
+            covered_sh_lanes.add(offset & 3)
+
+    expected_pages = set(range(16))
+    if len(memory_probe_words) != 64 or len(memory_word_addresses) != 64:
+        raise AssertionError("DII stress generator did not produce 64 unique memory words")
+    if covered_pages != expected_pages or covered_halves != {0, 1}:
+        raise AssertionError(
+            f"DII memory page/half coverage incomplete: pages={sorted(covered_pages)}, "
+            f"halves={sorted(covered_halves)}"
+        )
+    if covered_store_funct3 != {0, 1, 2} or covered_load_funct3 != {0, 1, 2, 4, 5}:
+        raise AssertionError(
+            f"DII load/store coverage incomplete: stores={sorted(covered_store_funct3)}, "
+            f"loads={sorted(covered_load_funct3)}"
+        )
+    if covered_sb_lanes != {0, 1, 2, 3} or covered_sh_lanes != {0, 2}:
+        raise AssertionError(
+            f"DII lane coverage incomplete: SB={sorted(covered_sb_lanes)}, "
+            f"SH={sorted(covered_sh_lanes)}"
+        )
+    print(
+        "INFO: DII memory coverage: 16/16 pages, both halves, 64 unique word addresses, "
+        "SB lanes 0-3, SH lanes 0/2, SB/SH/SW stores and LB/LBU/LH/LHU/LW loads"
+    )
 
     # Synchronous exception and MRET campaign. The direct DII endpoint
     # executes each handler instruction at the architectural mtvec address.
