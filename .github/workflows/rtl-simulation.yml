@@ -19,7 +19,7 @@ jobs:
       - name: Compile SystemVerilog
         run: |
           mkdir -p build
-          iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_top -o build/simv rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_top.sv
+          iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_top -o build/simv rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/rv32_retirement_trace_monitor.sv tb/tb_top.sv
       - name: Run self-checking testbench
         run: |
           set -o pipefail
@@ -80,6 +80,7 @@ jobs:
           name: iverilog-simulation-log
           path: |
             build/*.log
+            build/retirement_trace.csv
             build/*.vcd
             build/*.fst
             tb/booth_radix4.gtkw
