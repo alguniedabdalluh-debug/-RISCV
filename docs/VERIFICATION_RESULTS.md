@@ -109,3 +109,7 @@ Do not merge or label the processor as fully compliant, error-free, or hardware-
 - The RTL now provides required reads for `misa`, `mvendorid`, `marchid`, `mimpid`, and `mhartid`. This core reports zero for these fields; `misa` is treated as a hardwired all-zero WARL view, so writes are ignored rather than trapped.
 - `tb/tb_mandatory_machine_csrs.sv` checks that the five CSR reads are legal and return zero, that writing `misa` remains legal and does not change its value, and that a write attempt to read-only `mhartid` raises illegal-instruction with the expected `mepc`/`mtval`.
 - **Status: pending CI.** Do not report this addition as verified until the new regression and complete suite pass on the final PR-head SHA.
+## MIP field-level write permissions — pending
+- The `mip` CSR no longer rejects every write attempt. The machine external-interrupt pending bit is read-only and reflects the synchronized platform input; writes to this read-only field view are accepted at the CSR level and have no effect. Unimplemented pending fields remain zero.
+- New `tb/tb_mip_write_permissions.sv` checks CSRRW/CSRRS/CSRRC/CSRRSI/CSRRCI writes without illegal-instruction traps, then verifies that writing zero or one does not clear or synthesize the external MEIP level.
+- **Status: pending CI.** Verify the new Icarus run before marking this behavior passed.
