@@ -9,17 +9,17 @@ module rv32m_booth_radix4 (
   input  logic        signed_b,
   output logic [63:0] product
 );
-  logic signed [65:0] multiplicand;
-  logic signed [65:0] partial;
-  logic signed [65:0] accumulator;
+  logic signed [67:0] multiplicand;
+  logic signed [67:0] partial;
+  logic signed [67:0] accumulator;
   logic        [33:0] multiplier_ext;
   logic        [2:0]  booth_code;
   integer group_index;
 
   always_comb begin
     multiplicand = signed_a
-      ? $signed({{34{a[31]}}, a})
-      : $signed({34'b0, a});
+      ? $signed({{36{a[31]}}, a})
+      : $signed({36'b0, a});
     multiplier_ext = signed_b ? {{2{b[31]}}, b} : {2'b00, b};
 
     accumulator = '0;
