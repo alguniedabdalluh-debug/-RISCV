@@ -143,29 +143,47 @@ The DUT testbench memory is still only 1 KiB, and this is a directed three-word 
 
 
 
-## Direct DUT/Sail tandem stress — passed on the tested commit
+## Direct DUT/Sail tandem stress — passed
 
 The direct tandem checker reads the 19-word FPGA demo HEX image and appends
-additional deterministic instruction streams. On commit
-`502aaad4dac7890704267ea1e7ea78114162e285`, the DII CI job reported:
+a deterministic coverage stream. GitHub Actions run
+[#395](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47150504153),
+commit `dd200ef7d13c92644c005fc5b4feb3308ce4c622`, passed all seven jobs.
+Its `dii-tandem-reference` job reported:
 
-- 397 directly injected RV32IM/Zicsr instructions matched between the DUT and
+- **440 directly injected instruction events** matched between the DUT and
   Sail 0.13.1.
-- The stream includes the 19 firmware words, all eight RV32M operations,
-  signed-overflow/divide-by-zero cases, all six Zicsr operations, all six
-  branch conditions in taken and not-taken forms, JAL/JALR, LUI/AUIPC,
-  128 deterministic pseudo-random register-ALU/M instructions, and 64
-  store/load round trips.
-- The 64 memory round trips are distributed over all 16 pages and both halves
-  of the 64 KiB RAM. Each transaction performs a page-base LUI, a store
-  (SB/SH/SW), and a matching signed/unsigned load where applicable.
-- The random stream seed is `0x0D11C0DE`. Memory offsets are constrained to
-  the signed 12-bit immediate range and stores are aligned to their access
-  size.
-- A separate EndOfTrace probe matched five instructions and checked reset of
-  PC, GPR, CSR, and the first RAM word.
+- The stream includes the 19-word firmware, 19 directed RV32I R/I ALU
+  operations (all ten selected register-register ALU operations and all nine
+  selected immediate ALU operations), all eight RV32M operations, signed
+  overflow/divide-by-zero cases, all six Zicsr operations, all six branch
+  conditions in taken and not-taken cases, JAL/JALR, LUI/AUIPC, 128 seeded
+  pseudo-random ALU/M operations, and 64 store/load round trips.
+- The 64 memory round trips cover all 16 pages and both halves of the 64 KiB
+  DII memory window. Stores include SB/SH/SW; matching loads include LB/LBU,
+  LH/LHU and LW. Offsets are constrained to the signed 12-bit immediate range
+  and aligned to the access size.
+- Four Sail-comparable synchronous trap scenarios execute and return through
+  MRET: instruction-address-misaligned control flow, illegal instruction,
+  EBREAK and ECALL from M-mode. The direct DII endpoint does not inject
+  asynchronous interrupts, so its RVFI-DII `intr` flag remains zero.
+- Data-address-misaligned accesses are intentionally tested in the local
+  `tb_trap_csr.sv` regression rather than the Sail tandem stream. Sail's
+  default execution environment permits misaligned scalar memory accesses;
+  the DUT deliberately raises address-misaligned exceptions. The tandem
+  comparison does not label this configurable execution-environment behavior
+  as an implementation bug.
+- The DII stream uses seed `0x0D11C0DE`. Sail is configured with the C
+  compressed extension disabled (`Zca/Zcf/Zcd` disabled), so both sides use
+  32-bit instruction alignment (`IALIGN=32`). The script checks the emitted
+  ISA string before starting the tandem run.
+- A separate **8-instruction EndOfTrace probe** verifies restart of PC and
+  DII event order, reset of GPRs and `mscratch`, and zeroed first and last
+  RAM words, including `0x8000FFFC`.
 
-The subsequent reset-probe enhancement additionally checks the final RAM word
-at `0x8000FFFC`; its result must be taken from the corresponding newer CI run
-before it is described as passed. This is a bounded deterministic test, not
-exhaustive random verification or official TestRIG/ACT certification.
+The run also passed Icarus simulation and independent reference checks,
+Verilator lint and Booth tests, FPGA demo simulation, Yosys structural checks,
+the CSA invariant proof, and the original Sail trace-replay job. This remains
+a bounded deterministic verification campaign, not exhaustive state-space
+proof, external TestRIG vengine execution, or official RISC-V ACT
+certification.
