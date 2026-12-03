@@ -29,7 +29,7 @@ module tb_fpga_demo_top;
     @(negedge clk);
 
     if (retired_count_debug < 17)
-      $fatal(1, "Timeout: firmware did not retire seven instructions");
+      $fatal(1, "Timeout: firmware did not retire all 17 expected instructions");
     if (dut.u_core.x[1] !== 32'd5)
       $fatal(1, "ADDI x1 failed: got %h", dut.u_core.x[1]);
     if (dut.u_core.x[2] !== 32'd7)
@@ -64,8 +64,8 @@ module tb_fpga_demo_top;
       $fatal(1, "Reset vector mismatch: %h", pc_debug);
     if (dut.u_core.x[1] !== 32'd0)
       $fatal(1, "GPR reset failed");
-    if (dut.dmem[16] !== 32'd12)
-      $fatal(1, "Data memory unexpectedly changed during core reset");
+    if (dut.dmem[16] !== 32'h05a55a0c)
+      $fatal(1, "Data memory was not retained across core reset: %h", dut.dmem[16]);
 
     $display("PASS FPGA demo: RV32I arithmetic, RAM boundary SW/LW, SB/LBU, SH/LHU, reset vector and RAM retention");
     $display("TRACE retired=%0d pc=%08x led=%02x", retired_count_debug, pc_debug, led);
