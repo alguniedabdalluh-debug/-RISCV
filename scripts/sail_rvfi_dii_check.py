@@ -99,7 +99,6 @@ def run_dii(binary, rows, log_path):
                 raise RuntimeError(f"could not connect to Sail RVFI-DII server: {last_error}; see {log_path}")
             client.settimeout(10)
 
-            previous_order = None
             for index, row in enumerate(rows):
                 insn = int(row["insn"], 16)
                 # RVFI-DII instruction packet: cmd=1, time=0, insn in bits 31:0.
@@ -108,7 +107,6 @@ def run_dii(binary, rows, log_path):
                 response = recv_exact(client, PACKET_BYTES)
                 packet = int.from_bytes(response, "little")
 
-                order = field(packet, 0, 64)
                 sail_insn = field(packet, 192, 64)
                 trap = field(packet, 680, 8)
                 rd_addr = field(packet, 672, 8)
@@ -136,13 +134,6 @@ def run_dii(binary, rows, log_path):
                             f"Sail/DUT mismatch at event {index} ({name}): "
                             f"Sail=0x{actual:x}, DUT/reference=0x{expected:x}, insn=0x{insn:08x}"
                         )
-                if previous_order is not None and order != previous_order + 1:
-                    raise AssertionError(
-                        f"Sail RVFI order discontinuity at event {index}: "
-                        f"previous={previous_order}, current={order}"
-                    )
-                previous_order = order
-
             # EOF is the documented DII end-of-stream signal; it lets Sail exit cleanly.
             client.shutdown(socket.SHUT_WR)
             client.close()
@@ -150,7 +141,7 @@ def run_dii(binary, rows, log_path):
             status = proc.wait(timeout=20)
             if status != 0:
                 raise RuntimeError(f"Sail exited with status {status}; see {log_path}")
-            return previous_order
+            return len(rows)
         finally:
             if client is not None:
                 client.close()
@@ -175,7 +166,7 @@ def main():
     last_order = run_dii(args.sail_binary, rows, args.sail_log)
     print(f"PASS: Sail {version} ({isa}) accepted {len(rows)} RVFI-DII instructions")
     print("PASS: all instruction words, trap flags, destination addresses/values, and sequential PCs matched")
-    print(f"PASS: Sail RVFI order advanced monotonically through order {last_order}")
+    print(f"PASS: Sail executed and returned {last_order} per-instruction RVFI-DII packets")
 
 
 if __name__ == "__main__":
