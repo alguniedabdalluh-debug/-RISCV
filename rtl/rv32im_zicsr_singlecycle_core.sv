@@ -8,13 +8,18 @@ module rv32im_zicsr_singlecycle_core(
  logic [31:0] pc,x[0:31],mstatus,mie,mtvec,mscratch,mepc,mcause,mtval;
  (* ASYNC_REG = "TRUE", altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED" *) logic ext_irq_meta,ext_irq_sync;
  logic [63:0] mcycle,minstret;
- logic [31:0] insn,a,b,imm,rdval,npc,ea,csr_old,csr_new,trap_target,trap_cause,trap_value;\n logic [63:0] booth_product;\n logic booth_signed_a,booth_signed_b;
+ logic [31:0] insn,a,b,imm,rdval,npc,ea,csr_old,csr_new,trap_target,trap_cause,trap_value;
+ logic [63:0] booth_product;
+ logic booth_signed_a,booth_signed_b;
  logic [4:0] rs1,rs2,rd,shamt; logic [6:0] op,f7; logic [2:0] f3;
  logic regwe,csrwe,illegal,exc,branch,irq,wr_intent; logic [11:0] ca;
  logic [3:0] strobe; logic [7:0] lane;
  integer i;
  assign imem_addr=pc; assign pc_debug=pc; assign retire_count_debug=minstret[31:0];
- assign irq=reset_n && ext_irq_sync && mstatus[3] && mie[11];\n assign booth_signed_a=(f3==3'b001)||(f3==3'b010);\n assign booth_signed_b=(f3==3'b001);\n rv32m_booth_radix4 u_booth_mul(.a(a),.b(b),.signed_a(booth_signed_a),.signed_b(booth_signed_b),.product(booth_product));
+ assign irq=reset_n && ext_irq_sync && mstatus[3] && mie[11];
+ assign booth_signed_a=(f3==3'b001)||(f3==3'b010);
+ assign booth_signed_b=(f3==3'b001);
+ rv32m_booth_radix4 u_booth_mul(.a(a),.b(b),.signed_a(booth_signed_a),.signed_b(booth_signed_b),.product(booth_product));
 
  function automatic [31:0] csr_read(input logic [11:0] c);
   case(c)
