@@ -60,8 +60,8 @@ def read_trace(path):
 
 def load_smoke_rows(path):
     rows = read_trace(path)
-    if len(rows) < 42:
-        raise AssertionError(f"smoke trace has {len(rows)} events; need at least 42")
+    if len(rows) < 45:
+        raise AssertionError(f"smoke trace has {len(rows)} events; need at least 45")
     for i in range(23):
         row = rows[i]
         if int(row["rd_write"]) != 1:
@@ -76,7 +76,11 @@ def load_smoke_rows(path):
     for i in (31, 32, 33):
         if int(rows[i]["rd_write"]) != 1:
             raise AssertionError(f"expected destination write at DUT suffix row {i}")
-    for i in range(34, 42):
+    if (int(rows[34]["insn"], 16) & 0x7f) != 0x37:
+        raise AssertionError("expected LUI to prepare the MPP-compatible machine status")
+    if (int(rows[35]["insn"], 16) & 0x7f) != 0x13:
+        raise AssertionError("expected ADDI to prepare the MPP-compatible machine status")
+    for i in range(36, 44):
         insn = int(rows[i]["insn"], 16)
         if (insn & 0x7f) != 0x73 or ((insn >> 12) & 0x7) == 0:
             raise AssertionError(f"expected Zicsr instruction at DUT row {i}")
@@ -124,7 +128,7 @@ def build_smoke_replay(rows):
         insn = int(row["insn"], 16)
         replay.append(entry(insn, int(row["pc"], 16), int(row["next_pc"], 16),
                             row, f"tb_top event {i}", pc_relative_result=(i == 33)))
-    for i in range(34, 42):
+    for i in range(34, 45):
         row = rows[i]
         insn = int(row["insn"], 16)
         replay.append(entry(insn, int(row["pc"], 16), int(row["next_pc"], 16),
