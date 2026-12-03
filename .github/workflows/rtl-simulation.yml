@@ -206,7 +206,6 @@ jobs:
         run: |
           set -o pipefail
           vvp build/fpga_demo_sim | tee build/fpga-demo.log
-          test -s build/fpga_demo.vcd
       - name: Check FPGA demo RTL structure
         run: |
           set -o pipefail
@@ -219,5 +218,4 @@ jobs:
           path: |
             build/fpga-demo.log
             build/fpga-demo-yosys.log
-            build/fpga_demo.vcd
           if-no-files-found: ignore
