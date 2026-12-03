@@ -60,6 +60,12 @@ jobs:
         run: |
           set -o pipefail
           vvp build/zicsr_ops_sim | tee build/zicsr_ops.log
+      - name: Compile CSR write-intent regression
+        run: iverilog -g2012 -Wall -s tb_zicsr_write_intent -o build/zicsr_write_intent_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_zicsr_write_intent.sv
+      - name: Run CSR write-intent regression
+        run: |
+          set -o pipefail
+          vvp build/zicsr_write_intent_sim | tee build/zicsr_write_intent.log
       - name: Compile extended RV32I testbench
         run: iverilog -g2012 -Wall -s tb_rv32i_extended -o build/rv32i_extended_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/rv32_retirement_trace_monitor.sv tb/tb_rv32i_extended.sv
       - name: Run extended RV32I tests
