@@ -80,3 +80,8 @@ The project's Harris & Harris material, Single-Cycle lecture/lab, architecture d
 - The CSR read path now exposes `misa` as hardwired zero, and returns zero for `mvendorid`, `marchid`, `mimpid`, and `mhartid`. Writes to the hardwired-zero WARL `misa` are accepted and ignored; the ID registers retain read-only protection from their CSR address encoding.
 - Added `tb/tb_mandatory_machine_csrs.sv` to verify all five reads, legal ignored write to `misa`, illegal write to `mhartid`, trap metadata, and no unintended side effects.
 - Added the regression to Icarus CI. Status remains pending until the exact final PR-head CI run passes.
+## MIP field-level write behavior — pending CI verification
+- A focused privileged-ISA review found that treating all writes to `mip` as illegal was too strict. The CSR is accessible, while individual bits such as machine external interrupt pending (MEIP) are read-only and reflect hardware/platform state.
+- The core now accepts CSR writes to `mip` but ignores them in this platform profile: MEIP remains driven by the synchronized external interrupt input and unimplemented interrupt-pending fields remain zero.
+- Added `tb/tb_mip_write_permissions.sv` to verify legal CSRRW/CSRRS/CSRRC/CSRRSI/CSRRCI writes to the read-only field view, no traps, and that software attempts to clear/set MEIP do not change the hardware-driven interrupt indication.
+- Added the test to Icarus CI. Status remains pending until the new simulation passes on the final PR head.
