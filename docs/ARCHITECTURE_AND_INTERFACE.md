@@ -15,7 +15,7 @@
   generate load/store access-fault traps.
 
 ## Reset and machine traps
-- Active-low asynchronous reset. The core parameter `RESET_PC` defaults to
+- The core uses active-low asynchronous reset. The FPGA demo wrapper adds a two-flop reset-release synchronizer: assertion is asynchronous and immediate, while deassertion is synchronized and reaches the core after two rising clock edges. Core unit testbenches and the simulation-only DII endpoint drive the core reset directly. The core parameter `RESET_PC` defaults to
   `0x00000000` for the core unit testbenches; the FPGA demo wrapper overrides
   it to `0x80000000`. The simulation-only DII endpoint also uses
   `0x80000000` as its required injection entry PC.

@@ -17,7 +17,21 @@ module tb_fpga_demo_top;
     // Generate a real active-low reset edge; declaration initialization alone
     // is not guaranteed to trigger an asynchronous-reset event in simulation.
     #1 reset_n = 1'b0;
-    #16 reset_n = 1'b1;
+    #1;
+    if (dut.core_reset_n !== 1'b0)
+      $fatal(1, "Asynchronous reset assertion did not reach the core");
+    #15 reset_n = 1'b1;
+    #1;
+    if (dut.core_reset_n !== 1'b0)
+      $fatal(1, "Core reset released before a clock edge");
+    @(posedge clk);
+    #1;
+    if (dut.core_reset_n !== 1'b0)
+      $fatal(1, "Core reset released after only one synchronization stage");
+    @(posedge clk);
+    #1;
+    if (dut.core_reset_n !== 1'b1)
+      $fatal(1, "Core reset did not release after two clock edges");
 
     cycles = 0;
     while ((dut.retired_count_debug < 18) && (cycles < 100)) begin
@@ -62,6 +76,8 @@ module tb_fpga_demo_top;
     // Verify reset vector and GPR reset. Data RAM is intentionally retained.
     #2 reset_n = 1'b0;
     #1;
+    if (dut.core_reset_n !== 1'b0)
+      $fatal(1, "Asynchronous reset assertion was not immediate");
     if (dut.pc_debug !== 32'h80000000)
       $fatal(1, "Reset vector mismatch: %h", dut.pc_debug);
     if (dut.u_core.x[1] !== 32'd0)

@@ -24,6 +24,21 @@ module rv32_fpga_demo_top #(
   integer init_index;
   integer lane_index;
 
+  // Assert reset asynchronously, but release it synchronously to clk.
+  // This avoids recovery/removal violations when a board reset switch is
+  // deasserted between clock edges.
+  (* ASYNC_REG = "TRUE", altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED" *)
+  logic [1:0] reset_release_sync;
+  logic core_reset_n;
+  assign core_reset_n = reset_release_sync[1];
+
+  always_ff @(posedge clk or negedge reset_n) begin
+    if (!reset_n)
+      reset_release_sync <= 2'b00;
+    else
+      reset_release_sync <= {reset_release_sync[0], 1'b1};
+  end
+
   // Firmware is loaded from a Quartus-compatible HEX file. The unused ROM
   // words are initialized to ADDI x0,x0,0 (NOP).
   initial begin
@@ -47,7 +62,7 @@ module rv32_fpga_demo_top #(
       ? dmem[(dmem_addr - RESET_PC) >> 2] : 32'b0;
 
   always_ff @(posedge clk) begin
-    if (reset_n && (dmem_addr >= RESET_PC) &&
+    if (core_reset_n && (dmem_addr >= RESET_PC) &&
         ((dmem_addr - RESET_PC) < (DMEM_WORDS * 4))) begin
       for (lane_index = 0; lane_index < 4; lane_index = lane_index + 1)
         if (dmem_wstrb[lane_index])
@@ -58,7 +73,7 @@ module rv32_fpga_demo_top #(
 
   rv32im_zicsr_singlecycle_core #(.RESET_PC(RESET_PC)) u_core (
     .clk(clk),
-    .reset_n(reset_n),
+    .reset_n(core_reset_n),
     .ext_irq(ext_irq),
     .imem_addr(imem_addr),
     .imem_rdata(imem_rdata),

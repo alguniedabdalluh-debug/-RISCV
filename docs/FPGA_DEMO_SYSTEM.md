@@ -34,7 +34,8 @@ The ROM and RAM are separate Harvard memories and intentionally share the same b
 - Instruction reads are combinational.
 - Data reads are combinational.
 - Data writes occur on the rising clock edge and honor each byte of `dmem_wstrb`.
-- Stores are suppressed while `reset_n` is low.
+- Stores are suppressed while the synchronized core reset is low.
+- External `reset_n` asserts the reset asynchronously; its deassertion passes through a two-flop synchronizer and is released to the core only after two rising clock edges.
 - Core reset resets the processor state but intentionally does not clear data RAM.
 - Out-of-range instruction reads return a NOP; out-of-range data reads return zero and writes are ignored by the wrapper.
 
@@ -89,14 +90,15 @@ Expected results after 18 retired instructions:
 7. PC after the 18-instruction program.
 8. GPR and retirement-counter reset behavior.
 9. Retention of RAM words 0, 16, and 16383 across core reset.
-10. A global simulation timeout.
+10. Asynchronous reset assertion and two-clock synchronous reset release.
+11. A global simulation timeout.
 
 ## FPGA top-level I/O contract
 
 | Direction | Port | Purpose |
 |---|---|---|
 | Input | `clk` | Board oscillator input; constrain only after confirming its frequency |
-| Input | `reset_n` | Active-low core reset |
+| Input | `reset_n` | Active-low reset; asynchronous assertion and synchronized two-clock deassertion before the core runs |
 | Input | `ext_irq` | Optional active-high external interrupt request; synchronize/source policy must follow the core contract |
 | Output | `led[7:0]` | Diagnostic status bits |
  
