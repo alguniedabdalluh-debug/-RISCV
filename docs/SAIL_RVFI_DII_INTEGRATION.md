@@ -93,3 +93,17 @@ ACT certification.
 
 ## Latest smoke-trace extension — passed
 CI run [47029298885](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47029298885) passed the expanded `tb_top` replay. Sail processed 34 DII packets: the first 23 actual arithmetic instructions, seven NOP fillers replacing DUT memory events 23..29, then the taken BEQ, branch target ADDI, LUI, and AUIPC. All compared DUT instruction/result/PC fields matched. The memory events are explicitly not claimed as checked.
+
+
+## TestRIG readiness audit (not yet integrated)
+
+The upstream [TestRIG README](https://github.com/CTSRD-CHERI/TestRIG) describes a vengine that sends DII instruction streams to both a model and an implementation, then compares their returned execution traces. Its [RVFI-DII specification](https://github.com/CTSRD-CHERI/TestRIG/blob/master/RVFI-DII.md) imposes implementation-side requirements that this repository does not yet meet:
+
+- consume instructions directly from the DII socket rather than fetching them from the normal instruction memory;
+- return the execution packet over the same socket;
+- reset GPRs, CSRs, memory, and PC on each `EndOfTrace` command;
+- use the expected 64 KiB memory region at `0x80000000`.
+
+The current core resets PC to zero by default and its testbenches provide separate small instruction/data arrays. The current Sail checker sends the DUT's already-captured instruction trace to Sail; it does **not** make the DUT a TestRIG implementation, and it does not run the external TestRIG vengine.
+
+A real TestRIG integration therefore needs a separate simulation wrapper/transport adapter, a defined DII reset contract, a 64 KiB memory map, and a complete execution-trace encoder. These should be implemented and tested as a dedicated step rather than being implied by the existing Sail reference job.
