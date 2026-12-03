@@ -65,7 +65,7 @@ class Oracle:
     def __init__(self):
         self.x = [0] * 32
         self.mem = {}                 # aligned 32-bit words, initially zero
-        self.csr = {0x300: 0x1800, 0x340: 0}
+        self.csr = {0x300: 0x1800, 0x340: 0, 0x341: 0, 0x342: 0, 0x343: 0}
         self.pc = 0
 
     def word(self, addr):
@@ -82,6 +82,8 @@ class Oracle:
 
     def step(self, insn):
         pc = self.pc
+        # The monitor samples architectural CSR state before the active edge.
+        csr_snapshot = {address: self.csr.get(address, 0) for address in (0x300, 0x341, 0x342, 0x343)}
         op = insn & 0x7f
         rd = (insn >> 7) & 31
         f3 = (insn >> 12) & 7
@@ -212,6 +214,10 @@ class Oracle:
                     self.csr[csr_addr] = (csr_new & 0x888) | 0x1800
                 elif csr_addr == 0x340:
                     self.csr[csr_addr] = u32(csr_new)
+                elif csr_addr == 0x341:
+                    self.csr[csr_addr] = u32(csr_new) & 0xfffffffc
+                elif csr_addr in (0x342, 0x343):
+                    self.csr[csr_addr] = u32(csr_new)
                 else:
                     raise ValueError("unsupported writable CSR in oracle program")
         else:
@@ -228,7 +234,10 @@ class Oracle:
             "memory_read_data": mem_rdata, "memory_write_data": mem_wdata,
             "memory_wstrb": mem_wstrb, "csr_write": int(csr_write),
             "csr_address": csr_addr, "csr_old": csr_old, "csr_new": u32(csr_new),
-            "mstatus": self.csr[0x300],
+            "mstatus": csr_snapshot[0x300],
+            "mepc": csr_snapshot[0x341], "mcause": csr_snapshot[0x342],
+            "mtval": csr_snapshot[0x343],
+            "trap_cause": 0, "trap_value": 0,
         }
         self.pc = next_pc
         return result
@@ -257,7 +266,8 @@ def check_rows(rows):
         for field in ("pc", "next_pc", "rd", "rd_write", "rd_value",
                       "effective_address", "memory_address", "memory_read_data",
                       "memory_write_data", "memory_wstrb", "csr_write",
-                      "csr_address", "csr_old", "csr_new", "mstatus"):
+                      "csr_address", "csr_old", "csr_new", "mstatus", "mepc", "mcause", "mtval",
+                      "trap_cause", "trap_value"):
             actual = parse_num(row, field)
             if actual != expected[field]:
                 raise AssertionError(
