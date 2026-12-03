@@ -29,13 +29,13 @@ module tb_fpga_demo_top;
     #17 reset_n = 1'b1;
 
     cycles = 0;
-    while ((retired_count_debug < 7) && (cycles < 100)) begin
+    while ((retired_count_debug < 16) && (cycles < 100)) begin
       @(posedge clk);
       cycles = cycles + 1;
     end
     @(negedge clk);
 
-    if (retired_count_debug < 7)
+    if (retired_count_debug < 16)
       $fatal(1, "Timeout: firmware did not retire seven instructions");
     if (dut.u_core.x[1] !== 32'd5)
       $fatal(1, "ADDI x1 failed: got %h", dut.u_core.x[1]);
@@ -49,7 +49,19 @@ module tb_fpga_demo_top;
       $fatal(1, "LW failed: got %h", dut.u_core.x[4]);
     if (dut.u_core.x[5] !== 32'd0)
       $fatal(1, "ADDI result failed: got %h", dut.u_core.x[5]);
-    if (pc_debug !== 32'h8000001c)
+    if (dut.u_core.x[6] !== 32'h80000ffc)
+      $fatal(1, "ADDI upper RAM address failed: got %h", dut.u_core.x[6]);
+    if (dut.u_core.x[7] !== 32'd12)
+      $fatal(1, "RAM last-word LW failed: got %h", dut.u_core.x[7]);
+    if (dut.dmem[16383] !== 32'd12)
+      $fatal(1, "RAM last-word SW failed: %h", dut.dmem[16383]);
+    if (dut.u_core.x[10] !== 32'd90)
+      $fatal(1, "SB/LBU byte lane test failed: %h", dut.u_core.x[10]);
+    if (dut.u_core.x[12] !== 32'h000005a5)
+      $fatal(1, "SH/LHU upper lane test failed: %h", dut.u_core.x[12]);
+    if (dut.dmem[16] !== 32'h05a55a0c)
+      $fatal(1, "Byte-lane RAM contents incorrect: %h", dut.dmem[16]);
+    if (pc_debug !== 32'h80000040)
       $fatal(1, "Unexpected PC after demo program: %h", pc_debug);
 
     // Verify reset vector and GPR reset. Data RAM is intentionally retained.
@@ -62,7 +74,7 @@ module tb_fpga_demo_top;
     if (dut.dmem[16] !== 32'd12)
       $fatal(1, "Data memory unexpectedly changed during core reset");
 
-    $display("PASS FPGA demo: LUI/ADDI/ADD/SW/LW, 64 KiB map, reset vector, memory retention");
+    $display("PASS FPGA demo: RV32I arithmetic, RAM boundary SW/LW, SB/LBU, SH/LHU, reset vector and RAM retention");
     $display("TRACE retired=%0d pc=%08x led=%02x", retired_count_debug, pc_debug, led);
     $finish;
   end
