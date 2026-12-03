@@ -83,9 +83,18 @@ jobs:
       - name: Lint RTL
         run: verilator --lint-only --timing -Wall --top-module rv32im_zicsr_singlecycle_core rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv
       - name: Build Booth multiplier testbench with Verilator
-        run: verilator --binary --timing --trace --top-module tb_booth_multiplier --Mdir build/verilator_booth rtl/rv32m_booth_radix4.sv tb/tb_booth_multiplier.sv
+        run: |
+          mkdir -p build
+          verilator --binary --timing --trace --top-module tb_booth_multiplier --Mdir build/verilator_booth rtl/rv32m_booth_radix4.sv tb/tb_booth_multiplier.sv
       - name: Run Booth multiplier tests with Verilator
         run: build/verilator_booth/Vtb_booth_multiplier
+      - name: Upload Verilator waveform
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verilator-booth-waveform
+          path: build/booth_radix4.vcd
+          if-no-files-found: ignore
 
   yosys-structural-check:
     runs-on: ubuntu-latest
@@ -98,4 +107,5 @@ jobs:
       - name: Elaborate and check synthesized RTL structure
         run: |
           yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv; hierarchy -check -top rv32im_zicsr_singlecycle_core; proc; opt; check -assert; stat'
-          yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv; synth -top rv32im_zicsr_singlecycle_core; check -assert; stat'
+          yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv; synth -top rv32m_booth_radix4; check -assert; stat' | tee build-booth-synth.log
+          yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv; synth -top rv32im_zicsr_singlecycle_core; check -assert; stat' | tee build-core-synth.log
