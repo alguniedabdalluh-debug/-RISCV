@@ -99,3 +99,9 @@ Do not merge or label the processor as fully compliant, error-free, or hardware-
 - New Icarus testbench `tb/tb_interrupt_mask.sv` passed. It verifies synchronized external IRQ behavior while global MIE is masked, real CSR enable, direct trap entry, `mepc`/`mcause`, MIE/MPIE/MPP stacking, level deassertion, MRET return, and absence of a spurious retrap.
 - Existing 441-instruction direct DUT/Sail tandem, 138-instruction EndOfTrace reset probe, Booth stress, FPGA demo, Verilator lint, Yosys structural checks, and formal CSA invariant all passed again in the same run.
 - This does not add asynchronous interrupt comparison to the direct Sail DII campaign; the new interrupt regression is a local self-checking RTL simulation. It is bounded evidence, not exhaustive privilege/interrupt verification.
+
+## CSR write-intent corner-case regression — pending
+- RTL correction changes CSRRS/CSRRC write-intent detection from source data value to the encoded source register index. This aligns the write-attempt decision with Zicsr semantics: a non-x0 source register with zero contents is still a write attempt; x0 and zero zimm suppress writes for set/clear forms.
+- New Icarus testbench `tb/tb_zicsr_write_intent.sv` includes two positive suppression controls and four negative read-only-`mcycle` cases: CSRRS, CSRRC with `rs1=x3` while `x3=0`, and CSRRSI/CSRRCI with nonzero zimm.
+- The test checks illegal-instruction cause, `mepc`, `mtval`, trap-vector redirection, and suppression of destination-register/data-memory side effects.
+- **Status: pending CI.** Do not report this correction as verified until the Icarus job passes on the final commit SHA containing both RTL and testbench changes.
