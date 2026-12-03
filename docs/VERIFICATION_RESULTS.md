@@ -36,3 +36,4 @@
 
 ## Release gate
 Do not merge this hardening branch as a final implementation until the complete verification plan is reviewed, the selected device is synthesized and timed in Quartus, and board-level tests pass. The current pull request remains a draft.
+\n\n## Booth multiplier feature branch (validation pending)\n- Dedicated radix-4 modified Booth RTL with 17 recoding groups and a balanced six-level carry-save reduction tree.\n- 68-bit internal rows, independent A/B signedness, 64-bit product output.\n- 401,024 directed/random comparison checks configured in the new unit testbench.\n- Icarus, Verilator, GTKWave VCD/FST conversion, and Yosys synthesis jobs are configured.\n- Do not count these checks as passing until the new feature-branch CI run completes successfully.\n
