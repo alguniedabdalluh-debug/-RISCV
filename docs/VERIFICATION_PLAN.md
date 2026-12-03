@@ -13,9 +13,9 @@
 10. Verilator strict lint; Yosys structural checks and generic synthesis; GTKWave VCD/FST conversion checks.
 
 ## Formal verification — scope is intentionally limited
-A new SMT-based flow is being introduced with Yosys and Boolector. The first property checks that the actual RTL carry-save reduction tree preserves the modulo-2^68 sum of its 17 generated partial products for arbitrary 32-bit operands and both signedness controls.
+An SMT-based flow using Yosys 0.52 and Z3 is active in CI. Run [47023467332](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47023467332) passed the property that the actual RTL carry-save reduction tree preserves the modulo-2^68 sum of its 17 generated partial products for arbitrary 32-bit operands and both signedness controls.
 
-This property is a formal proof of the compressor-tree sum invariant only. It does NOT prove the Booth recoding table, full 64-bit product equivalence, RV32M instruction semantics, or the complete processor. The CI result must be observed before this property is marked passed.
+This is a formal proof of the compressor-tree sum invariant only. It does NOT prove the Booth recoding table, full 64-bit product equivalence, RV32M instruction semantics, or the complete processor.
 
 ## Architectural verification still required
 1. Review the 53-instruction profile against the unmodified ISA specifications. This is a selected subset, not a claim of complete RV32I compliance; FENCE is excluded.
