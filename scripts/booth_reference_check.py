@@ -66,7 +66,7 @@ def main() -> None:
         a = rng_state
         rng_state = xorshift32(rng_state)
         b = rng_state
-        vectors.append((a, b)))
+        vectors.append((a, b))
 
     checks = 0
     for a, b in vectors:
