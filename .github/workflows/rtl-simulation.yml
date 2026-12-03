@@ -42,6 +42,12 @@ jobs:
         run: |
           set -o pipefail
           vvp build/trap_sim | tee build/trap_csr.log
+      - name: Compile Zicsr operations testbench
+        run: iverilog -g2012 -Wall -s tb_zicsr_ops -o build/zicsr_ops_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_zicsr_ops.sv
+      - name: Run Zicsr operations tests
+        run: |
+          set -o pipefail
+          vvp build/zicsr_ops_sim | tee build/zicsr_ops.log
       - name: Compile extended RV32I testbench
         run: iverilog -g2012 -Wall -s tb_rv32i_extended -o build/rv32i_extended_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_rv32i_extended.sv
       - name: Run extended RV32I tests
