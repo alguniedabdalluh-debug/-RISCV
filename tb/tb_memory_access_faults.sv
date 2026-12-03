@@ -1,4 +1,4 @@
-timescale 1ns/1ps
+`timescale 1ns/1ps
 module tb_memory_access_faults;
   logic clk = 1'b0;
   logic reset_n = 1'b1;
