@@ -1,0 +1,125 @@
+module rv32im_zicsr_singlecycle_core(
+ input logic clk,reset_n,input logic ext_irq,
+ output logic [31:0] imem_addr,input logic [31:0] imem_rdata,
+ output logic [31:0] dmem_addr,output logic [31:0] dmem_wdata,output logic [3:0] dmem_wstrb,input logic [31:0] dmem_rdata,
+ output logic trap_taken,output logic [31:0] pc_debug,output logic [31:0] retire_count_debug
+);
+ logic [31:0] pc,x[0:31],mstatus,mie,mtvec,mscratch,mepc,mcause,mtval;
+ logic [63:0] mcycle,minstret;
+ logic [31:0] insn,a,b,imm,rdval,npc,ea,csr_old,csr_new,trap_target,trap_cause,trap_value;
+ logic [4:0] rs1,rs2,rd,shamt; logic [6:0] op,f7; logic [2:0] f3;
+ logic regwe,csrwe,illegal,exc,branch,irq,wr_intent; logic [11:0] ca;
+ logic [3:0] strobe; logic [7:0] lane;
+ integer i;
+ assign imem_addr=pc; assign pc_debug=pc; assign retire_count_debug=minstret[31:0];
+ assign irq=reset_n && ext_irq && mstatus[3] && mie[11];
+ function automatic [31:0] csr_read(input logic [11:0] c);
+  case(c)
+   12'h300:csr_read=mstatus;12'h304:csr_read=mie;12'h305:csr_read=mtvec;12'h340:csr_read=mscratch;
+   12'h341:csr_read=mepc;12'h342:csr_read=mcause;12'h343:csr_read=mtval;12'h344:csr_read={20'b0,ext_irq,11'b0};
+   12'hC00:csr_read=mcycle[31:0];12'hC80:csr_read=mcycle[63:32];12'hC02:csr_read=minstret[31:0];12'hC82:csr_read=minstret[63:32];
+   default:csr_read=0;
+  endcase
+ endfunction
+ always_comb begin
+  insn=imem_rdata; op=insn[6:0];f3=insn[14:12];f7=insn[31:25];rd=insn[11:7];rs1=insn[19:15];rs2=insn[24:20];shamt=insn[24:20];
+  a=(rs1==0)?0:x[rs1];b=(rs2==0)?0:x[rs2];imm=0;rdval=0;npc=pc+4;ea=0;
+  regwe=0;csrwe=0;illegal=0;exc=0;branch=0;wr_intent=0;ca=insn[31:20];csr_old=csr_read(ca);csr_new=0;
+  trap_cause=0;trap_value=0;trap_target={mtvec[31:2],2'b00};dmem_addr=0;dmem_wdata=0;dmem_wstrb=0;strobe=0;lane=0;
+  if(pc[1:0]!=0) begin exc=1;trap_cause=0;trap_value=pc;end
+  else if(irq) begin exc=1;trap_cause=32'h8000000B;end
+  else case(op)
+   7'b0110011:begin
+    regwe=1;
+    if(f7==1) case(f3)
+     0:rdval=a*b;
+     1:rdval=($signed({{32{a[31]}},a})*$signed({{32{b[31]}},b}))[63:32];
+     2:rdval=($signed({{32{a[31]}},a})*$signed({32'b0,b}))[63:32];
+     3:rdval=({32'b0,a}*{32'b0,b})[63:32];
+     4:if(b==0)rdval=32'hffffffff;else if(a==32'h80000000&&b==32'hffffffff)rdval=a;else rdval=$signed(a)/$signed(b);
+     5:rdval=(b==0)?32'hffffffff:a/b;
+     6:if(b==0)rdval=a;else if(a==32'h80000000&&b==32'hffffffff)rdval=0;else rdval=$signed(a)%$signed(b);
+     7:rdval=(b==0)?a:a%b;
+    endcase
+    else case({f7,f3})
+     {7'b0,3'b000}:rdval=a+b;{7'b0100000,3'b000}:rdval=a-b;{7'b0,3'b001}:rdval=a<<b[4:0];
+     {7'b0,3'b010}:rdval=($signed(a)<$signed(b));{7'b0,3'b011}:rdval=(a<b);{7'b0,3'b100}:rdval=a^b;
+     {7'b0,3'b101}:rdval=a>>b[4:0];{7'b0100000,3'b101}:rdval=$signed(a)>>>b[4:0];
+     {7'b0,3'b110}:rdval=a|b;{7'b0,3'b111}:rdval=a&b;default:illegal=1;
+    endcase
+   end
+   7'b0010011:begin regwe=1;imm={{20{insn[31]}},insn[31:20]};case(f3)
+    0:rdval=a+imm;2:rdval=($signed(a)<$signed(imm));3:rdval=(a<imm);4:rdval=a^imm;6:rdval=a|imm;7:rdval=a&imm;
+    1:if(f7==0)rdval=a<<shamt;else illegal=1;
+    5:if(f7==0)rdval=a>>shamt;else if(f7==7'b0100000)rdval=$signed(a)>>>shamt;else illegal=1;
+   endcase end
+   7'b0000011:begin
+    imm={{20{insn[31]}},insn[31:20]};ea=a+imm;dmem_addr={ea[31:2],2'b00};lane=dmem_rdata>>(ea[1:0]*8);regwe=1;
+    case(f3)
+     0:rdval={{24{lane[7]}},lane};4:rdval={24'b0,lane};
+     1:if(ea[0])begin exc=1;trap_cause=4;trap_value=ea;end else rdval=ea[1]?{{16{dmem_rdata[31]}},dmem_rdata[31:16]}:{{16{dmem_rdata[15]}},dmem_rdata[15:0]};
+     5:if(ea[0])begin exc=1;trap_cause=4;trap_value=ea;end else rdval=ea[1]?{16'b0,dmem_rdata[31:16]}:{16'b0,dmem_rdata[15:0]};
+     2:if(ea[1:0]!=0)begin exc=1;trap_cause=4;trap_value=ea;end else rdval=dmem_rdata;
+     default:illegal=1;
+    endcase
+   end
+   7'b0100011:begin
+    imm={{20{insn[31]}},insn[31:25],insn[11:7]};ea=a+imm;dmem_addr={ea[31:2],2'b00};
+    case(f3)
+     0:begin strobe=4'b0001<<ea[1:0];dmem_wdata=b<<(ea[1:0]*8);end
+     1:if(ea[0])begin exc=1;trap_cause=6;trap_value=ea;end else begin strobe=ea[1]?4'b1100:4'b0011;dmem_wdata=b<<(ea[1]*16);end
+     2:if(ea[1:0]!=0)begin exc=1;trap_cause=6;trap_value=ea;end else begin strobe=4'b1111;dmem_wdata=b;end
+     default:illegal=1;
+    endcase dmem_wstrb=strobe;
+   end
+   7'b1100011:begin
+    imm={{19{insn[31]}},insn[31],insn[7],insn[30:25],insn[11:8],1'b0};
+    case(f3)0:branch=(a==b);1:branch=(a!=b);4:branch=($signed(a)<$signed(b));5:branch=($signed(a)>=$signed(b));6:branch=(a<b);7:branch=(a>=b);default:illegal=1;endcase
+    if(branch)begin npc=pc+imm;if(npc[1:0]!=0)begin exc=1;trap_cause=0;trap_value=npc;end end
+   end
+   7'b1101111:begin imm={{11{insn[31]}},insn[31],insn[19:12],insn[20],insn[30:21],1'b0};regwe=1;rdval=pc+4;npc=pc+imm;if(npc[1:0]!=0)begin exc=1;trap_cause=0;trap_value=npc;end end
+   7'b1100111:begin imm={{20{insn[31]}},insn[31:20]};regwe=1;rdval=pc+4;npc=(a+imm)&32'hfffffffe;if(f3!=0)illegal=1;else if(npc[1:0]!=0)begin exc=1;trap_cause=0;trap_value=npc;end end
+   7'b0110111:begin regwe=1;rdval={insn[31:12],12'b0};end
+   7'b0010111:begin regwe=1;rdval=pc+{insn[31:12],12'b0};end
+   7'b1110011:begin
+    if(insn==32'h00000073)begin exc=1;trap_cause=11;end
+    else if(insn==32'h00100073)begin exc=1;trap_cause=3;trap_value=pc;end
+    else if(insn==32'h30200073)npc=mepc;
+    else if(f3!=0)begin
+     if(!((ca==12'h300)||(ca==12'h304)||(ca==12'h305)||(ca==12'h340)||(ca==12'h341)||(ca==12'h342)||(ca==12'h343)||(ca==12'h344)||(ca==12'hC00)||(ca==12'hC80)||(ca==12'hC02)||(ca==12'hC82)))illegal=1;
+     if(ca[9:8]==2'b11&&((f3==1)||(f3==5)||((f3==2||f3==3||f3==6||f3==7)&&(rs1!=0))))illegal=1;
+     case(f3[1:0])
+      1:begin csr_new=f3[2]?{27'b0,rs1}:a;wr_intent=1;end
+      2:begin csr_new=csr_old|(f3[2]?{27'b0,rs1}:a);wr_intent=(f3[2]?rs1!=0:a!=0);end
+      3:begin csr_new=csr_old&~(f3[2]?{27'b0,rs1}:a);wr_intent=(f3[2]?rs1!=0:a!=0);end
+      default:illegal=1;
+     endcase
+     if((ca==12'hC00)||(ca==12'hC80)||(ca==12'hC02)||(ca==12'hC82)||(ca==12'h344))if(wr_intent)illegal=1;
+     regwe=1;rdval=csr_old;csrwe=wr_intent;
+    end else illegal=1;
+   end
+   default:illegal=1;
+  endcase
+  if(illegal)begin exc=1;trap_cause=2;trap_value=insn;end
+  if(exc)begin regwe=0;csrwe=0;dmem_wstrb=0;trap_target={mtvec[31:2],2'b00};if(mtvec[1:0]==1&&trap_cause[31])trap_target={mtvec[31:2],2'b00}+(trap_cause[30:0]<<2);npc=trap_target;end
+  trap_taken=exc;
+ end
+ always_ff @(posedge clk or negedge reset_n)begin
+  if(!reset_n)begin pc<=0;mstatus<=0;mie<=0;mtvec<=0;mscratch<=0;mepc<=0;mcause<=0;mtval<=0;mcycle<=0;minstret<=0;for(i=0;i<32;i=i+1)x[i]<=0;end
+  else begin
+   mcycle<=mcycle+1;
+   if(exc)begin mepc<=pc;mcause<=trap_cause;mtval<=trap_value;mstatus[7]<=mstatus[3];mstatus[3]<=0;mstatus[12:11]<=2'b11;pc<=npc;end
+   else begin
+    pc<=npc;if(regwe&&rd!=0)x[rd]<=rdval;
+    if(csrwe)case(ca)
+     12'h300:mstatus<=csr_new&32'h00001888;12'h304:mie<=csr_new&32'h00000800;
+     12'h305:mtvec<={csr_new[31:2],(csr_new[1:0]==1)?2'b01:2'b00};
+     12'h340:mscratch<=csr_new;12'h341:mepc<={csr_new[31:2],2'b00};12'h342:mcause<=csr_new;12'h343:mtval<=csr_new;default:;
+    endcase
+    if(insn==32'h30200073)begin mstatus[3]<=mstatus[7];mstatus[7]<=1;mstatus[12:11]<=0;end
+    minstret<=minstret+1;
+   end
+   x[0]<=0;
+  end
+ end
+endmodule
