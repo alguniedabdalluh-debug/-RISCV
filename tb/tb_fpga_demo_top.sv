@@ -40,7 +40,7 @@ module tb_fpga_demo_top;
       $fatal(1, "LW failed: got %h", dut.u_core.x[4]);
     if (dut.u_core.x[5] !== 32'd0)
       $fatal(1, "ADDI result failed: got %h", dut.u_core.x[5]);
-    if (dut.u_core.x[6] !== 32'h80000ffc)
+    if (dut.u_core.x[6] !== 32'h8000fffc)
       $fatal(1, "ADDI upper RAM address failed: got %h", dut.u_core.x[6]);
     if (dut.u_core.x[7] !== 32'd12)
       $fatal(1, "RAM last-word LW failed: got %h", dut.u_core.x[7]);
