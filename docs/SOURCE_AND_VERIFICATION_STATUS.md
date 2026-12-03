@@ -31,7 +31,7 @@ Updated: 2026-12-03
 ## Direct DUT/Sail DII verification
 The simulation-only endpoint receives a 32-bit instruction directly from the host, executes one core clock, and returns an 88-byte RVFI-DII v1 execution packet over TCP. Its data memory is 64 KiB at 0x80000000. EndOfTrace resets PC, GPRs, CSRs, counters, and all 16,384 memory words.
 
-The deterministic tandem stream compares 440 injected instructions against Sail 0.13.1:
+The deterministic tandem stream compares 441 injected instructions against Sail 0.13.1:
 - selected demo firmware;
 - all 19 selected R/I register and immediate RV32I ALU operations;
 - all eight RV32M operations and directed division/multiplication corner cases;
@@ -39,12 +39,12 @@ The deterministic tandem stream compares 440 injected instructions against Sail 
 - all six conditional branch types in taken and not-taken cases;
 - JAL, JALR, LUI, and AUIPC;
 - 128 seeded random register-ALU/RV32M instructions;
-- 64 store/load round trips across all 16 pages and both halves of the 64 KiB memory;
+- 64 unique store/load round trips across all 16 pages and both halves of the 64 KiB memory, with byte/halfword lane placement;
 - four synchronous trap/MRET scenarios: instruction-address misalignment, illegal instruction, EBREAK, and ECALL from M-mode.
 
-The DII seed is 0x0D11C0DE. Sail 0.13.1 is run with C compressed support disabled through `scripts/sail_rv32im_ialign32_override.json`; the script verifies this from the configured ISA string before starting the tandem session. A separate eight-instruction EndOfTrace probe checks the reset PC/order, general registers, mscratch, and the first and last RAM words. Since Sail 0.13.1 does not populate rs1/rs2 data in its current DII v1 packet, the endpoint's source-register address/data fields are validated against a scoreboard formed from Sail-validated destination results.
+The DII seed is 0x0D11C0DE. Sail 0.13.1 is run with C compressed support disabled through `scripts/sail_rv32im_ialign32_override.json`; the script verifies this from the configured ISA string before starting the tandem session. A separate 138-instruction EndOfTrace probe checks the reset PC/order, general registers, mscratch, the first/middle/final firmware RAM words, and all 64 distinct words written by the previous memory stress. Since Sail 0.13.1 does not populate rs1/rs2 data in its current DII v1 packet, the endpoint's source-register address/data fields are validated against a scoreboard formed from Sail-validated destination results.
 
-GitHub Actions run [#395](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47150504153), commit `dd200ef7d13c92644c005fc5b4feb3308ce4c622`, passed all seven jobs. The DII comparison reported 440 direct instruction matches and eight reset-probe matches. Data-address-misaligned behavior is not part of the Sail tandem campaign because the RISC-V execution environment can permit or trap those accesses; this DUT's chosen trap policy is instead checked in `tb_trap_csr.sv`. The direct endpoint does not inject asynchronous interrupts, so its DII `intr` field remains zero.
+GitHub Actions run [#406](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47151848262), commit `b460db1e969f152559933e0f17a290ef28a19908`, passed all seven jobs. The DII comparison reported 441 direct instruction matches and 138 reset-probe matches. Data-address-misaligned behavior is not part of the Sail tandem campaign because the RISC-V execution environment can permit or trap those accesses; this DUT's chosen trap policy is instead checked in `tb_trap_csr.sv`. The direct endpoint does not inject asynchronous interrupts, so its DII `intr` field remains zero.
 
 This is a bounded direct tandem campaign, not exhaustive verification of all possible instruction streams. The endpoint is not the upstream TestRIG vengine and its passing result is not RISC-V ACT certification.
 
