@@ -39,6 +39,7 @@ bool send_exact(int fd, const std::uint8_t* data, std::size_t size) {
   std::size_t sent = 0;
   while (sent < size) {
     const ssize_t n = ::send(fd, data + sent, size - sent, 0);
+    if (n == 0) return false;
     if (n < 0) {
       if (errno == EINTR) continue;
       return false;
@@ -78,7 +79,6 @@ void reset_dut(Vrv32_dii_endpoint_top* top) {
 
 void execute_instruction(Vrv32_dii_endpoint_top* top,
                          std::uint32_t instruction,
-                         bool& interrupt_pending,
                          std::uint8_t response[kExecutionBytes]) {
   top->clk = 0;
   top->dii_insn = instruction;
@@ -99,7 +99,6 @@ void execute_instruction(Vrv32_dii_endpoint_top* top,
   const std::uint8_t mem_rmask = top->mem_rmask_debug;
   const std::uint8_t mem_wmask = top->mem_wmask_debug;
   const std::uint8_t trap = top->trap_debug ? 1 : 0;
-  const std::uint8_t intr = interrupt_pending ? 1 : 0;
 
   // Commit exactly one single-cycle instruction.
   top->clk = 1;
@@ -109,8 +108,8 @@ void execute_instruction(Vrv32_dii_endpoint_top* top,
   top->clk = 0;
   top->eval();
 
-  // RVFI-DII marks the first instruction executed at a trap handler address.
-  interrupt_pending = (trap != 0);
+  // This test endpoint does not inject asynchronous interrupts. A synchronous
+  // exception must not be mislabeled as an interrupt-handler instruction.
 
   std::memset(response, 0, kExecutionBytes);
   store_u64_le(response + 0, order_after);
@@ -130,7 +129,7 @@ void execute_instruction(Vrv32_dii_endpoint_top* top,
   response[84] = rd_addr;
   response[85] = trap;
   response[86] = 0;  // halt: this endpoint does not autonomously halt
-  response[87] = intr;
+  response[87] = 0;  // intr: no asynchronous interrupt was injected
 }
 }  // namespace
 
@@ -185,7 +184,6 @@ int main(int argc, char** argv) {
   }
 
   auto* top = new Vrv32_dii_endpoint_top;
-  bool interrupt_pending = false;
   reset_dut(top);
   std::uint64_t instruction_count = 0;
   std::uint64_t reset_count = 0;
@@ -198,7 +196,6 @@ int main(int argc, char** argv) {
 
     if (rvfi_cmd == kEndOfTrace) {
       reset_dut(top);
-      interrupt_pending = false;
       ++reset_count;
       continue;  // EndOfTrace is a reset command and has no execution packet.
     }
@@ -210,7 +207,7 @@ int main(int argc, char** argv) {
       return 1;
     }
 
-    execute_instruction(top, instruction, interrupt_pending, response);
+    execute_instruction(top, instruction, response);
     if (!send_exact(client_fd, response, sizeof(response))) {
       std::cerr << "socket write failed\n";
       break;
