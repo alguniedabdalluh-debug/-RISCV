@@ -91,3 +91,9 @@ The project's Harris & Harris material, Single-Cycle lecture/lab, architecture d
 - Explicit writes to `minstret`/ `minstreth` take precedence over the automatic retirement increment on that same edge; otherwise the counter increments on each successfully retired instruction. `mcycle` increments each active clock, with explicit writes taking precedence for the addressed half.
 - Added `tb/tb_machine_counters.sv` to test all four writable halves, user read-only aliases, counter values, automatic increment behavior, and absence of unintended traps/side effects. Added the test to Icarus CI.
 - Status remains pending until the exact final PR-head CI completes successfully.
+## Current ratified privileged-ISA mconfigptr compliance — pending CI verification
+- The active specification baseline is being pinned to the RISC-V Ratified Specifications Library release v20260120 (Machine ISA 1.13; Unprivileged ISA RV32I 2.1, M 2.0, and Zicsr 2.0). The 20260120 privileged release preserves the Machine ISA 1.13 requirements from v20250508.
+- The Machine Configuration Pointer CSR `mconfigptr` (address `0xF15`) is required to be implemented and may return zero when no configuration data structure is published. The CSR is read-only.
+- RTL now exposes `mconfigptr=0`, recognizes it as a supported CSR, and relies on its read-only address encoding to trap on write attempts.
+- `tb/tb_mandatory_machine_csrs.sv` now checks legal zero-valued reads and an illegal write attempt to `mconfigptr`, in addition to the five machine identification CSRs and MISA behavior.
+- Status remains pending until the newest CI run on the exact PR head passes.
