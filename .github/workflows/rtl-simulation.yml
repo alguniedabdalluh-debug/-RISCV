@@ -89,6 +89,38 @@ jobs:
             tb/booth_radix4.gtkw
           if-no-files-found: ignore
 
+  sail-rvfi-dii-reference:
+    needs: iverilog-simulation
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download DUT retirement trace
+        uses: actions/download-artifact@v4
+        with:
+          name: iverilog-simulation-log
+          path: build
+      - name: Install pinned Sail RISC-V 0.13.1 binary
+        run: |
+          mkdir -p build/sail
+          curl --location --fail --retry 3 \
+            https://github.com/riscv/sail-riscv/releases/download/0.13.1/sail-riscv-Linux-x86_64.tar.gz \
+            --output build/sail-riscv.tar.gz
+          tar -xzf build/sail-riscv.tar.gz --directory=build/sail --strip-components=1
+          test -x build/sail/bin/sail_riscv_sim
+      - name: Compare DUT RV32I/M arithmetic prefix against Sail over RVFI-DII
+        run: |
+          python3 scripts/sail_rvfi_dii_check.py build/retirement_trace.csv \
+            --sail-binary build/sail/bin/sail_riscv_sim \
+            --sail-log build/sail-rvfi-dii.log
+      - name: Upload Sail reference log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sail-rvfi-dii-reference-log
+          path: build/sail-rvfi-dii.log
+          if-no-files-found: ignore
+
   verilator-lint:
     runs-on: ubuntu-latest
     timeout-minutes: 30
