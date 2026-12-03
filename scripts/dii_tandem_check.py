@@ -69,10 +69,12 @@ def command_packet(insn=0, command=1):
     return struct.pack("<Q", ((command & 0xff) << 48) | (insn & 0xffffffff))
 
 
-def send_end_of_trace(dut_sock, sail_sock):
-    packet = command_packet(0, 0)
-    dut_sock.sendall(packet)
-    sail_sock.sendall(packet)
+def send_end_of_trace(sock):
+    # EndOfTrace is a DUT reset command. Sail 0.13.1's DII adapter resets its
+    # PC to zero on this command, whereas TestRIG requires 0x80000000. The
+    # reset probe therefore compares a DUT EndOfTrace reset with a fresh Sail
+    # process rather than relying on Sail's differing reset-vector behavior.
+    sock.sendall(command_packet(0, 0))
 
 
 def enc_r(f7, rs2, rs1, f3, rd, opcode=0x33):
@@ -279,12 +281,26 @@ def main():
         sail_sock = connect_retry(sail_port, sail_proc, "Sail DII server")
         dut_sock = connect_retry(dut_port, dut_proc, "DUT DII server")
 
-        send_end_of_trace(dut_sock, sail_sock)
+        # Both endpoints start at the required DII entry PC 0x80000000.
         program = build_program(args.firmware)
         send_sequence(dut_sock, sail_sock, program, "directed-RV32IM-Zicsr")
 
         # EndOfTrace must clear PC, GPRs, CSRs, and the full 64 KiB data RAM.
-        send_end_of_trace(dut_sock, sail_sock)
+        # Sail 0.13.1's own EndOfTrace PC reset differs, so restart Sail to its
+        # known initial DII state while resetting the DUT through its DII socket.
+        send_end_of_trace(dut_sock)
+        sail_sock.close()
+        sail_sock = None
+        if sail_proc.poll() is None:
+            sail_proc.terminate()
+            sail_proc.wait(timeout=5)
+        sail_log.close()
+        sail_port = free_port()
+        sail_proc, sail_log = start_process(
+            [str(args.sail_binary), "--rv32", "--rvfi-dii", str(sail_port), "--trace-rvfi"],
+            args.log_dir / "sail-dii-reset-probe.log"
+        )
+        sail_sock = connect_retry(sail_port, sail_proc, "fresh Sail DII server")
         reset_probe = [
             enc_lui(8, 0x80000),
             enc_i(0, 8, 2, 28, 0x03),        # LW x28,0(x8) -> zero after reset
@@ -293,7 +309,7 @@ def main():
             enc_i(1, 0, 0, 31),               # ADDI x31,x0,1
         ]
         send_sequence(dut_sock, sail_sock, reset_probe, "EndOfTrace-reset-probe")
-        send_end_of_trace(dut_sock, sail_sock)
+        send_end_of_trace(dut_sock)
         print("PASS: EndOfTrace reset replayed PC, GPR, CSR, and 64 KiB memory state")
 
         dut_sock.shutdown(socket.SHUT_WR)
