@@ -61,12 +61,12 @@ This is a bounded direct tandem campaign, not exhaustive verification of all pos
 - `feature/booth-radix4-multiplier`: Booth multiplier implementation and existing RTL verification baseline.
 - `feature/fpga-demo-system`: FPGA demo top, memories, firmware, testbench, and Quartus starter files; tracked by Draft PR #5.
 - `feature/test-rig-dii-endpoint`: separate simulation-only DII endpoint, TCP server, and direct Sail tandem tests; this branch is a verification extension on top of the FPGA demo branch.
-- PR #3 and PR #5 remain Draft and unmerged. The DII extension is not merged into either production branch.
+- Draft PR #6 tracks the DII extension against `feature/fpga-demo-system`; PR #3, PR #5 and PR #6 are all open and unmerged.
 
 ## Next high-value engineering gates
-1. Complete the direct-DII trap/interrupt/privilege comparison, including correct distinction between synchronous traps and interrupts in the packet adapter.
-2. Extend seeded random tests and report instruction-class, operand, lane, page, and reset coverage.
-3. Review the selected instruction matrix against the RTL decode and testbench evidence, instruction by instruction.
-4. Select an FPGA board within the project budget, then pin the exact device, I/O voltage, clock frequency, pinout, and reset/LED wiring.
-5. Run Quartus Analysis & Synthesis, Fitter, and TimeQuest on the selected part; document RAM inference, resource utilization, critical path, and achievable clock frequency.
-6. Generate the programming file and complete physical board tests only after the above constraints and tool runs pass.
+1. Extend direct DII to inject asynchronous interrupts and compare interrupt entry, CSR state, vectored `mtvec`, and MRET return with a matched Sail platform configuration; the current DII endpoint deliberately leaves `intr=0`.
+2. Grow randomized programs/operand coverage beyond the current 128 seeded mixed ALU/M instructions and 64 memory round trips; add more seeds and machine-readable coverage summaries.
+3. Review all 53 selected instruction rows against RTL decode and per-test evidence; the validation matrix now distinguishes bounded PASS, PARTIAL, NOT RUN, and FUTURE requirements.
+4. Select an FPGA board within the project budget, then confirm exact device, on-chip memory capacity, I/O voltage, oscillator frequency, pinout, reset/LED wiring, and external memory requirements.
+5. Run Quartus Analysis & Synthesis, Fitter, and TimeQuest on the selected part; document RAM inference, resource utilization, critical path, slack, and achievable clock frequency.
+6. Generate the programming file and complete physical board tests only after the device constraints, fit, and timing results pass.
