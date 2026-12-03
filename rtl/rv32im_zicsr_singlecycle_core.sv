@@ -143,7 +143,10 @@ module rv32im_zicsr_singlecycle_core #(
   if(!reset_n)begin ext_irq_meta<=0;ext_irq_sync<=0;pc<=RESET_PC;mstatus<=32'h00001800;mie<=0;mtvec<=0;mscratch<=0;mepc<=0;mcause<=0;mtval<=0;mcycle<=0;minstret<=0;for(i=0;i<32;i=i+1)x[i]<=0;end
   else begin
    ext_irq_meta<=ext_irq;ext_irq_sync<=ext_irq_meta;
-   mcycle<=mcycle+1;
+   // Explicit M-mode counter writes take priority over the autonomous cycle increment.
+   if(!exc && csrwe && (ca==12'hB00)) mcycle<={mcycle[63:32],csr_new};
+   else if(!exc && csrwe && (ca==12'hB80)) mcycle<={csr_new,mcycle[31:0]};
+   else mcycle<=mcycle+1;
    if(exc)begin mepc<=pc;mcause<=trap_cause;mtval<=trap_value;mstatus[7]<=mstatus[3];mstatus[3]<=0;mstatus[12:11]<=2'b11;pc<=npc;end
    else begin
     pc<=npc;if(regwe&&rd!=0)x[rd]<=rdval;
@@ -151,15 +154,14 @@ module rv32im_zicsr_singlecycle_core #(
      12'h300:mstatus<=(csr_new&32'h00000888)|32'h00001800;12'h304:mie<=csr_new&32'h00000800;
      12'h301:; // MISA is exposed as all-zero WARL; writes are legally ignored.
      12'h344:; // MIP writes are legal but read-only fields, including MEIP, ignore software writes.
-     12'hB00:mcycle[31:0]<=csr_new;12'hB80:mcycle[63:32]<=csr_new;
-     12'hB02:minstret[31:0]<=csr_new;12'hB82:minstret[63:32]<=csr_new;
      12'h305:mtvec<={csr_new[31:2],(csr_new[1:0]==1)?2'b01:2'b00};
      12'h340:mscratch<=csr_new;12'h341:mepc<={csr_new[31:2],2'b00};12'h342:mcause<=csr_new;12'h343:mtval<=csr_new;default:;
     endcase
     if(insn==32'h30200073)begin mstatus[3]<=mstatus[7];mstatus[7]<=1;mstatus[12:11]<=2'b11;end
-    if(csrwe && (ca==12'hB02)) minstret[31:0]<=csr_new;
-     else if(csrwe && (ca==12'hB82)) minstret[63:32]<=csr_new;
-     else minstret<=minstret+1;
+    // Explicit writes take priority over the automatic retirement increment.
+    if(!exc && csrwe && (ca==12'hB02)) minstret<={minstret[63:32],csr_new};
+    else if(!exc && csrwe && (ca==12'hB82)) minstret<={csr_new,minstret[31:0]};
+    else if(!exc) minstret<=minstret+1;
    end
    x[0]<=0;
   end
