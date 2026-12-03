@@ -31,3 +31,14 @@ See `docs/VERIFICATION_RESULTS.md`, `docs/IMPLEMENTATION_STATUS.md`, `docs/BOOTH
 - No formal verification or official architectural-suite pass has been established.
 - No Quartus synthesis, timing closure, board programming, or hardware bring-up has been performed.
 - Combinational multiply/divide timing must be measured on the final FPGA device.
+
+
+## FPGA demo system (new integration branch)
+A platform-neutral FPGA top-level has been added on `feature/fpga-demo-system`:
+- `rtl/rv32_fpga_demo_top.sv` integrates the core with a 256-word instruction ROM and a 64 KiB data RAM.
+- Default reset/memory base is `0x80000000`; the core reset vector is now a parameter and remains `0x00000000` by default for existing tests.
+- `firmware/demo.hex` executes LUI, ADDI, ADD, SW, LW, and a self-loop.
+- `tb/tb_fpga_demo_top.sv` checks architectural results, memory write/read, reset vector, GPR reset, and data-memory retention.
+- `RISCV_FPGA_Demo.qpf/.qsf` are starter Quartus project files.
+
+The FPGA demo CI job is being exercised on this branch. It is not evidence of Quartus fitting or physical FPGA operation. No device, pinout, I/O standard, or clock frequency is assigned because the board has not been selected. The combinational-read memory interface may use logic/MLAB resources; block-RAM mapping and timing are unverified.
