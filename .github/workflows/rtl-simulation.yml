@@ -18,7 +18,7 @@ jobs:
       - name: Compile SystemVerilog
         run: |
           mkdir -p build
-          iverilog -g2012 -Wall -s tb_top -o build/simv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_top.sv
+          iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_top -o build/simv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_top.sv
       - name: Run self-checking testbench
         run: |
           set -o pipefail
@@ -35,6 +35,12 @@ jobs:
         run: |
           set -o pipefail
           vvp build/trap_sim | tee build/trap_csr.log
+      - name: Compile extended RV32I testbench
+        run: iverilog -g2012 -Wall -s tb_rv32i_extended -o build/rv32i_extended_sim rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_rv32i_extended.sv
+      - name: Run extended RV32I tests
+        run: |
+          set -o pipefail
+          vvp build/rv32i_extended_sim | tee build/rv32i_extended.log
       - name: Upload simulation log
         if: always()
         uses: actions/upload-artifact@v4
