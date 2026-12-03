@@ -119,6 +119,6 @@ module rv32m_booth_radix4 (
     level6[0] = csa_result[135:68];
     level6[1] = csa_result[67:0];
 
-    product = level6[0] + level6[1];
+    product = level6[0][63:0] + level6[1][63:0];
   end
 endmodule
