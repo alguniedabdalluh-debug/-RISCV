@@ -89,16 +89,9 @@ jobs:
       - name: Build Booth multiplier testbench with Verilator
         run: |
           mkdir -p build
-          verilator --binary --timing --trace --top-module tb_booth_multiplier --Mdir build/verilator_booth rtl/rv32m_booth_radix4.sv tb/tb_booth_multiplier.sv
+          verilator --binary --timing --top-module tb_booth_multiplier --Mdir build/verilator_booth rtl/rv32m_booth_radix4.sv tb/tb_booth_multiplier.sv
       - name: Run Booth multiplier tests with Verilator
-        run: build/verilator_booth/Vtb_booth_multiplier
-      - name: Upload Verilator waveform
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: verilator-booth-waveform
-          path: build/booth_radix4.vcd
-          if-no-files-found: ignore
+        run: build/verilator_booth/Vtb_booth_multiplier +NO_WAVEFORM
 
   yosys-structural-check:
     runs-on: ubuntu-latest
