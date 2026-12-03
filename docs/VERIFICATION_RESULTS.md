@@ -46,7 +46,7 @@
 ## Verification limits — still open
 - No full-multiplier equivalence proof, full-core formal proof, or official RISC-V Architectural Certification Tests (ACT) run.
 - The directed/random tests are substantial but not exhaustive over every instruction encoding, state combination, CSR interaction, or exception sequence.
-- No independent ISA reference-model retirement trace comparison for the complete core has been completed.
+- A bounded Sail 0.13.1 RVFI-DII differential check passed for the first 23 sequential RV32I/M arithmetic instructions (including all eight RV32M operations). This is not a complete-core reference comparison.
 - No Quartus Analysis & Synthesis, Fitter, TimeQuest timing report, device utilization, or maximum frequency is available because the FPGA part and board are not selected.
 - No physical FPGA programming, board-level memory integration, reset/clock validation, or hardware bring-up has been performed.
 - The combinational divider and multiplier may dominate the critical path; timing feasibility is unknown until the target device and constraints are defined.
@@ -59,5 +59,14 @@ Do not merge or label the processor as fully compliant, error-free, or hardware-
 - The retirement monitor now emits a monotonically increasing `event_seq` separately from `retired_count`, so trap events cannot duplicate event identifiers.
 - At every sampled instruction boundary, the monitor checks that the previous event's predicted next PC equals the PC actually observed at the following boundary.
 - CI runs `scripts/retirement_reference_check.py` against the 43-event `tb_top` mixed RV32IM/Zicsr trace. This separate Python interpreter decodes the captured instruction words, maintains its own GPR state, byte-addressed memory, and the exercised `mstatus`/`mscratch` state, and compares PC transitions, register results, memory lanes/strobes, and CSR effects.
-- The checker includes negative controls that corrupt a register result, next PC, and store byte-enable field; each mutation must be rejected.
+- The checker includes four negative controls that corrupt the fetched instruction, a register result, next PC, and store byte-enable field; each mutation must be rejected.
 - Scope is deliberately limited to this fixed 43-event smoke program. This is not Sail integration, not random-program differential testing, and not full-core architectural verification. Unsupported instructions fail closed.
+
+
+## Independent Sail differential check — bounded first slice passed
+- CI run [47028816766](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47028816766) passed all five jobs, including `sail-rvfi-dii-reference`.
+- The job installs the pinned Sail RISC-V 0.13.1 Linux x86-64 release and verifies its reported version and RV32IM ISA string.
+- `scripts/sail_rvfi_dii_check.py` replays the first 23 DUT trace events over Sail RVFI-DII v1 and compares each instruction word, trap flag, destination register address/value, and PC before/after. All 23 matched, including MUL, MULH, MULHSU, MULHU, DIV, DIVU, REM, and REMU.
+- The current run validates the arithmetic prefix only. Branch/jump, memory, CSR, traps, interrupts, and random programs are not yet included in the Sail differential check.
+- Sail's DII v1 `rvfi_order` field is not used because the pinned Sail source zero-initializes the packet and does not populate that field in the current DII path.
+- This is not a complete RVFI implementation on the DUT, not TestRIG/ACT4, and not full-core equivalence.
