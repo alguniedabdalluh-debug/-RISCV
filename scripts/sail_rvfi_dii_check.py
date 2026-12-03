@@ -47,7 +47,7 @@ def load_rows(path):
     if len(rows) < 35:
         raise AssertionError(f"trace has {len(rows)} events; need at least 35")
     # Check trace indexing and traps for every DUT event used in this bounded replay.
-    selected_indices = list(range(23)) + [30, 32, 33, 34]
+    selected_indices = list(range(23)) + [30, 31, 32, 33]
     for i in selected_indices:
         row = rows[i]
         if int(row["event_seq"]) != i:
@@ -65,7 +65,7 @@ def load_rows(path):
     branch = rows[30]
     if int(branch["next_pc"], 16) != ((int(branch["pc"], 16) + 8) & 0xffffffff):
         raise AssertionError("DUT BEQ at event 30 is not the expected taken +8 branch")
-    for i in (32, 33, 34):
+    for i in (31, 32, 33):
         row = rows[i]
         if int(row["rd_write"]) != 1:
             raise AssertionError(f"expected destination write at DUT suffix row {i}")
@@ -93,8 +93,8 @@ def build_replay(rows):
     for i in range(23, 30):
         replay.append((NOP, None, i, f"PC filler NOP for DUT event {i}", False))
     # Compare the taken branch, the branch target instruction, LUI, and AUIPC.
-    for i in (30, 32, 33, 34):
-        replay.append((int(rows[i]["insn"], 16), rows[i], i, f"DUT event {i}", i == 34))
+    for i in (30, 31, 32, 33):
+        replay.append((int(rows[i]["insn"], 16), rows[i], i, f"DUT event {i}", i == 33))
     return replay
 
 
@@ -138,7 +138,7 @@ def run_dii(binary, replay, log_path):
                 pc_rdata = field(packet, 64, 64)
                 pc_wdata = field(packet, 128, 64)
 
-                expected_pc_rdata = DII_ENTRY_PC + 4 * pc_word_index
+                expected_pc_rdata = DII_ENTRY_PC + (4 * pc_word_index if dut_row is None else int(dut_row["pc"], 16))
                 if dut_row is None:
                     expected_pc_wdata = expected_pc_rdata + 4
                     expected_rd = 0
