@@ -78,4 +78,11 @@ See [SAIL_RVFI_DII_INTEGRATION.md](SAIL_RVFI_DII_INTEGRATION.md) for protocol de
 
 Run [47029298885](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47029298885) passed the expanded 34-packet Sail replay. It compares the first 23 arithmetic instructions, then uses seven NOP fillers for the skipped memory section, followed by the taken BEQ, its target ADDI, LUI, and AUIPC. This validates the branch decision and PC-relative U-type result with explicit reset-PC normalization. It does not compare the skipped memory operations.
 
-The separate 61-event extended RV32I testbench trace passed in Sail CI run [47029684535](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47029684535). The compared non-memory instructions cover ALU operations, all six branch conditions, JAL, JALR, LUI, and AUIPC. Load/store instructions are replaced with NOPs to preserve PC; memory data/masks/results remain excluded until memory models and address maps are aligned.
+The separate 61-event extended RV32I testbench trace passed in Sail CI run [47029684535](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47029684535). The compared non-memory instructions cover ALU operations, all six branch conditions, JAL, JALR, LUI, and AUIPC. Load/store instructions are now compared against Sail using the byte-addressed RVFI-DII memory fields. The directed test touches three words at offsets 0x40, 0x44, and 0x48; full 64 KiB memory coverage and random memory tests remain open.
+
+
+## Sail byte-lane memory evidence
+
+Run [47030494094](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47030494094) passed all five CI jobs. The extended trace compared Sail and DUT byte addresses, read/write masks, read/write data, and loaded register results for the directed SW/SB/SH/LB/LH/LBU/LHU sequence. The testbench's aligned 32-bit bus data/strobes are normalized to RVFI-DII byte-addressed semantics.
+
+Coverage is limited to three words in the testbench's 1 KiB data-memory array. It is not a full 64 KiB TestRIG memory test.
