@@ -23,7 +23,7 @@
 
 ## Remaining engineering gates
 - Only the Booth carry-save sum-preservation invariant has been formally proved; no full multiplier equivalence or full-core formal proof has been established. No official RISC-V ACT run yet.
-- No single full-profile retirement-trace comparison against an independent ISA reference model; existing Sail comparisons cover a 45-event smoke trace (including all six Zicsr operations) and a 70-event extended RV32I trace, including directed accesses to the last word of a 64 KiB testbench memory region.
+- The Sail trace-replay path covers 45 smoke events (including six Zicsr operations) and 70 extended RV32I events. A separate direct DUT/Sail DII path has a deterministic 397-instruction campaign plus an 8-instruction EndOfTrace reset probe; this is substantial bounded coverage, not a single exhaustive full-profile proof.
 - Current directed/random test suites are not exhaustive.
 - No Quartus Analysis & Synthesis, Fitter, TimeQuest, timing closure, device utilization, or Fmax report; board/device and timing constraints are not selected.
 - No physical FPGA programming or board-level bring-up.
@@ -44,5 +44,17 @@ The project's Harris & Harris material, Single-Cycle lecture/lab, architecture d
 - The FPGA demo firmware contains 19 words: 18 retired RV32I instructions followed by a self-loop. It checks arithmetic, SW/LW at word 16, the final RAM word, initialized byte/halfword lane updates at word 0, reset vector, x0, retirement reset, and RAM retention.
 - The demo testbench passed with Verilator; the top-level Yosys structural check reported zero problems and no inferred latches.
 - The extended RV32I testbench now models 16,384 words (64 KiB) at 0x80000000 and exercises the first, middle, and final words, including byte/halfword accesses at 0x8000FFFC. Sail matched 70 extended events. This is directed boundary coverage, not random coverage of every address.
-- The current Sail integration replays DUT-captured traces through Sail 0.13.1, including six Zicsr operations; it is not a DUT-side DII socket or official TestRIG vengine implementation.
+- The original Sail integration replays DUT-captured traces. A separate simulation-only DUT-side DII endpoint and Verilator TCP server now inject instructions directly and compare 88-byte DUT execution packets against Sail 0.13.1. It is not the upstream TestRIG vengine and is not ACT certification.
 - PR #5 remains Draft and unmerged. Quartus Analysis & Synthesis, Fitter, TimeQuest, device timing, .sof generation, and physical board tests remain unperformed.
+
+
+## Direct DUT RVFI-DII tandem branch
+- Branch: `feature/test-rig-dii-endpoint`, based on `feature/fpga-demo-system`.
+- Added `rtl/rv32_dii_endpoint_top.sv` as a simulation-only endpoint; it accepts one injected 32-bit instruction and runs the core for one clock.
+- Added `sim/dii/rv32_dii_server.cpp`, a localhost TCP server that implements the 8-byte DII command receive and 88-byte execution response send.
+- Added `scripts/dii_tandem_check.py`, which sends identical instructions to the DUT and Sail 0.13.1 and compares PC, instruction, rd write, memory, trap/halt/interrupt packet fields. Because Sail 0.13.1 does not populate source fields in its DII v1 packet, DUT rs1/rs2 values are checked against a scoreboard built from Sail-validated prior rd results.
+- The deterministic program passed 397 direct instructions: demo firmware; all eight RV32M operations; signed-overflow/divide-by-zero cases; all six Zicsr operations; all six branch conditions taken and not taken; JAL/JALR/LUI/AUIPC; 128 seeded random ALU/M operations; and 64 store/load round trips across all 16 pages and both halves of the 64 KiB memory window.
+- Random seed: `0x0D11C0DE`. Memory immediate generation is bounded to the signed 12-bit range and access-size alignment.
+- The EndOfTrace probe passed 8 instructions and checked reset PC/order, GPR state, `mscratch`, and first/last memory words. The endpoint clears all 16,384 RAM words on EndOfTrace.
+- The endpoint is simulation-only and is not included in the FPGA synthesis source set. This verification does not claim external TestRIG vengine or ACT certification.
+- CI run [#380](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47148045043), commit `1c1c2faf70c0bee1a88f7c32d9d5e3a0d7fb557d`: DII tandem, FPGA demo, Icarus, Yosys structural check, and CSA formal jobs passed; Verilator and other workflow jobs must be checked before describing the complete run as green.
