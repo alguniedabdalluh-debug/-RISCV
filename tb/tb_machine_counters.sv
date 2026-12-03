@@ -42,7 +42,7 @@ module tb_machine_counters;
     imem[5]  = enc_csr(12'hC80, 5'd0, 3'b010, 5'd4);    // read cycleh shadow
     imem[6]  = enc_i(12'h05A, 5'd0, 3'b000, 5'd5);       // x5 = 0x5a
     imem[7]  = enc_csr(12'hB02, 5'd5, 3'b001, 5'd0);    // write minstret low; suppress auto increment
-    imem[8]  = enc_csr(12'hC02, 5'd0, 3'b010, 5'd6);    // read instret shadow
+    imem[8]  = enc_csr(12'hC02, 5'd0, 3'b010, 5'd6);    // read minstret low-half shadow
     imem[9]  = enc_i(12'h066, 5'd0, 3'b000, 5'd7);       // x7 = 0x66
     imem[10] = enc_csr(12'hB82, 5'd7, 3'b001, 5'd0);    // write minstret high
     imem[11] = enc_csr(12'hC82, 5'd0, 3'b010, 5'd8);    // read instreth shadow
