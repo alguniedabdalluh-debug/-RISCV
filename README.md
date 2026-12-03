@@ -23,7 +23,7 @@ The FPGA top has only clock, active-low reset, external interrupt, and eight LED
 
 ## Verification snapshot
 
-<badge color="success">CI run #395 — all seven jobs passed</badge>
+**CI run #395: all seven jobs passed**
 
 [GitHub Actions run #395](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47150504153), commit `dd200ef7d13c92644c005fc5b4feb3308ce4c622`, passed:
 
