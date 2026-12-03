@@ -397,10 +397,25 @@ def main():
                               text=True, capture_output=True).stdout.strip()
     if version != SAIL_VERSION:
         raise RuntimeError(f"expected Sail {SAIL_VERSION}, got {version!r}")
-    isa = subprocess.run([str(args.sail_binary), "--rv32", "--print-isa-string"],
-                         check=True, text=True, capture_output=True).stdout.strip()
-    if not isa.lower().startswith("rv32im") or "zicsr" not in isa.lower():
-        raise RuntimeError(f"Sail ISA does not advertise RV32IM+Zicsr: {isa!r}")
+
+    config_override = Path(__file__).resolve().with_name(
+        "sail_rv32im_ialign32_override.json"
+    )
+    if not config_override.is_file():
+        raise RuntimeError(f"missing Sail configuration override: {config_override}")
+    sail_config_args = ["--config-override", str(config_override)]
+    isa = subprocess.run(
+        [str(args.sail_binary), "--rv32", *sail_config_args, "--print-isa-string"],
+        check=True, text=True, capture_output=True
+    ).stdout.strip()
+    base_isa = isa.lower().split("_", 1)[0]
+    if (not base_isa.startswith("rv32im") or "c" in base_isa[4:]
+            or "zicsr" not in isa.lower()):
+        raise RuntimeError(
+            "Sail must advertise RV32IM+Zicsr with C disabled (IALIGN=32); "
+            f"got {isa!r}"
+        )
+    print(f"INFO: Sail {version} configured as {isa}; compressed extensions disabled")
 
     args.log_dir.mkdir(parents=True, exist_ok=True)
     sail_port, dut_port = free_port(), free_port()
@@ -408,7 +423,7 @@ def main():
         dut_port = free_port()
 
     sail_proc, sail_log = start_process(
-        [str(args.sail_binary), "--rv32", "--rvfi-dii", str(sail_port), "--trace-rvfi"],
+        [str(args.sail_binary), "--rv32", *sail_config_args, "--rvfi-dii", str(sail_port), "--trace-rvfi"],
         args.log_dir / "sail-dii.log"
     )
     dut_proc, dut_log = start_process(
@@ -436,7 +451,7 @@ def main():
         sail_log.close()
         sail_port = free_port()
         sail_proc, sail_log = start_process(
-            [str(args.sail_binary), "--rv32", "--rvfi-dii", str(sail_port), "--trace-rvfi"],
+            [str(args.sail_binary), "--rv32", *sail_config_args, "--rvfi-dii", str(sail_port), "--trace-rvfi"],
             args.log_dir / "sail-dii-reset-probe.log"
         )
         sail_sock = connect_retry(sail_port, sail_proc, "fresh Sail DII server")
