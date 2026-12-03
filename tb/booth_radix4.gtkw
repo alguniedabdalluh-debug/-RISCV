@@ -13,7 +13,7 @@
  @22
  dut.booth_code[2:0]
  dut.group_index
- dut.partial[65:0]
- dut.accumulator[65:0]
+ dut.partial[67:0]
+ dut.accumulator[67:0]
 [pattern_trace] 1
 [pattern_trace] 0
