@@ -211,10 +211,9 @@ def compare_packets(sail_bytes, dut_bytes, insn, label):
         ("halt", 688, 8),
         ("intr", 696, 8),
     ]
-    if uses_rs1(insn):
-        common.extend([("rs1_data", 256, 64), ("rs1_addr", 656, 8)])
-    if uses_rs2(insn):
-        common.extend([("rs2_data", 320, 64), ("rs2_addr", 664, 8)])
+    # Sail 0.13.1's current DII v1 path does not populate rs1/rs2 data
+    # fields. Validate DUT source fields against an independent register
+    # scoreboard in send_sequence() instead of comparing them to Sail zeros.
 
     for name, lo, width in common:
         left = field(sail, lo, width)
@@ -227,6 +226,7 @@ def compare_packets(sail_bytes, dut_bytes, insn, label):
 
 
 def send_sequence(dut_sock, sail_sock, words, label):
+    registers = [0] * 32
     for index, insn in enumerate(words):
         packet = command_packet(insn, 1)
         dut_sock.sendall(packet)
@@ -235,14 +235,42 @@ def send_sequence(dut_sock, sail_sock, words, label):
         dut_response = recv_exact(dut_sock, PACKET_BYTES)
         compare_packets(sail_response, dut_response, insn, f"{label}[{index}]")
 
+        # Sail 0.13.1 does not currently fill the DII v1 source-register fields.
+        # Check the DUT's source addresses/data against values committed from
+        # Sail's independently checked rd result on preceding instructions.
+        dut_packet = int.from_bytes(dut_response, "little")
+        sail_packet = int.from_bytes(sail_response, "little")
+        if uses_rs1(insn):
+            rs1 = (insn >> 15) & 31
+            actual_addr = field(dut_packet, 656, 8)
+            actual_data = field(dut_packet, 256, 64)
+            if actual_addr != rs1 or actual_data != registers[rs1]:
+                raise AssertionError(
+                    f"{label}[{index}]: DUT rs1 mismatch: addr={actual_addr}, "
+                    f"data=0x{actual_data:x}, expected x{rs1}=0x{registers[rs1]:x}"
+                )
+        if uses_rs2(insn):
+            rs2 = (insn >> 20) & 31
+            actual_addr = field(dut_packet, 664, 8)
+            actual_data = field(dut_packet, 320, 64)
+            if actual_addr != rs2 or actual_data != registers[rs2]:
+                raise AssertionError(
+                    f"{label}[{index}]: DUT rs2 mismatch: addr={actual_addr}, "
+                    f"data=0x{actual_data:x}, expected x{rs2}=0x{registers[rs2]:x}"
+                )
+
         # Sail 0.13.1 initializes but does not populate rvfi_order in its DII v1
         # path. The DUT endpoint must still report its own post-retirement order.
-        dut_packet = int.from_bytes(dut_response, "little")
         actual_order = field(dut_packet, 0, 64)
         if actual_order != index + 1:
             raise AssertionError(
                 f"{label}[{index}]: DUT order={actual_order}, expected={index + 1}"
             )
+        rd = field(sail_packet, 672, 8)
+        rd_value = field(sail_packet, 384, 64)
+        if rd != 0:
+            registers[rd] = rd_value & 0xffffffff
+        registers[0] = 0
     print(f"PASS: direct DUT/Sail tandem matched {len(words)} {label} instructions")
 
 
