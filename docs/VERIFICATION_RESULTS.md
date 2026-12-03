@@ -1,33 +1,38 @@
 # Verification results — hardening pass 1
 
-**Tested branch:** `hardening/rv32im-zicsr-v1`  
-**Latest evidence:** [GitHub Actions run 47013182185](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47013182185)
+## Current working baseline
+- 32-bit RV32 single-cycle core, SystemVerilog.
+- Selected 53-instruction profile: 39 selected RV32I instructions (FENCE excluded), 8 RV32M, and 6 Zicsr.
+- MRET is an additional machine-control instruction and is not counted in the 53.
+- Core source: `rtl/rv32im_zicsr_singlecycle_core.sv`.
+- Board/device is not selected; no Quartus project, pinout, or timing constraints are committed.
 
-## Results
+## Hardening changes completed on `hardening/rv32im-zicsr-v1`
+- Corrected CSR read-only classification to use address bits [11:10], fixing false rejection of writable machine CSRs.
+- Constrained MPP to Machine mode for this machine-only implementation; corrected reset, trap-entry, and MRET state handling.
+- Added a two-flop synchronizer for the active-high external interrupt input, with generic and Intel Quartus synchronizer attributes.
+- Corrected explicit comparison result sizing and byte-lane extraction.
+- Made Verilator lint warnings fatal in CI; current RTL lint is clean.
+- Added directed coverage across the selected 53 instruction mnemonics, MRET, synchronous traps, and vectored machine external interrupt entry.
 
-| Verification item | Result | Evidence |
-|---|---:|---|
-| SystemVerilog compile + directed smoke | PASS | `tb/tb_top.sv` |
-| RV32I register-ALU differential | PASS | 800 results, 80 operand pairs |
-| RV32M differential | PASS | 640 results, 80 operand pairs |
-| Extended RV32I instruction coverage | PASS | `tb/tb_rv32i_extended.sv` |
-| CSR/trap/MRET/interrupt tests | PASS | `tb/tb_trap_csr.sv` |
-| Verilator strict lint | PASS | `-Wall`, no RTL warnings |
+## Latest verified CI run
+- GitHub Actions run: [47013649175](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47013649175)
+- Icarus Verilog simulation: passed all five testbenches.
+- RV32M differential checks: 640 results across 80 operand pairs (16 directed + 64 seeded-random pairs).
+- RV32I register-ALU differential checks: 800 results across 80 operand pairs (16 directed + 64 seeded-random pairs).
+- Directed RV32I suite: passed, including load/store lanes, all six branch conditions, JAL/JALR, and U-type operations.
+- Trap/CSR suite: passed, including ECALL, EBREAK, illegal instruction, misaligned accesses/targets, read-only CSR protection, MRET, and vectored interrupt.
+- Verilator 5.032: `--lint-only --timing -Wall` passed with no RTL warnings.
+- Yosys structural elaboration: `hierarchy -check; proc; opt; check -assert` found 0 structural problems and reported no inferred latches. Yosys reports one expected warning that the asynchronous-read register-file array is expanded into registers.
+- Icarus emits sensitivity notices for `@*` blocks reading unpacked register-file and memory arrays. These are simulator sensitivity diagnostics; they are not compile failures and remain visible in logs.
 
-The 80 operand pairs in each arithmetic suite include 16 directed edge-case pairs and 64 seeded-random pairs. The 53 selected instruction mnemonics have directed execution coverage across the testbenches; this is not equivalent to exhaustive encoding or architectural compliance testing.
+## Not yet established — do not claim complete
+- Official RISC-V architectural compliance-suite pass or formal verification.
+- Exhaustive randomized testing of all load/store, branch, CSR, and exception combinations.
+- Quartus synthesis, fitting, TimeQuest timing closure, resource utilization, or maximum frequency.
+- Physical FPGA programming, board-level memory integration, reset/clock validation, and hardware bring-up.
+- The combinational multiply/divide path may be timing-critical; its feasibility must be measured on the selected FPGA device.
+- The combinational memory-read interface may not infer synchronous embedded block RAM directly; memory architecture must be evaluated against the selected FPGA.
 
-## Important issues found and corrected during hardening
-1. CSR read-only detection used the wrong address bits, incorrectly classifying writable machine CSRs. It now uses CSR address bits [11:10].
-2. MPP handling did not match a machine-only implementation. Reset, CSR writes, trap entry, and MRET now keep MPP in Machine mode.
-3. External interrupt input was previously used directly. A two-stage synchronizer is now included, and the interrupt test checks its latency and vectored entry.
-4. Verilator identified width and naming warnings. Those were corrected, and the CI lint step now treats warnings as failures.
-
-## Remaining limitations
-- Icarus still reports sensitivity notices for `@*` blocks that read unpacked arrays. The compile and simulation pass; Verilator lint is clean.
-- No official RISC-V architectural test-suite pass or formal proof has been run.
-- Randomized memory, branch, CSR, and exception sequence coverage is still incomplete.
-- No FPGA device has been selected, so Quartus synthesis, fitter, TimeQuest timing, resource use, and board tests remain unverified.
-- The single-cycle combinational multiply/divide path may limit clock frequency; this requires device-specific timing evidence.
-
-## Acceptance status
-**Prototype hardening: passing current automated gates. Final processor acceptance: not yet achieved.** Keep the pull request in draft until the remaining verification and FPGA gates are completed.
+## Release gate
+Do not merge this hardening branch as a final implementation until the complete verification plan is reviewed, the selected device is synthesized and timed in Quartus, and board-level tests pass. The current pull request remains a draft.
