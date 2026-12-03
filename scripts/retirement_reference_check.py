@@ -14,6 +14,26 @@ from pathlib import Path
 
 MASK = 0xFFFFFFFF
 EXPECTED_EVENTS = 43
+# Golden words for the actually executed path in tb_top. Keeping this separate
+# from the DUT trace prevents a corrupted instruction fetch from becoming its
+# own reference input.
+EXPECTED_INSTRUCTIONS = {
+    0x00: 0x00a00093, 0x04: 0x00300113, 0x08: 0x002081b3,
+    0x0c: 0x40208233, 0x10: 0x002092b3, 0x14: 0x00112333,
+    0x18: 0x001133b3, 0x1c: 0x0020c433, 0x20: 0x0020d4b3,
+    0x24: 0x0020e533, 0x28: 0x0020f5b3, 0x2c: 0xfff0c613,
+    0x30: 0x0050e693, 0x34: 0x0070f713, 0x38: 0x4010d793,
+    0x3c: 0x02208833, 0x40: 0x022098b3, 0x44: 0x0220a933,
+    0x48: 0x0220b9b3, 0x4c: 0x0220ca33, 0x50: 0x0220dab3,
+    0x54: 0x0220eb33, 0x58: 0x0220fbb3, 0x5c: 0x04000c13,
+    0x60: 0x001c2023, 0x64: 0x000c2c83, 0x68: 0x002c00a3,
+    0x6c: 0x001c4d03, 0x70: 0x002c1123, 0x74: 0x002c5d83,
+    0x78: 0x00108463, 0x80: 0x00700e13, 0x84: 0x12345eb7,
+    0x88: 0x00001f17, 0x8c: 0x30001073, 0x90: 0x30002ff3,
+    0x94: 0x34009073, 0x98: 0x34002173, 0x9c: 0x340131f3,
+    0xa0: 0x3402d273, 0xa4: 0x340162f3, 0xa8: 0x3400f373,
+    0xac: 0x00000013,
+}
 
 def u32(x):
     return x & MASK
@@ -226,7 +246,13 @@ def check_rows(rows):
             raise AssertionError(f"event_seq discontinuity at row {idx}: {row['event_seq']}")
         if int(row["retired_count"]) != idx:
             raise AssertionError(f"retired_count mismatch at row {idx}")
+        pc_word = int(row["pc"], 16)
         insn = int(row["insn"], 16)
+        golden = EXPECTED_INSTRUCTIONS.get(pc_word)
+        if golden is None or insn != golden:
+            raise AssertionError(
+                f"row {idx}: instruction fetch mismatch at pc=0x{pc_word:08x}: "
+                f"DUT=0x{insn:08x}, expected={golden!r}")
         expected = oracle.step(insn)
         for field in ("pc", "next_pc", "rd", "rd_write", "rd_value",
                       "effective_address", "memory_address", "memory_read_data",
