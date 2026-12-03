@@ -91,7 +91,7 @@ def sail_version_and_isa(binary):
 
 
 def entry(insn, pc_before, pc_after, row, label, compare_insn=True,
-          compare_rd=True, pc_relative_result=False):
+          compare_rd=True, pc_relative_result=False, compare_mem=False):
     return {
         "insn": insn,
         "pc_before": pc_before,
@@ -101,6 +101,7 @@ def entry(insn, pc_before, pc_after, row, label, compare_insn=True,
         "compare_insn": compare_insn,
         "compare_rd": compare_rd,
         "pc_relative_result": pc_relative_result,
+        "compare_mem": compare_mem,
     }
 
 
@@ -131,13 +132,7 @@ def build_extended_replay(rows):
         opcode = insn & 0x7f
         pc_before = int(row["pc"], 16)
         pc_after = int(row["next_pc"], 16)
-        if opcode in (0x03, 0x23):
-            # Skip the memory side effect, but preserve the architectural PC stream.
-            replay.append(entry(NOP, pc_before, pc_after, None,
-                                f"memory instruction replaced by NOP at event {i}",
-                                compare_insn=True, compare_rd=False))
-            continue
-
+        is_memory = opcode in (0x03, 0x23)
         rd = (insn >> 7) & 0x1f
         rs1 = (insn >> 15) & 0x1f
         rs2 = (insn >> 20) & 0x1f
@@ -149,7 +144,8 @@ def build_extended_replay(rows):
         if opcode == 0x33 and funct3 == 0 and (rs1 in pc_origin_tainted or rs2 in pc_origin_tainted):
             pc_relative = True  # ADD propagates the PC-origin offset
         replay.append(entry(insn, pc_before, pc_after, row,
-                            f"extended RV32I event {i}", pc_relative_result=pc_relative))
+                            f"extended RV32I event {i}", pc_relative_result=pc_relative,
+                            compare_mem=is_memory))
         if writes_rd and rd != 0:
             if pc_relative:
                 pc_origin_tainted.add(rd)
@@ -225,6 +221,51 @@ def run_dii(binary, replay, log_path):
                             f"expected=0x{expected:x}, injected_insn=0x{insn:08x}"
                         )
 
+                if item["compare_mem"]:
+                    row = item["row"]
+                    opcode = insn & 0x7f
+                    funct3 = (insn >> 12) & 0x7
+                    width_map = ({0: 1, 1: 2, 2: 4, 4: 1, 5: 2}
+                                 if opcode == 0x03 else {0: 1, 1: 2, 2: 4})
+                    if funct3 not in width_map:
+                        raise AssertionError(f"unsupported memory funct3={funct3} at {item['label']}")
+                    width = width_map[funct3]
+                    width_mask = (1 << width) - 1
+                    data_mask = (1 << (8 * width)) - 1
+                    address = int(row["effective_address"], 16)
+                    lane_shift = (address & 3) * 8
+                    if opcode == 0x03:
+                        expected_rmask = width_mask
+                        expected_wmask = 0
+                        expected_rdata = (int(row["memory_read_data"], 16) >> lane_shift) & data_mask
+                        expected_wdata = 0
+                    else:
+                        expected_rmask = 0
+                        expected_wmask = width_mask
+                        expected_rdata = 0
+                        expected_wdata = (int(row["memory_write_data"], 16) >> lane_shift) & data_mask
+                        expected_bus_mask = width_mask << (address & 3)
+                        actual_bus_mask = int(row["memory_wstrb"], 16)
+                        if actual_bus_mask != expected_bus_mask:
+                            raise AssertionError(
+                                f"DUT bus strobe mismatch at {item['label']}: "
+                                f"got 0x{actual_bus_mask:x}, expected 0x{expected_bus_mask:x}"
+                            )
+                    memory_checks = [
+                        ("memory address", field(packet, 448, 64), address),
+                        ("memory read mask", field(packet, 640, 8), expected_rmask),
+                        ("memory write mask", field(packet, 648, 8), expected_wmask),
+                        ("memory read data", field(packet, 512, 64), expected_rdata),
+                        ("memory write data", field(packet, 576, 64), expected_wdata),
+                    ]
+                    for name, actual, expected in memory_checks:
+                        if actual != expected:
+                            raise AssertionError(
+                                f"Sail/DUT mismatch at replay packet {packet_index} "
+                                f"({item['label']}, {name}): Sail=0x{actual:x}, "
+                                f"expected=0x{expected:x}, address=0x{address:08x}"
+                            )
+
             client.shutdown(socket.SHUT_WR)
             client.close()
             client = None
@@ -264,8 +305,8 @@ def main():
         extended_rows = read_trace(args.extended_trace)
         extended_count = run_dii(args.sail_binary, build_extended_replay(extended_rows),
                                  Path("build/sail-rvfi-dii-extended.log"))
-        print(f"PASS: Sail matched {extended_count} extended RV32I events for ALU, branches, JAL/JALR, and U-type PC flow")
-        print("NOTE: extended load/store instructions were replaced by NOP fillers; no memory comparison is claimed")
+        print(f"PASS: Sail matched {extended_count} extended RV32I events for ALU, branches, JAL/JALR, U-type, and byte-lane memory operations")
+        print("PASS: Sail memory address, masks, read/write data, and DUT byte-lane normalization matched")
 
 
 if __name__ == "__main__":
