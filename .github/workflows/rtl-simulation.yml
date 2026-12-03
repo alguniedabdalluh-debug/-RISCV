@@ -60,6 +60,12 @@ jobs:
         run: |
           set -o pipefail
           vvp build/zicsr_ops_sim | tee build/zicsr_ops.log
+      - name: Compile machine counter CSR regression
+        run: iverilog -g2012 -Wall -s tb_machine_counters -o build/machine_counters_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_machine_counters.sv
+      - name: Run machine counter CSR regression
+        run: |
+          set -o pipefail
+          vvp build/machine_counters_sim | tee build/machine_counters.log
       - name: Compile MIP write-permission regression
         run: iverilog -g2012 -Wall -s tb_mip_write_permissions -o build/mip_write_permissions_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_mip_write_permissions.sv
       - name: Run MIP write-permission regression
