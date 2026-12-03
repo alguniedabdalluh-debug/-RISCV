@@ -125,8 +125,8 @@ jobs:
           vvp build/booth_sim | tee build/gtkwave_sim.log
       - name: Validate waveform with GTKWave conversion utilities
         run: |
-          vcd2fst --help >/dev/null
-          fst2vcd --help >/dev/null
+          command -v vcd2fst
+          command -v fst2vcd
           vcd2fst build/booth_multiplier.vcd build/booth_multiplier.fst
           test -s build/booth_multiplier.fst
           fst2vcd -o build/booth_roundtrip.vcd build/booth_multiplier.fst
