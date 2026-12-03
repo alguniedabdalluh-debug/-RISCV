@@ -134,12 +134,12 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Install Yosys and Boolector
+      - name: Install Yosys and Z3
         run: |
           sudo apt-get update
-          sudo apt-get install -y yosys boolector
+          sudo apt-get install -y yosys z3
       - name: Prove carry-save reduction preserves the partial-product sum
         run: |
           mkdir -p build
           yosys -Q -p 'read_verilog -formal -sv rtl/rv32m_booth_radix4.sv formal/booth_csa_formal.sv; prep -top booth_csa_formal; write_smt2 -wires build/booth_csa.smt2'
-          yosys-smtbmc -s boolector -t 1 build/booth_csa.smt2
+          yosys-smtbmc -s z3 -t 1 build/booth_csa.smt2
