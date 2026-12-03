@@ -9,6 +9,8 @@ module tb_booth_multiplier;
     integer i, j, mode, random_index;
     integer seed;
     integer checks;
+    integer group_index;
+    logic [7:0] booth_codes_seen;
 
     rv32m_booth_multiplier dut(
         .lhs(lhs), .rhs(rhs),
@@ -32,6 +34,8 @@ module tb_booth_multiplier;
                              aa, bb, signed_a, signed_b, expected, product);
                     $fatal(1, "Radix-4 Booth multiplier mismatch");
                 end
+                for (group_index = 0; group_index < 17; group_index = group_index + 1)
+                    booth_codes_seen[dut.b_radix[(2*group_index) +: 3]] = 1'b1;
                 checks = checks + 1;
             end
         end
@@ -41,6 +45,7 @@ module tb_booth_multiplier;
         $dumpfile("build/booth_multiplier.vcd");
         $dumpvars(0, tb_booth_multiplier);
         checks = 0;
+        booth_codes_seen = 8'b0;
         seed = 32'h243f6a88;
 
         vectors[0]=32'h00000000; vectors[1]=32'h00000001;
@@ -67,7 +72,11 @@ module tb_booth_multiplier;
             check_pair($urandom(seed), $urandom(seed));
         end
 
-        $display("PASS: Booth unit verified with %0d exact 64-bit comparisons (%0d directed pairs + 100000 random pairs, all 4 signedness modes)",
+        if (booth_codes_seen !== 8'hff) begin
+            $display("Booth code coverage missing: %b", booth_codes_seen);
+            $fatal(1, "Not all eight Booth recoding codes were exercised");
+        end
+        $display("PASS: Booth unit verified with %0d exact 64-bit comparisons (%0d directed pairs + 100000 random pairs, all 4 signedness modes; all 8 Booth codes covered)",
                  checks, 24*24);
         $dumpoff;
         $finish;
