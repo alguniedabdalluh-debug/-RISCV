@@ -29,6 +29,12 @@ jobs:
         run: |
           set -o pipefail
           vvp build/m_extension_sim | tee build/m_extension.log
+      - name: Compile randomized RV32I ALU testbench
+        run: iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_alu_random -o build/alu_random_sim rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_alu_random.sv
+      - name: Run randomized RV32I ALU tests
+        run: |
+          set -o pipefail
+          vvp build/alu_random_sim | tee build/alu_random.log
       - name: Compile trap and CSR testbench
         run: iverilog -g2012 -Wall -s tb_trap_csr -o build/trap_sim rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_trap_csr.sv
       - name: Run trap and CSR tests
