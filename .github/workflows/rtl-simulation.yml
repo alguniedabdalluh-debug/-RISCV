@@ -1,5 +1,9 @@
 name: RTL Simulation and Lint
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [main, 'hardening/**', 'feature/**']
