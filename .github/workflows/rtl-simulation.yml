@@ -39,7 +39,7 @@ jobs:
           set -o pipefail
           vvp build/alu_random_sim | tee build/alu_random.log
       - name: Compile trap and CSR testbench
-        run: iverilog -g2012 -Wall -s tb_trap_csr -o build/trap_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_trap_csr.sv
+        run: iverilog -g2012 -Wall -s tb_trap_csr -o build/trap_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/rv32_retirement_trace_monitor.sv tb/tb_trap_csr.sv
       - name: Run trap and CSR tests
         run: |
           set -o pipefail
@@ -83,6 +83,7 @@ jobs:
           path: |
             build/*.log
             build/retirement_trace.csv
+            build/trap_retirement_trace.csv
             build/*.vcd
             build/*.fst
             tb/booth_radix4.gtkw
