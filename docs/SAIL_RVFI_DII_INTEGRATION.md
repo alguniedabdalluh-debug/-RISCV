@@ -14,32 +14,27 @@ from the Icarus job, installs the pinned Sail release, and runs
 
 ## Exact checked scope
 
-The checker replays the first **23 sequential instructions** from the existing
-`tb_top` smoke trace. These are:
-- RV32I integer register/immediate arithmetic, shifts, comparisons, and logic;
-- all eight RV32M arithmetic operations: MUL, MULH, MULHSU, MULHU, DIV, DIVU,
-  REM, and REMU.
+The CI checker consumes two independent DUT retirement traces.
 
-For every instruction, the script compares the Sail RVFI-DII response against
-the DUT trace for:
-- instruction word;
-- trap flag (must be clear for this non-trapping prefix);
-- destination register address and 32-bit write value;
+### 1. `tb_top` mixed smoke trace
+- The first 23 sequential instructions are replayed exactly: RV32I integer arithmetic, shifts, comparisons, logic, and all eight RV32M operations.
+- Seven memory instructions at DUT events 23..29 are replaced by NOP fillers only to preserve the PC position; their memory/register effects are not compared.
+- The taken BEQ at event 30, its target ADDI, LUI, and AUIPC are then replayed and compared.
+- Sail receives 34 DII packets total for this trace.
+
+### 2. `tb_rv32i_extended` trace
+- The 61-event executed trace is replayed through Sail.
+- All six branch conditions, JAL, JALR, ALU instructions, and U-type instructions are compared.
+- Load/store instructions are replaced by NOPs to preserve the PC stream. Their memory data, masks, and loaded destination values are deliberately not compared.
+
+For every compared instruction, the script checks:
+- instruction word and trap flag;
+- destination register address and 32-bit write value where applicable;
 - PC before and after execution.
 
-Sail's DII model starts at `0x80000000`, whereas this DUT smoke test starts at
-zero. The checker therefore validates Sail's sequential PC progression at its
-DII base and separately validates that the DUT prefix itself advances by four
-bytes. It does not falsely compare the two absolute address spaces.
+The Sail DII model starts at `0x80000000`, whereas both DUT testbenches start at zero. The checker compares each PC stream against the corresponding DUT PC plus this documented DII origin. AUIPC, JAL, JALR, and ADD/ADDI results that inherit the PC-origin offset are normalized with explicit register-taint tracking; this prevents a PC-relative intermediate value from being mistaken for a DUT arithmetic mismatch.
 
-The DII v1 response is 704 bits (88 bytes). The client sends 64-bit little-endian
-instruction packets with command value 1, then decodes the documented v1
-fields: instruction, trap, rd address/value, and PC read/write data. It
-intentionally does not use `rvfi_order`: inspection of the pinned 0.13.1 Sail
-DII sources shows that the packet is zero-initialized and this field is not
-populated by the current v1 DII path. The checker therefore uses the explicit
-DUT trace row index for pairing and checks the PC stream instead. The default
-DII trace format is v1; no implicit protocol-version negotiation is assumed.
+The DII v1 response is 704 bits (88 bytes). The client sends 64-bit little-endian instruction packets with command value 1, then decodes the documented v1 fields: instruction, trap, rd address/value, and PC read/write data. It intentionally does not use `rvfi_order`: inspection of the pinned 0.13.1 Sail DII sources shows that the packet is zero-initialized and this field is not populated by the current v1 DII path. Pairing therefore uses the deterministic replay position and PC checks.
 
 ## Reproducibility and CI
 
@@ -57,8 +52,7 @@ This is a **bounded tandem differential check**, not full-core equivalence and
 not a complete RVFI implementation on the DUT.
 
 It does not yet compare:
-- branch/jump control flow or PC-relative instructions;
-- loads, stores, memory ordering, or initialized data-memory state;
+- load/store data, masks, memory ordering, or initialized data-memory state (memory instructions are currently NOP-substituted in the Sail replay);
 - CSR values, privilege transitions, synchronous exceptions, or interrupts;
 - arbitrary/random programs or the complete 53-instruction project profile;
 - the complete architectural state after arbitrary sequences.
@@ -71,16 +65,11 @@ ACT certification.
 
 ## Next extension gates
 
-1. Add a second directed program covering branches, JAL/JALR, and U-type
-   instructions, with an explicit PC-origin mapping.
-2. Define a shared deterministic memory image and compare load/store address,
-   masks, and data through RVFI-DII v2 or a normalized RVFI trace.
-3. Add CSR and trap programs only after matching Sail's privilege/CSR reset
-   configuration to the core's intentionally restricted machine-mode model.
-4. Introduce seeded random instruction sequences after the directed reference
-   adapter is stable.
-5. Evaluate TestRIG/ACT4 candidate tests individually; do not call a selected
-   subset a certification run.
+1. Define a shared deterministic 64 KiB memory image and address map, then compare load/store address, masks, read data, and write data. Prefer RVFI-DII v2 where its packet fields support the required access information.
+2. Add CSR and trap programs only after matching Sail's privilege/CSR reset configuration to the core's intentionally restricted machine-mode model.
+3. Introduce seeded random instruction sequences after the memory and CSR adapters are stable.
+4. Implement a DUT-side DII transport/reset wrapper before attempting the external TestRIG vengine.
+5. Evaluate ACT4 candidate tests individually; do not call a selected subset a certification run.
 
 ## Reference protocol sources
 
@@ -107,3 +96,7 @@ The upstream [TestRIG README](https://github.com/CTSRD-CHERI/TestRIG) describes 
 The current core resets PC to zero by default and its testbenches provide separate small instruction/data arrays. The current Sail checker sends the DUT's already-captured instruction trace to Sail; it does **not** make the DUT a TestRIG implementation, and it does not run the external TestRIG vengine.
 
 A real TestRIG integration therefore needs a separate simulation wrapper/transport adapter, a defined DII reset contract, a 64 KiB memory map, and a complete execution-trace encoder. These should be implemented and tested as a dedicated step rather than being implied by the existing Sail reference job.
+
+
+## Extended RV32I control-flow differential — passed
+CI run [47029684535](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47029684535) passed all five jobs. Sail matched the 61-event extended trace for ALU operations, all six branch conditions, JAL, JALR, and U-type PC-relative behavior. The testbench trace monitor checks the DUT's actual control-flow transitions. Load/store instructions in this replay are NOP-substituted; no memory semantics are claimed.
