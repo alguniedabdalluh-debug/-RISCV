@@ -23,7 +23,7 @@
 
 ## Remaining engineering gates
 - Only the Booth carry-save sum-preservation invariant has been formally proved; no full multiplier equivalence or full-core formal proof has been established. No official RISC-V ACT run yet.
-- No single full-profile retirement-trace comparison against an independent ISA reference model; existing Sail comparisons cover a 45-event smoke trace (including all six Zicsr operations) and a 62-event extended RV32I trace.
+- No single full-profile retirement-trace comparison against an independent ISA reference model; existing Sail comparisons cover a 45-event smoke trace (including all six Zicsr operations) and a 70-event extended RV32I trace, including directed accesses to the last word of a 64 KiB testbench memory region.
 - Current directed/random test suites are not exhaustive.
 - No Quartus Analysis & Synthesis, Fitter, TimeQuest, timing closure, device utilization, or Fmax report; board/device and timing constraints are not selected.
 - No physical FPGA programming or board-level bring-up.
@@ -40,8 +40,9 @@ The project's Harris & Harris material, Single-Cycle lecture/lab, architecture d
 - Added platform-neutral top-level with 256 x 32-bit instruction ROM and 16K x 32-bit data RAM (64 KiB), mapped from 0x80000000 by default.
 - Added demo firmware and a self-checking system testbench for arithmetic, SW/LW, reset vector, register reset, and RAM retention.
 - Added Quartus .qpf/.qsf starter project without guessing FPGA device, pin assignments, I/O standards, or clock constraints.
-- Latest complete CI evidence: [run #359](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47043728711), commit `f1bcf8f7779073be5716648bc8df2b7925d15cf0`, all six jobs passed (Icarus suite, Verilator lint/stress, Yosys, CSA formal, FPGA demo, Sail trace replay).
+- Latest complete CI evidence: [run #366](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47044244522), commit `67f2cb0f0cbaa2f615ee2c0001b3a5a1afe0c653`, all six jobs passed (Icarus suite, Verilator lint/stress, Yosys, CSA formal, FPGA demo, Sail trace replay).
 - The FPGA demo firmware contains 19 words: 18 retired RV32I instructions followed by a self-loop. It checks arithmetic, SW/LW at word 16, the final RAM word, initialized byte/halfword lane updates at word 0, reset vector, x0, retirement reset, and RAM retention.
 - The demo testbench passed with Verilator; the top-level Yosys structural check reported zero problems and no inferred latches.
+- The extended RV32I testbench now models 16,384 words (64 KiB) at 0x80000000 and exercises the first, middle, and final words, including byte/halfword accesses at 0x8000FFFC. Sail matched 70 extended events. This is directed boundary coverage, not random coverage of every address.
 - The current Sail integration replays DUT-captured traces through Sail 0.13.1, including six Zicsr operations; it is not a DUT-side DII socket or official TestRIG vengine implementation.
 - PR #5 remains Draft and unmerged. Quartus Analysis & Synthesis, Fitter, TimeQuest, device timing, .sof generation, and physical board tests remain unperformed.
