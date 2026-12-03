@@ -165,14 +165,17 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y yosys
-      - name: Generic synthesis of Booth multiplier
+      - name: Generic synthesis comparison
         run: |
           mkdir -p build
           yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_multiplier.sv; hierarchy -check -top rv32m_booth_multiplier; synth -top rv32m_booth_multiplier; check -assert; stat' | tee build/booth_yosys_synth.log
+          yosys -Q -p 'read_verilog -sv tb/rv32m_mul_operator_reference.sv; hierarchy -check -top rv32m_mul_operator_reference; synth -top rv32m_mul_operator_reference; check -assert; stat' | tee build/operator_yosys_synth.log
       - name: Upload generic synthesis report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: booth-yosys-synthesis-report
-          path: build/booth_yosys_synth.log
+          path: |
+            build/booth_yosys_synth.log
+            build/operator_yosys_synth.log
           if-no-files-found: ignore
