@@ -10,7 +10,7 @@
 - Branch: `feature/booth-radix4-multiplier`.
 - New unit: `rtl/rv32m_booth_radix4.sv`.
 - Integrated into MUL, MULH, MULHSU, MULHU in `rtl/rv32im_zicsr_singlecycle_core.sv`.
-- Uses 17 radix-4 modified Booth groups, 66-bit signed intermediate accumulation, and independently selectable operand signedness.
+- Uses 17 radix-4 modified Booth groups, 68-bit signed intermediate accumulation, and independently selectable operand signedness.
 - Remains fully combinational to preserve the single-cycle architecture. The divider is unchanged and remains a separate timing risk.
 - Unit test: 256 directed operand pairs plus 100,000 seeded-random pairs, all four signedness combinations = 401,024 expected product comparisons.
 - GTKWave trace: `build/booth_radix4.vcd`; save layout: `tb/booth_radix4.gtkw`.
