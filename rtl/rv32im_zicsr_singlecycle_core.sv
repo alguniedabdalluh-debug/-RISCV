@@ -122,8 +122,8 @@ module rv32im_zicsr_singlecycle_core #(
      if(!((ca==12'h300)||(ca==12'h304)||(ca==12'h305)||(ca==12'h340)||(ca==12'h341)||(ca==12'h342)||(ca==12'h343)||(ca==12'h344)||(ca==12'hC00)||(ca==12'hC80)||(ca==12'hC02)||(ca==12'hC82)))illegal=1;
      case(f3[1:0])
       1:begin csr_new=f3[2]?{27'b0,rs1}:a;wr_intent=1;end
-      2:begin csr_new=csr_old|(f3[2]?{27'b0,rs1}:a);wr_intent=(f3[2]?rs1!=0:a!=0);end
-      3:begin csr_new=csr_old&~(f3[2]?{27'b0,rs1}:a);wr_intent=(f3[2]?rs1!=0:a!=0);end
+      2:begin csr_new=csr_old|(f3[2]?{27'b0,rs1}:a);wr_intent=(rs1!=0);end
+      3:begin csr_new=csr_old&~(f3[2]?{27'b0,rs1}:a);wr_intent=(rs1!=0);end
       default:illegal=1;
      endcase
      if((ca[11:10]==2'b11)||(ca==12'h344))if(wr_intent)illegal=1;
