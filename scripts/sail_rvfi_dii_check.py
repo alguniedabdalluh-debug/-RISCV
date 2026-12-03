@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Compare the DUT's RV32I/M arithmetic prefix against Sail via RVFI-DII.
+"""Bounded Sail RVFI-DII differential check for the DUT smoke program.
 
-Scope is intentionally narrow: the first 23 events in tb_top are sequential
-integer ALU and RV32M operations. No memory, CSR, branch, trap, or interrupt
-semantics are claimed by this tandem check. Sail runs from its RV32 DII entry
-point (0x80000000); PC is checked as a sequential relative stream because the
-DUT smoke program starts at zero.
+The first 23 DUT events are replayed exactly (RV32I integer ALU + all RV32M).
+For the control-flow suffix, DUT events 23..29 are replaced by NOPs solely to
+preserve the PC position: those memory instructions do not produce operands
+used by the later BEQ/LUI/AUIPC checks. The taken BEQ and rows 32..34 are then
+compared against the corresponding DUT trace events.
+
+This is not full-program tandem verification. Loads/stores, CSR, traps,
+interrupts, JAL/JALR, and random programs remain outside this check.
 """
 import argparse
 import csv
@@ -16,9 +19,11 @@ import sys
 import time
 from pathlib import Path
 
-PREFIX_EVENTS = 23
 SAIL_VERSION = "0.13.1"
 PACKET_BYTES = 88  # RVFI-DII v1 execution packet: 704 bits
+DII_ENTRY_PC = 0x80000000
+NOP = 0x00000013
+
 
 def recv_exact(sock, size):
     chunks = []
@@ -36,24 +41,35 @@ def field(packet, lo, width):
     return (packet >> lo) & ((1 << width) - 1)
 
 
-def load_prefix(path):
+def load_rows(path):
     with path.open(newline="") as f:
         rows = list(csv.DictReader(f))
-    if len(rows) < PREFIX_EVENTS:
-        raise AssertionError(f"trace has {len(rows)} events; need at least {PREFIX_EVENTS}")
-    selected = rows[:PREFIX_EVENTS]
-    for i, row in enumerate(selected):
+    if len(rows) < 35:
+        raise AssertionError(f"trace has {len(rows)} events; need at least 35")
+    # Check trace indexing and traps for every DUT event used in this bounded replay.
+    selected_indices = list(range(23)) + [30, 32, 33, 34]
+    for i in selected_indices:
+        row = rows[i]
         if int(row["event_seq"]) != i:
             raise AssertionError(f"trace event sequence breaks at row {i}")
         if int(row["trap"]) != 0:
-            raise AssertionError(f"unexpected DUT trap in arithmetic prefix at row {i}")
+            raise AssertionError(f"unexpected DUT trap in compared event {i}")
+    for i in range(23):
+        row = rows[i]
         if int(row["rd_write"]) != 1:
-            raise AssertionError(f"expected a nonzero destination write at row {i}")
+            raise AssertionError(f"expected nonzero destination write at arithmetic row {i}")
         pc = int(row["pc"], 16)
         next_pc = int(row["next_pc"], 16)
         if next_pc != ((pc + 4) & 0xffffffff):
-            raise AssertionError(f"DUT prefix is not sequential at row {i}: pc={pc:#x}, next_pc={next_pc:#x}")
-    return selected
+            raise AssertionError(f"DUT arithmetic prefix is not sequential at row {i}")
+    branch = rows[30]
+    if int(branch["next_pc"], 16) != ((int(branch["pc"], 16) + 8) & 0xffffffff):
+        raise AssertionError("DUT BEQ at event 30 is not the expected taken +8 branch")
+    for i in (32, 33, 34):
+        row = rows[i]
+        if int(row["rd_write"]) != 1:
+            raise AssertionError(f"expected destination write at DUT suffix row {i}")
+    return rows
 
 
 def sail_version_and_isa(binary):
@@ -63,14 +79,26 @@ def sail_version_and_isa(binary):
         raise RuntimeError(f"expected pinned Sail {SAIL_VERSION}, got {version!r}")
     isa = subprocess.run([str(binary), "--rv32", "--print-isa-string"],
                          check=True, text=True, capture_output=True).stdout.strip()
-    # All instructions in this prefix include the M extension.
     if not isa.lower().startswith("rv32im"):
         raise RuntimeError(f"Sail RV32 configuration does not advertise M: {isa!r}")
     return version, isa
 
 
-def run_dii(binary, rows, log_path):
-    # Reserve an ephemeral loopback port, then let Sail bind it.
+def build_replay(rows):
+    replay = []
+    # Exact DUT instruction stream: ADDI/ALU and all eight RV32M operations.
+    for i in range(23):
+        replay.append((int(rows[i]["insn"], 16), rows[i], i, f"DUT event {i}", False))
+    # Preserve the PC position while intentionally bypassing memory instructions.
+    for i in range(23, 30):
+        replay.append((NOP, None, i, f"PC filler NOP for DUT event {i}", False))
+    # Compare the taken branch, the branch target instruction, LUI, and AUIPC.
+    for i in (30, 32, 33, 34):
+        replay.append((int(rows[i]["insn"], 16), rows[i], i, f"DUT event {i}", i == 34))
+    return replay
+
+
+def run_dii(binary, replay, log_path):
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
@@ -97,10 +125,8 @@ def run_dii(binary, rows, log_path):
                 raise RuntimeError(f"could not connect to Sail RVFI-DII server: {last_error}; see {log_path}")
             client.settimeout(10)
 
-            for index, row in enumerate(rows):
-                insn = int(row["insn"], 16)
-                # RVFI-DII instruction packet: cmd=1, time=0, insn in bits 31:0.
-                command = (1 << 48) | insn
+            for packet_index, (insn, dut_row, pc_word_index, label, auipc_adjust) in enumerate(replay):
+                command = (1 << 48) | insn  # cmd=Instruction, time=0, insn[31:0]
                 client.sendall(struct.pack("<Q", command))
                 response = recv_exact(client, PACKET_BYTES)
                 packet = int.from_bytes(response, "little")
@@ -112,14 +138,23 @@ def run_dii(binary, rows, log_path):
                 pc_rdata = field(packet, 64, 64)
                 pc_wdata = field(packet, 128, 64)
 
-                expected_insn = insn
-                expected_rd = (insn >> 7) & 0x1f
-                expected_value = int(row["rd_value"], 16)
-                expected_pc_rdata = 0x80000000 + 4 * index
-                expected_pc_wdata = expected_pc_rdata + 4
+                expected_pc_rdata = DII_ENTRY_PC + 4 * pc_word_index
+                if dut_row is None:
+                    expected_pc_wdata = expected_pc_rdata + 4
+                    expected_rd = 0
+                    expected_value = 0
+                else:
+                    expected_pc_wdata = DII_ENTRY_PC + int(dut_row["next_pc"], 16)
+                    expected_rd = int(dut_row["rd"]) if int(dut_row["rd_write"]) else 0
+                    expected_value = int(dut_row["rd_value"], 16)
+                    # AUIPC is PC-relative; the DII model starts 0x80000000 above
+                    # the DUT's reset PC, so the architectural result differs by
+                    # precisely that documented origin offset.
+                    if auipc_adjust:
+                        expected_value = (expected_value + DII_ENTRY_PC) & 0xffffffff
 
                 checks = [
-                    ("instruction", sail_insn, expected_insn),
+                    ("instruction", sail_insn, insn),
                     ("trap", trap, 0),
                     ("rd address", rd_addr, expected_rd),
                     ("rd value", rd_wdata, expected_value),
@@ -129,17 +164,17 @@ def run_dii(binary, rows, log_path):
                 for name, actual, expected in checks:
                     if actual != expected:
                         raise AssertionError(
-                            f"Sail/DUT mismatch at event {index} ({name}): "
-                            f"Sail=0x{actual:x}, DUT/reference=0x{expected:x}, insn=0x{insn:08x}"
+                            f"Sail/DUT mismatch at replay packet {packet_index} ({label}, {name}): "
+                            f"Sail=0x{actual:x}, expected=0x{expected:x}, insn=0x{insn:08x}"
                         )
-            # EOF is the documented DII end-of-stream signal; it lets Sail exit cleanly.
+
             client.shutdown(socket.SHUT_WR)
             client.close()
             client = None
             status = proc.wait(timeout=20)
             if status != 0:
                 raise RuntimeError(f"Sail exited with status {status}; see {log_path}")
-            return len(rows)
+            return len(replay)
         finally:
             if client is not None:
                 client.close()
@@ -159,12 +194,14 @@ def main():
     parser.add_argument("--sail-log", type=Path, default=Path("build/sail-rvfi-dii.log"))
     args = parser.parse_args()
 
-    rows = load_prefix(args.trace)
+    rows = load_rows(args.trace)
+    replay = build_replay(rows)
     version, isa = sail_version_and_isa(args.sail_binary)
-    last_order = run_dii(args.sail_binary, rows, args.sail_log)
-    print(f"PASS: Sail {version} ({isa}) accepted {len(rows)} RVFI-DII instructions")
-    print("PASS: all instruction words, trap flags, destination addresses/values, and sequential PCs matched")
-    print(f"PASS: Sail executed and returned {last_order} per-instruction RVFI-DII packets")
+    count = run_dii(args.sail_binary, replay, args.sail_log)
+    print(f"PASS: Sail {version} ({isa}) executed {count} RVFI-DII instructions")
+    print("PASS: first 23 DUT arithmetic events matched, including all eight RV32M operations")
+    print("PASS: taken BEQ, branch target, LUI, and AUIPC suffix matched with documented PC-origin normalization")
+    print("NOTE: DUT memory events 23..29 were replaced by NOP fillers; no load/store comparison is claimed")
 
 
 if __name__ == "__main__":
