@@ -70,7 +70,7 @@ module tb_top;
   imem[41]=I(12'h340,2,6,5,7'b1110011); // CSRRSI x5,mscratch,2
   imem[42]=I(12'h340,1,7,6,7'b1110011); // CSRRCI x6,mscratch,1
   #12 reset_n=1;
-  repeat(50) @(posedge clk);
+  repeat(35) @(posedge clk);
   #1;
   ck(dut.x[3]==13,"ADD");ck(dut.x[4]==7,"SUB");ck(dut.x[5]==80,"SLL");
   ck(dut.x[6]==1,"SLT");ck(dut.x[7]==1,"SLTU");ck(dut.x[8]==9,"XOR");
@@ -79,7 +79,10 @@ module tb_top;
   ck(dut.x[16]==30,"MUL");ck(dut.x[17]==0,"MULH");ck(dut.x[18]==0,"MULHSU");ck(dut.x[19]==0,"MULHU");
   ck(dut.x[20]==3,"DIV");ck(dut.x[21]==3,"DIVU");ck(dut.x[22]==1,"REM");ck(dut.x[23]==1,"REMU");
   ck(dut.x[25]==10,"LW");ck(dut.x[26]==3,"LBU");ck(dut.x[27]==3,"LHU");ck(dut.x[28]==7,"BEQ");
-  ck(dut.x[29]==32'h12345000,"LUI");ck(dut.x[30]==32'h00001088,"AUIPC");ck(dut.x[31]==32'h00001800,"CSR read / machine-only MPP");
+  ck(dut.x[29]==32'h12345000,"LUI");ck(dut.x[30]==32'h00001088,"AUIPC");
+  repeat(8) @(posedge clk);
+  #1;
+  ck(dut.x[31]==32'h00001800,"CSR read / machine-only MPP");
   ck(dut.x[2]==10,"CSRRW/CSRRS readback");ck(dut.x[3]==10,"CSRRC old value");
   ck(dut.x[4]==0,"CSRRWI old value");ck(dut.x[5]==5,"CSRRSI old value");
   ck(dut.x[6]==7,"CSRRCI old value");ck(dut.mscratch==6,"CSR writeback sequence");
