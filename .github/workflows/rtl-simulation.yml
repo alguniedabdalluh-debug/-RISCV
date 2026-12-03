@@ -110,9 +110,9 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p build
-          yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv; hierarchy -check -top rv32im_zicsr_singlecycle_core; proc; opt; check -assert; stat'
-          yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv; synth -top rv32m_booth_radix4; check -assert; stat' | tee build-booth-synth.log
-          yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv; synth -top rv32im_zicsr_singlecycle_core; check -assert; stat' | tee build-core-synth.log
+          yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv; hierarchy -check -top rv32im_zicsr_singlecycle_core; proc; opt; check -assert; select -assert-none t:$dlatch; stat'
+          yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv; synth -top rv32m_booth_radix4; check -assert; select -assert-none t:$dlatch; stat' | tee build-booth-synth.log
+          yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv; synth -top rv32im_zicsr_singlecycle_core; check -assert; select -assert-none t:$dlatch; stat' | tee build-core-synth.log
       - name: Upload Yosys synthesis reports
         if: always()
         uses: actions/upload-artifact@v4
