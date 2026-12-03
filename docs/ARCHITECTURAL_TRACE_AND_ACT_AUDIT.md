@@ -109,7 +109,7 @@ retirement-trace replay:
   retired-instruction counter. The endpoint reports `intr=0` because this
   DII test path does not inject asynchronous interrupts.
 
-CI run [#406](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47151848262)
+CI run [#432](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47153682461)
 passed all seven jobs. Its direct tandem job matched 441 instruction events
 and a 138-instruction EndOfTrace reset probe, including post-reset zero checks
 for all 64 unique memory words written by the DII stress campaign. The DII stream includes all 19
