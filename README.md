@@ -21,7 +21,9 @@ The active synthesizable core is:
 
 The FPGA top has only clock, active-low reset, external interrupt, and eight LED ports. PC and retirement counters are kept internal for testbench observation. The Quartus project intentionally has no device, pin, I/O-standard, or clock-period assignments until the exact board is selected.
 
-## Verification snapshot
+## Historical verification snapshot
+
+The following run is historical baseline evidence; consult `docs/VERIFICATION_RESULTS.md` and current pull-request CI for subsequent hardening changes.
 
 **CI run #441: all seven jobs passed**
 
@@ -38,6 +40,10 @@ The FPGA top has only clock, active-low reset, external interrupt, and eight LED
 Booth multiplier evidence: 401,024 independent signedness comparisons (100,256 operand pairs x four signedness modes) passed in the Python reference and the Icarus/Verilator testbenches. The core-level RV32M integration regression passed 1,600 results over 200 operand pairs.
 
 The direct DII endpoint is a simulation-only adapter, not the upstream TestRIG vengine. Sail 0.13.1 is run with compressed extensions disabled so its instruction alignment matches this 32-bit-only DUT. In run #441, Sail's emitted ISA string still advertised additional model extensions (including A/F/D/V and multiple Z/S extensions); the tested stream exercises only the selected RV32I/RV32M/Zicsr operations and the documented trap/MRET cases. This is not coverage of the extra extensions advertised by Sail. The DII adapter does not inject asynchronous interrupts; its DII interrupt flag remains zero. Data-address-misaligned behavior is checked locally because the RISC-V execution environment can permit or trap those accesses. Icarus emits non-fatal `@*` array-sensitivity notices in some RTL/testbench arrays; the separate strict Verilator `-Wall` lint job passes.
+
+## Normative ISA baseline
+
+The exact ratified specification snapshot, selected instruction profile, machine CSR policy, and unsupported-feature boundaries are pinned in [`docs/ISA_BASELINE.md`](docs/ISA_BASELINE.md). The active reference is RISC-V Ratified Specifications Library v20260120 (RV32I 2.1, M 2.0, Zicsr 2.0, Machine ISA 1.13).
 
 ## Repository map
 
