@@ -32,23 +32,19 @@ module rv32_fpga_demo_top #(
     $readmemh("firmware/demo.hex", imem);
   end
 
-  always_comb begin
-    imem_rdata = NOP;
-    if ((imem_addr >= RESET_PC) &&
-        ((imem_addr - RESET_PC) < (IMEM_WORDS * 4)))
-      imem_rdata = imem[(imem_addr - RESET_PC) >> 2];
-  end
+  assign imem_rdata =
+    ((imem_addr >= RESET_PC) &&
+     ((imem_addr - RESET_PC) < (IMEM_WORDS * 4)))
+      ? imem[(imem_addr - RESET_PC) >> 2] : NOP;
 
   // 64 KiB byte-addressed data window, implemented as 16K x 32-bit words.
   // This is a combinational-read memory because the current core has no
   // ready/valid or wait-state input. Quartus may map it to logic/MLAB rather
   // than block RAM; timing and resource use must be measured for the chosen part.
-  always_comb begin
-    dmem_rdata = 32'b0;
-    if ((dmem_addr >= RESET_PC) &&
-        ((dmem_addr - RESET_PC) < (DMEM_WORDS * 4)))
-      dmem_rdata = dmem[(dmem_addr - RESET_PC) >> 2];
-  end
+  assign dmem_rdata =
+    ((dmem_addr >= RESET_PC) &&
+     ((dmem_addr - RESET_PC) < (DMEM_WORDS * 4)))
+      ? dmem[(dmem_addr - RESET_PC) >> 2] : 32'b0;
 
   always_ff @(posedge clk) begin
     if (reset_n && (dmem_addr >= RESET_PC) &&
