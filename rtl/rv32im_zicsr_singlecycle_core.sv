@@ -128,7 +128,7 @@ module rv32im_zicsr_singlecycle_core #(
       3:begin csr_new=csr_old&~(f3[2]?{27'b0,rs1}:a);wr_intent=(rs1!=0);end
       default:illegal=1;
      endcase
-     if((ca[11:10]==2'b11)||(ca==12'h344))if(wr_intent)illegal=1;
+     if(ca[11:10]==2'b11)if(wr_intent)illegal=1;
      regwe=1;rdval=csr_old;csrwe=wr_intent;
     end else illegal=1;
    end
@@ -149,6 +149,7 @@ module rv32im_zicsr_singlecycle_core #(
     if(csrwe)case(ca)
      12'h300:mstatus<=(csr_new&32'h00000888)|32'h00001800;12'h304:mie<=csr_new&32'h00000800;
      12'h301:; // MISA is exposed as all-zero WARL; writes are legally ignored.
+     12'h344:; // MIP bits are read-only in this platform view; MEIP reflects the external input.
      12'h305:mtvec<={csr_new[31:2],(csr_new[1:0]==1)?2'b01:2'b00};
      12'h340:mscratch<=csr_new;12'h341:mepc<={csr_new[31:2],2'b00};12'h342:mcause<=csr_new;12'h343:mtval<=csr_new;default:;
     endcase
