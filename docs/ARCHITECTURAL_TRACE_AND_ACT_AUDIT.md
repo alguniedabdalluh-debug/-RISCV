@@ -60,7 +60,7 @@ The 43-event program in `tb_top.sv` is now checked by `scripts/retirement_refere
 - the implemented multiply/divide/remainder operations exercised by this test;
 - the two CSR states exercised by this test (`mstatus` and `mscratch`), including the current core's implemented mstatus writable mask and hardwired MPP bits.
 
-For each of the 43 rows it compares PC, next PC, destination register, write enable/value, effective/aligned memory address, memory read/write data, byte strobes, CSR address/old/new values, and sampled mstatus. Unsupported encodings fail closed. Three negative controls mutate a register result, next PC, and store byte-enable field and require the checker to reject each corrupted trace.
+For each of the 43 rows it compares PC, next PC, destination register, write enable/value, effective/aligned memory address, memory read/write data, byte strobes, CSR address/old/new values, and sampled mstatus. It also checks every fetched instruction against a separate golden PC-to-instruction map for the expected executed path, so a corrupted instruction fetch cannot become its own oracle input. Unsupported encodings fail closed. Four negative controls mutate the fetched instruction, a register result, next PC, and store byte-enable field; each corrupted trace must be rejected.
 
 This establishes an independently coded architectural oracle for **this fixed smoke program only**. It is not a complete ISA reference model and must not be described as Sail, ACT, random differential testing, or full-core verification.
 
