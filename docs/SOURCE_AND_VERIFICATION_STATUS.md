@@ -4,6 +4,28 @@ Updated: 2026-12-04
 
 ## Latest verification snapshot — exact source head passed
 
+The active stacked verification branch is PR #12, based on PR #11, #10 and #8. Exact tested head `346a153295ef042d9c148169ce6bdcfe2ef86e39` passed all seven GitHub Actions jobs in [run #47369857458](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47369857458).
+
+- Full-core ALU differential: 190,000 checked results (10,000 vectors for each of ten selected R-type and nine selected I-type operations).
+- Full-core RV32M differential: 100,000 checked results (12,500 operand pairs through each of the eight operations).
+- Decoder/X-safety fuzz: 10,000 deterministic 32-bit instruction words; no X/Z detected on monitored decode, control, data, address, GPR or machine-state signals; x0 remained zero; faulting/illegal instructions had no register, CSR or memory write side effects.
+- Booth multiplier: 401,024 signedness comparisons.
+- Direct DUT/Sail 0.13.1 DII tandem: 26,238 matching injected instruction events.
+- Direct tandem additions: 512 deterministic random ALU/M operations across four seeds; 2,048 random operand pairs across all six conditional branches; 1,024 unique memory word addresses and 1,024 distinct nonzero payloads across all 16 pages and both halves of 64 KiB.
+- EndOfTrace reset: 2,058-instruction probe rereads all 1,024 written words and confirms zero after reset; it also checks PC/order and GPR/CSR state.
+- Remaining jobs in the same CI all passed: Verilator strict lint, Yosys structure/no-latch, FPGA demo system simulation, Sail trace replay, and Booth CSA invariant.
+
+PR #12 adds tests and documentation; it does not modify synthesizable RTL. The current review chain is Draft and unmerged.
+
+## Physical FPGA memory feasibility — open blocker
+
+The current single-cycle core requires combinational instruction/data-memory reads. The board-neutral FPGA top instantiates a 16K x 32-bit asynchronous-read data RAM (524,288 bits / 512 Kib) and a 256 x 32-bit instruction ROM. Intel MAX 10 M9K embedded blocks implement fully synchronous SRAM modes and do not support asynchronous unregistered memory inputs; the current RAM therefore cannot be assumed to map to M9K without changing the interface or using another memory implementation. The board's SDRAM is synchronous external memory and requires a latency-aware controller.
+
+See [ADR-002](ADR-002_ASYNC_MEMORY_FPGA_FEASIBILITY.md). Until a memory/latency choice, exact FPGA part and board are selected, there is no Quartus fit, timing result, .sof or board bring-up. DE10-Lite and DE0-Nano vendor base prices do not establish a Yemen delivered price within the USD 140 all-in budget.
+
+
+## Latest verification snapshot — exact source head passed
+
 The active stacked verification branch is PR #12, based on PR #11, #10 and #8. Exact tested source head `309ddf32c99034747e1760f5b8db60f52c850297` passed all seven GitHub Actions jobs in [run #47367954602](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47367954602).
 
 - Full-core ALU differential: 190,000 checked results (10,000 vectors for each of ten selected R-type and nine selected I-type operations).
