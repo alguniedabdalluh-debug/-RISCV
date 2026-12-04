@@ -2,6 +2,32 @@
 
 Updated: 2026-12-04
 
+## Latest verification snapshot — exact source head passed
+
+The active stacked verification branch is PR #12, based on PR #11, #10 and #8. Exact tested source head `309ddf32c99034747e1760f5b8db60f52c850297` passed all seven GitHub Actions jobs in [run #47367954602](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47367954602).
+
+- Full-core ALU differential: 190,000 checked results (10,000 vectors for each of ten selected R-type and nine selected I-type operations).
+- Full-core RV32M differential: 100,000 checked results (12,500 pairs through each of eight operations).
+- Booth multiplier: 401,024 signedness comparisons.
+- Direct DUT/Sail 0.13.1 DII tandem: 26,238 matching injected instruction events.
+- Direct tandem additions: 512 deterministic random ALU/M operations across four seeds; 2,048 random operand pairs across all six conditional branches; 1,024 unique memory word addresses and 1,024 distinct nonzero payloads across all 16 pages and both halves of 64 KiB.
+- EndOfTrace reset: 2,058-instruction probe rereads all 1,024 written words and confirms zero after reset; it also checks PC/order and GPR/CSR state.
+- Remaining jobs in the same CI all passed: Verilator strict lint, Yosys structure/no-latch, FPGA demo system simulation, Sail trace replay, and Booth CSA carry-save invariant.
+
+PR #12 adds tests/docs and changes no synthesizable RTL. The current review chain is Draft and unmerged.
+
+## Verification limits and physical implementation status
+
+- Randomized and directed campaigns are bounded; no single complete architectural suite exhaustively proves every encoding/state transition.
+- No full-core formal equivalence proof exists. The formal proof currently present is limited to the Booth carry-save reduction sum-preservation invariant.
+- The direct DII endpoint is project-specific and simulation-only. It is not the upstream TestRIG vengine and is not official RISC-V ACT certification.
+- The DII endpoint leaves its asynchronous interrupt packet flag clear. External interrupt masking/acceptance/deassertion/MRET behavior is covered by local self-checking testbenches, not direct Sail interrupt injection.
+- No Quartus Analysis & Synthesis, Fitter, TimeQuest, device utilization, timing slack, Fmax, or .sof generation has been run.
+- The exact FPGA part/board is not selected; the QSF intentionally omits device, pins, I/O standards and clock constraints.
+- Combinational ROM/RAM reads can prevent embedded block-RAM inference. Final resource mapping and timing must be measured with the selected FPGA and Quartus.
+- No physical board programming or bring-up has occurred.
+
+
 ## Current verified branch head
 - PR #8 draft head `494b5bf241e9e5dc1e4039a127f4280f9bdc33e0` passed all seven jobs in CI #477.
 - The FPGA reset-release synchronizer passed the system-level test in CI #476.
