@@ -47,17 +47,22 @@ The exact ratified specification snapshot, selected instruction profile, machine
 
 ## Latest verification snapshot
 
-The current stacked verification work is still under Draft review; no PR has been merged automatically.
+The active PR #12 verification branch passed all seven GitHub Actions jobs in [run #47369857458](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47369857458), on tested head `346a153295ef042d9c148169ce6bdcfe2ef86e39`.
 
-- PR #8 (CSR/reset/access-fault hardening), PR #10 (expanded direct Sail memory/data-pattern testing), PR #11 (independent MEIE/global-MIE mask coverage), and PR #12 (high-volume full-core ALU/RV32M and expanded branch/memory campaigns) form a stacked review chain.
-- Exact tested source head for PR #12: `309ddf32c99034747e1760f5b8db60f52c850297`. GitHub Actions [run #47367954602](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47367954602) passed all seven jobs.
-- Full-core self-checking Icarus stress: **190,000 ALU results** (10,000 vectors per each of ten R-type and nine I-type operations) and **100,000 RV32M results** (12,500 operand pairs per each of eight operations).
+- Full-core self-checking Icarus stress: **190,000 ALU results** (10,000 vectors for each of ten R-type and nine I-type operations) and **100,000 RV32M results** (12,500 operand pairs for each of eight operations).
+- Random decoder/X-safety fuzz: **10,000 deterministic 32-bit instruction words**; no X/Z propagation was detected on checked decode/control/data outputs or machine/GPR state, x0 remained zero, and exception/illegal-instruction paths suppressed writes.
 - Booth unit/reference: **401,024 signedness comparisons** (100,256 operand pairs × four signedness modes).
-- Direct DUT/Sail 0.13.1 tandem: **26,238 matching instruction events**; 512 seeded random ALU/M instructions across four seeds; 2,048 random operand pairs × six branch conditions; 1,024 unique memory addresses and 1,024 distinct nonzero payloads across the 16 pages and both halves of 64 KiB.
-- The **2,058-instruction EndOfTrace reset probe** rereads every one of the 1,024 memory locations written during stress and requires zero, in addition to PC/order, GPR and CSR reset checks.
-- The same run passed Verilator lint, Yosys structural/no-latch checks, the FPGA demo system simulation, Sail retirement-trace replay, and the Booth CSA sum-preservation invariant.
+- Direct DUT/Sail 0.13.1 tandem campaign: **26,238 matching instruction events**; 512 seeded random ALU/M instructions across four seeds; 2,048 operand pairs × six branch conditions; 1,024 unique memory addresses and 1,024 distinct nonzero payloads across 16 pages and both halves of 64 KiB.
+- EndOfTrace reset: **2,058 instructions**; the reset probe rereads all 1,024 memory locations written during stress and requires zero, along with PC/order, GPR and CSR reset checks.
+- The same CI run passed Verilator lint, Yosys structure/no-latch checks, the FPGA demo system simulation, Sail retirement-trace replay, and the Booth CSA sum-preservation invariant.
 
-These are deterministic, bounded simulation and structural checks. They do not prove all instruction encodings or all operand combinations, and are not a full-core formal proof, official ACT certification, or upstream TestRIG vengine result. The DII adapter does not inject asynchronous interrupts; local interrupt regressions cover MEIE/global-MIE masking and MRET behavior.
+These are deterministic, bounded simulation and structural checks. They do not exhaust all 32-bit encodings/operand combinations, prove the whole core formally, or constitute official ACT certification or an upstream TestRIG vengine result. The DII adapter does not inject asynchronous interrupts; separate local interrupt regressions verify MEIE/global-MIE masking and MRET behavior.
+
+## FPGA implementation blocker
+
+The current single-cycle core and demo wrapper use combinational instruction/data-memory reads. Intel MAX 10 M9K embedded memory supports fully synchronous SRAM modes and does **not** support asynchronous unregistered memory inputs ([Intel MAX 10 Embedded Memory User Guide](https://docs.altera.com/r/docs/683431/current/max-10-embedded-memory-user-guide/intel-max-10-embedded-memory-operation-modes?contentId=xqYpBW5UP4pS496i79iq0Q)). Therefore the 64 KiB asynchronous data RAM must not be assumed to infer into M9K while preserving the current timing contract. The exact resource mapping, Fitter result and timing are unknown until the target FPGA is selected and Quartus is run.
+
+This is recorded as an open architecture/platform decision in [ADR-002](docs/ADR-002_ASYNC_MEMORY_FPGA_FEASIBILITY.md). No board is selected and no shipping quote to Yemen has been verified. The RTL/simulation milestone is strongly validated; the physical FPGA implementation is not yet complete.
 
 ## Repository map
 
