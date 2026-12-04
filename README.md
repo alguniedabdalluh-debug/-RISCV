@@ -47,11 +47,17 @@ The exact ratified specification snapshot, selected instruction profile, machine
 
 ## Latest verification snapshot
 
-- PR #8 head `494b5bf241e9e5dc1e4039a127f4280f9bdc33e0` passed all seven GitHub Actions jobs in [CI #477](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47215443512).
-- The run includes the new instruction/load/store access-fault regression, plus Icarus, Verilator, Yosys, FPGA-demo, formal CSA invariant, and Sail/DII checks.
-- The five access-fault cases are local self-checking RTL scenarios; the bounded Sail/DII campaign continues to compare normal in-range memory operations and does not claim Sail equivalence for fault injection.
-- The FPGA top reset-release synchronizer passed its separate system test in [CI #476](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47214027072).
-- The project specification and repository ISA profile both target exactly 53 instructions: 39 selected RV32I instructions (FENCE excluded), eight RV32M instructions, and six Zicsr operations. MRET is an additional machine-control instruction and is not counted in the 53.
+The current stacked verification work is still under Draft review; no PR has been merged automatically.
+
+- PR #8 (CSR/reset/access-fault hardening), PR #10 (expanded direct Sail memory/data-pattern testing), PR #11 (independent MEIE/global-MIE mask coverage), and PR #12 (high-volume full-core ALU/RV32M and expanded branch/memory campaigns) form a stacked review chain.
+- Exact tested source head for PR #12: `309ddf32c99034747e1760f5b8db60f52c850297`. GitHub Actions [run #47367954602](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47367954602) passed all seven jobs.
+- Full-core self-checking Icarus stress: **190,000 ALU results** (10,000 vectors per each of ten R-type and nine I-type operations) and **100,000 RV32M results** (12,500 operand pairs per each of eight operations).
+- Booth unit/reference: **401,024 signedness comparisons** (100,256 operand pairs × four signedness modes).
+- Direct DUT/Sail 0.13.1 tandem: **26,238 matching instruction events**; 512 seeded random ALU/M instructions across four seeds; 2,048 random operand pairs × six branch conditions; 1,024 unique memory addresses and 1,024 distinct nonzero payloads across the 16 pages and both halves of 64 KiB.
+- The **2,058-instruction EndOfTrace reset probe** rereads every one of the 1,024 memory locations written during stress and requires zero, in addition to PC/order, GPR and CSR reset checks.
+- The same run passed Verilator lint, Yosys structural/no-latch checks, the FPGA demo system simulation, Sail retirement-trace replay, and the Booth CSA sum-preservation invariant.
+
+These are deterministic, bounded simulation and structural checks. They do not prove all instruction encodings or all operand combinations, and are not a full-core formal proof, official ACT certification, or upstream TestRIG vengine result. The DII adapter does not inject asynchronous interrupts; local interrupt regressions cover MEIE/global-MIE masking and MRET behavior.
 
 ## Repository map
 
