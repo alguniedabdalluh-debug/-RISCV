@@ -2,18 +2,27 @@
 
 ## Latest exact-head verification — passed
 
-The current stacked verification branch (PR #12) passed all seven GitHub Actions jobs in [run #47367954602](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47367954602) on exact head `309ddf32c99034747e1760f5b8db60f52c850297`.
+The current stacked verification branch (PR #12) passed all seven GitHub Actions jobs in [run #47369857458](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47369857458), tested head `346a153295ef042d9c148169ce6bdcfe2ef86e39`.
 
 Verified in that run:
 
 - Icarus full regression, including **190,000 full-core RV32I ALU result checks** (10,000 vectors for each of 10 R-type and 9 I-type operations).
-- **100,000 full-core RV32M result checks** (12,500 operand pairs through each of the eight operations).
+- **100,000 full-core RV32M result checks** (12,500 operand pairs for each of the eight operations).
+- **10,000 random 32-bit decoder/X-safety checks**, with no unknown propagation on the monitored decode/control/data/state signals and no architectural write side effects from faulting/illegal instructions.
 - Standalone Booth arithmetic: **401,024 signedness comparisons**.
 - Direct Sail 0.13.1/DUT RVFI-DII tandem: **26,238 matching instruction events**.
 - Direct tandem random coverage: 512 ALU/M instructions across four fixed seeds; 2,048 random operand pairs across all six branches; 1,024 unique memory word locations with distinct nonzero payloads; every written location reread as zero during the **2,058-instruction EndOfTrace reset probe**.
 - Verilator lint/stress, Yosys structural/no-latch checks, FPGA demo simulation, Sail trace replay, and Booth CSA carry-save invariant proof.
 
-The added PR #12 changes are verification infrastructure and documentation; they do not change synthesizable RTL or the approved 53-instruction architecture scope. PR #12 remains Draft and unmerged, stacked on PR #11, #10 and #8.
+The PR #12 changes are verification infrastructure/documentation; they do not change synthesizable RTL or the approved 53-instruction architecture scope. PR #12 remains Draft and unmerged, stacked on PR #11, #10 and #8.
+
+## Physical FPGA blocker — memory interface feasibility
+
+The present single-cycle memory contract requires combinational instruction/data reads. The demo wrapper's data array is 16,384 x 32 bits (524,288 bits / 512 Kib), plus a 256 x 32-bit ROM. Intel's MAX 10 M9K guide specifies fully synchronous SRAM modes and explicitly says M9K does not support asynchronous (unregistered) memory inputs. Thus the current 64 KiB asynchronous RAM cannot be assumed to map directly into M9K blocks while keeping the current single-cycle contract.
+
+This is documented in [ADR-002: asynchronous memory versus FPGA resources](ADR-002_ASYNC_MEMORY_FPGA_FEASIBILITY.md). Options remain open: keep the one-cycle contract but reduce the physical on-chip demo memory after Quartus fitting; use an appropriate external asynchronous SRAM interface; or explicitly revise the architecture to tolerate synchronous memory latency. None is silently selected. On-board SDRAM also needs a controller/latency path and is not a drop-in replacement.
+
+DE10-Lite's vendor-listed base price is USD 140 before shipping; DE0-Nano is listed at USD 108 before shipping. Neither price establishes that the board can be delivered to Yemen within the USD 140 all-in budget, and neither board solves the current read-latency mismatch without an explicit implementation choice. No board is selected.
 
 ## Verification boundaries still open
 
@@ -21,18 +30,10 @@ The added PR #12 changes are verification infrastructure and documentation; they
 - The only formal proof currently present is the Booth carry-save reduction sum-preservation invariant. No full-core proof or formal ISA equivalence has been completed.
 - The custom DII endpoint is not the upstream TestRIG vengine; official RISC-V ACT certification has not been run.
 - The DII endpoint does not inject asynchronous interrupts. Interrupt masks and trap/return behavior are tested separately in local RTL regressions.
-- No Intel Quartus Analysis & Synthesis, Fitter, TimeQuest, device utilization, critical-path report, Fmax, timing closure, or `.sof` generation has been completed.
-- No board/device is selected, physically programmed, or brought up. Board pinout, I/O standards, clock constraints, reset wiring, interrupt-source acknowledgement, and board-level validation remain unverified.
-- The FPGA wrapper uses combinational memory reads; do not assume embedded block-RAM inference. Resource use and timing depend on the final device and Quartus fit.
-- The divider and multiplier are combinational and may dominate the critical path.
-
-
-## Latest verified changes
-- Current PR #8 head `494b5bf241e9e5dc1e4039a127f4280f9bdc33e0` passed all seven CI jobs in run [#477](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47215443512).
-- The FPGA top asynchronously asserts reset and releases it synchronously after two rising clock edges; the new system-level reset test passed in CI #476.
-- The core and wrappers now implement instruction/data access-fault signaling (causes 1/5/7), with a five-case regression passed in CI #477.
-- The four CSR hardening regressions for write intent, mandatory identification/configuration CSRs, MIP field-level writes, and machine counters passed in CI #475.
-- **Scope is fixed at 53 instructions.** The target is 39 selected RV32I instructions (FENCE excluded), eight RV32M instructions, and six Zicsr operations. MRET is additional machine-control behavior outside the 53-instruction count. There is no 60-instruction target or missing seven-instruction gap.
+- No Intel Quartus Analysis & Synthesis, Fitter, TimeQuest, device utilization, timing slack, Fmax, or .sof generation has been run.
+- The exact FPGA part/board is not selected; the QSF intentionally omits device, pins, I/O standards and clock constraints.
+- No physical board programming or bring-up has occurred.
+- Multiplier and divider are combinational and may dominate the critical path once a target device is available.
 
 ## Architecture baseline
 - 32-bit RV32 single-cycle SystemVerilog core.
