@@ -36,12 +36,24 @@ jobs:
         run: |
           set -o pipefail
           vvp build/m_extension_sim | tee build/m_extension.log
+      - name: Compile full-core RV32M stress test
+        run: iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_m_extension_full_random -o build/m_extension_full_random_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_m_extension_full_random.sv
+      - name: Run full-core RV32M stress test
+        run: |
+          set -o pipefail
+          vvp build/m_extension_full_random_sim | tee build/m_extension_full_random.log
       - name: Compile randomized RV32I ALU testbench
         run: iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_alu_random -o build/alu_random_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_alu_random.sv
       - name: Run randomized RV32I ALU tests
         run: |
           set -o pipefail
           vvp build/alu_random_sim | tee build/alu_random.log
+      - name: Compile full-core RV32I ALU stress test
+        run: iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_alu_full_random -o build/alu_full_random_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_alu_full_random.sv
+      - name: Run full-core RV32I ALU stress test
+        run: |
+          set -o pipefail
+          vvp build/alu_full_random_sim | tee build/alu_full_random.log
       - name: Compile trap and CSR testbench
         run: iverilog -g2012 -Wall -s tb_trap_csr -o build/trap_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/rv32_retirement_trace_monitor.sv tb/tb_trap_csr.sv
       - name: Run trap and CSR tests
