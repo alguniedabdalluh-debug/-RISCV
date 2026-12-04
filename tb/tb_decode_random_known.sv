@@ -33,7 +33,7 @@ module tb_decode_random_known;
   endfunction
 
   task automatic check_known;
-    reg [511:0] observed;
+    reg [1023:0] observed;
     begin
       observed = {
         imem_addr, imem_rdata, dmem_addr, dmem_wdata, dmem_rdata,
@@ -77,6 +77,9 @@ module tb_decode_random_known;
     instruction = 32'h00000013;
     rng_state = 32'hD3C0DE51;
     iteration = 0;
+    // Force a real asynchronous reset edge before the first random vector.
+    #1 reset_n = 1'b1;
+    #1 reset_n = 1'b0;
     #1;
 
     for (iteration = 0; iteration < 10000; iteration = iteration + 1) begin
