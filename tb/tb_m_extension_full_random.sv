@@ -16,7 +16,8 @@ module tb_m_extension_full_random;
 
   rv32im_zicsr_singlecycle_core dut(.*);
   always #5 clk=~clk;
-  always_comb begin imem_rdata=imem[imem_addr[19:2]]; dmem_rdata=32'b0; end
+  assign imem_rdata=imem[imem_addr[19:2]];
+  assign dmem_rdata=32'b0;
 
   function automatic [31:0] xorshift32(input [31:0] value);
     reg [31:0] x;
