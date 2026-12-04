@@ -243,8 +243,8 @@ def build_program(hex_path):
     # exactly replayable. Two locations are selected in each half of each page.
     memory_payload_values = set()
     memory_destinations = [r for r in range(1, 31) if r != 22]
-    lower_page_offsets = [rng.sample(list(range(0, 2048, 4)), 2) for _ in range(16)]
-    upper_page_offsets = [rng.sample(list(range(-2048, 0, 4)), 2) for _ in range(16)]
+    lower_page_offsets = [rng.sample(list(range(0, 2048, 4)), 32) for _ in range(16)]
+    upper_page_offsets = [rng.sample(list(range(-2048, 0, 4)), 32) for _ in range(16)]
     memory_probe_words = []
     memory_word_addresses = set()
     covered_pages = set()
@@ -253,11 +253,11 @@ def build_program(hex_path):
     covered_load_funct3 = set()
     covered_sb_lanes = set()
     covered_sh_lanes = set()
-    for index in range(64):
-        page = index // 4
-        upper_half = ((index // 2) % 2) == 1
+    for index in range(1024):
+        page = index // 64
+        upper_half = ((index // 32) % 2) == 1
         base_page = page + 1 if upper_half else page
-        half_slot = index % 2
+        half_slot = index % 32
         store_f3 = index % 3  # SB, SH, SW, evenly distributed
         word_offset = (upper_page_offsets[page] if upper_half else lower_page_offsets[page])[half_slot]
         lane_offset = (
@@ -305,10 +305,10 @@ def build_program(hex_path):
             covered_sh_lanes.add(offset & 3)
 
     expected_pages = set(range(16))
-    if (len(memory_probe_words) != 64 or len(memory_word_addresses) != 64
-            or len(memory_payload_values) != 64):
+    if (len(memory_probe_words) != 1024 or len(memory_word_addresses) != 1024
+            or len(memory_payload_values) != 1024):
         raise AssertionError(
-            "DII stress generator did not produce 64 unique words and payloads"
+            "DII stress generator did not produce 1,024 unique words and payloads"
         )
     if covered_pages != expected_pages or covered_halves != {0, 1}:
         raise AssertionError(
@@ -326,8 +326,8 @@ def build_program(hex_path):
             f"SH={sorted(covered_sh_lanes)}"
         )
     print(
-        "INFO: DII memory coverage: 16/16 pages, both halves, 64 unique word addresses, "
-        "SB lanes 0-3, SH lanes 0/2, 64 distinct non-zero 32-bit payloads, "
+        "INFO: DII memory coverage: 16/16 pages, both halves, 1,024 unique word addresses, "
+        "SB lanes 0-3, SH lanes 0/2, 1,024 distinct non-zero 32-bit payloads, "
         "SB/SH/SW stores and LB/LBU/LH/LHU/LW loads"
     )
 
