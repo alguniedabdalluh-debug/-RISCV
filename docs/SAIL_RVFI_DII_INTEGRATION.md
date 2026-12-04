@@ -206,13 +206,24 @@ proof, external TestRIG vengine execution, or official RISC-V ACT
 certification.
 
 
-## Multi-seed randomized ALU/M extension — pending CI
+## Current expanded direct DUT/Sail tandem — passed
 
-The direct DUT/Sail tandem stream now appends four independent deterministic
-randomized ALU/M substreams of 128 instructions each (512 total). The original
-seed remains first and the additional seeds are fixed constants, so a failure
-can be replayed exactly. Each generated instruction is sent to both the DUT and
-Sail and compared packet-by-packet. The separate memory RNG sequence is
-preserved, so the 64-address memory coverage and payload generation do not
-depend on the extra ALU/M draws. This extension is bounded randomized
-verification; it is not exhaustive ISA coverage or formal proof.
+GitHub Actions [run #47367954602](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47367954602), exact PR #12 head `309ddf32c99034747e1760f5b8db60f52c850297`, passed all seven workflow jobs. The direct Sail 0.13.1/DUT campaign reported:
+
+- **26,238 directly injected instructions** matched packet-by-packet between DUT and Sail.
+- **512 deterministic randomized ALU/M instructions** across four fixed seeds: `0x0D11C0DE`, `0xA11CE001`, `0x5EED1234`, and `0xC001D00D`.
+- **2,048 deterministic operand pairs** each exercised all six conditional-branch instructions, for 12,288 branch instructions total. The run recorded both taken and not-taken outcomes for every condition. Directed negative JAL/branch offsets and JALR bit-zero clearing were also included.
+- **1,024 unique memory word addresses** and 1,024 distinct non-zero 32-bit payloads across all 16 pages and both halves of the 64 KiB memory. The stream covers SB lanes 0..3, SH lanes 0/2, SB/SH/SW and LB/LBU/LH/LHU/LW.
+- A **2,058-instruction EndOfTrace reset probe** reread every one of the 1,024 written words and required zero after reset, in addition to PC/order, GPR and CSR reset checks.
+- Four synchronous trap/MRET scenarios remain in the Sail comparison. Asynchronous interrupt injection is not implemented in the DII endpoint; MEIE and global MIE masking are verified by the separate local interrupt regression.
+
+This is a substantially broader deterministic differential campaign, but it is still bounded testing rather than exhaustive execution of all 32-bit encodings or a formal proof of the complete core. The external TestRIG vengine and official RISC-V ACT certification have not been run.
+
+## Current full-core arithmetic stress — passed
+
+The same exact-head CI run also passed two new processor-level self-checking Icarus regressions:
+
+- `tb_alu_full_random.sv`: **190,000 results**, 10,000 vectors for each of ten R-type and nine I-type ALU operations.
+- `tb_m_extension_full_random.sv`: **100,000 results**, 12,500 operand pairs through all eight RV32M operations (12,500 results per operation).
+
+The scoreboards compare the core's combinational destination/result before the active-edge commit, reject unexpected traps, and require every expected result to be observed. The standalone Booth unit additionally passed 401,024 signedness comparisons. The full-core campaigns are seeded and reproducible; they do not exhaust every possible operand pair.
