@@ -190,6 +190,14 @@ Its `dii-tandem-reference` job reported:
   memory stress. Every one of those 64 addresses is loaded after reset and
   compared with zero; the final RAM word includes `0x8000FFFC`.
 
+The follow-up verification branch strengthens the 64 memory round trips: each
+store now uses a different deterministic, non-zero 32-bit payload generated
+from the same fixed seed. The payload is materialized with an LUI+ADDI pair,
+then compared through the direct Sail/DUT memory packet fields. The generator
+asserts that all 64 payloads are unique and non-zero. The reset probe continues
+to read every written word and require zero after EndOfTrace. This change is
+verification-only and does not modify the synthesizable processor RTL.
+
 The run also passed Icarus simulation and independent reference checks,
 Verilator lint and Booth tests, FPGA demo simulation, Yosys structural checks,
 the CSA invariant proof, and the original Sail trace-replay job. This remains
