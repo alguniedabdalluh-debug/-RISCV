@@ -209,21 +209,33 @@ def build_program(hex_path):
     for immediate, funct3, rd in immediate_ops:
         words.append(enc_i(immediate, 1, funct3, rd))
 
-    for _ in range(128):
-        rd = rng.choice(destinations)
-        rs1 = rng.choice(sources)
-        if rng.randrange(3) == 0:
-            funct7, funct3 = rng.choice(r_ops)
-            rs2 = rng.choice(sources)
-            words.append(enc_r(funct7, rs2, rs1, funct3, rd))
-        else:
-            funct3 = rng.choice((0, 2, 3, 4, 6, 7, 1, 5))
-            if funct3 in (1, 5):
-                shamt = rng.randrange(32)
-                immediate = shamt if funct3 == 1 or rng.randrange(2) == 0 else (0x400 | shamt)
+    def append_randomized_alu_stream(stream_rng):
+        for _ in range(128):
+            rd = stream_rng.choice(destinations)
+            rs1 = stream_rng.choice(sources)
+            if stream_rng.randrange(3) == 0:
+                funct7, funct3 = stream_rng.choice(r_ops)
+                rs2 = stream_rng.choice(sources)
+                words.append(enc_r(funct7, rs2, rs1, funct3, rd))
             else:
-                immediate = rng.randrange(-2048, 2048)
-            words.append(enc_i(immediate, rs1, funct3, rd))
+                funct3 = stream_rng.choice((0, 2, 3, 4, 6, 7, 1, 5))
+                if funct3 in (1, 5):
+                    shamt = stream_rng.randrange(32)
+                    immediate = shamt if funct3 == 1 or stream_rng.randrange(2) == 0 else (0x400 | shamt)
+                else:
+                    immediate = stream_rng.randrange(-2048, 2048)
+                words.append(enc_i(immediate, rs1, funct3, rd))
+
+    # Preserve the original first stream and add independent deterministic seeds.
+    # Using separate RNGs keeps the existing memory-address/payload stream unchanged.
+    randomized_seeds = (stress_seed, 0xA11CE001, 0x5EED1234, 0xC001D00D)
+    append_randomized_alu_stream(rng)
+    for extra_seed in randomized_seeds[1:]:
+        append_randomized_alu_stream(random.Random(extra_seed))
+    print(
+        f"INFO: DII randomized ALU/M coverage: {128 * len(randomized_seeds)} instructions "
+        f"across seeds {[hex(seed) for seed in randomized_seeds]}"
+    )
 
     # Every DII memory transaction writes a distinct deterministic,
     # non-zero 32-bit payload to a unique word. This exercises changing data
