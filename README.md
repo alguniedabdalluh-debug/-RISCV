@@ -62,7 +62,7 @@ These are deterministic, bounded simulation and structural checks. They do not e
 
 The current single-cycle core and demo wrapper use combinational instruction/data-memory reads. Intel MAX 10 M9K embedded memory supports fully synchronous SRAM modes and does **not** support asynchronous unregistered memory inputs ([Intel MAX 10 Embedded Memory User Guide](https://docs.altera.com/r/docs/683431/current/max-10-embedded-memory-user-guide/intel-max-10-embedded-memory-operation-modes?contentId=xqYpBW5UP4pS496i79iq0Q)). Therefore the 64 KiB asynchronous data RAM must not be assumed to infer into M9K while preserving the current timing contract. The exact resource mapping, Fitter result and timing are unknown until the target FPGA is selected and Quartus is run.
 
-This is recorded as an open architecture/platform decision in [ADR-002](docs/ADR-002_ASYNC_MEMORY_FPGA_FEASIBILITY.md). No board is selected and no shipping quote to Yemen has been verified. The RTL/simulation milestone is strongly validated; the physical FPGA implementation is not yet complete.
+This is recorded as an open architecture/platform decision in [ADR-002](docs/ADR-002_ASYNC_MEMORY_FPGA_FEASIBILITY.md) and tracked by [Issue #13](https://github.com/alguniedabdalluh-debug/-RISCV/issues/13). No board is selected and no shipping quote to Yemen has been verified. The RTL/simulation milestone is strongly validated; the physical FPGA implementation is not yet complete.
 
 ## Repository map
 
