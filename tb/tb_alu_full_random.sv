@@ -1,4 +1,4 @@
-\`timescale 1ns/1ps
+`timescale 1ns/1ps
 // Full-core RV32I ALU differential stress.
 // 10,000 vectors for each of ten R-type and nine I-type ALU operations.
 module tb_alu_full_random;
