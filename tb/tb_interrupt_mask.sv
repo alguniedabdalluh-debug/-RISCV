@@ -1,5 +1,5 @@
 `timescale 1ns/1ps
-// Regression for the two-flop external-interrupt synchronizer, global MIE
+// Regression for the two-flop external-interrupt synchronizer, MEIE and global MIE
 // masking, trap stacking, level deassertion, and MRET return behavior.
 module tb_interrupt_mask;
   logic imem_access_fault = 1'b0;
@@ -58,12 +58,12 @@ module tb_interrupt_mask;
       dmem[i] = 32'b0;
     end
 
-    // Configure direct trap vector and enable MEIE, but leave global MIE off.
+    // Configure direct trap vector while leaving MEIE and global MIE clear.
     imem[0] = enc_i(12'h100, 5'd0, 3'b000, 5'd1, 7'b0010011); // ADDI x1,256
     imem[1] = enc_csr(12'h305, 5'd1, 3'b001, 5'd0);           // CSRRW mtvec
-    imem[2] = {20'h00001, 5'd1, 7'b0110111};                  // LUI x1,1
-    imem[3] = enc_i(12'h800, 5'd1, 3'b000, 5'd1, 7'b0010011); // ADDI x1,-2048 => 0x800
-    imem[4] = enc_csr(12'h304, 5'd1, 3'b001, 5'd0);           // CSRRW mie
+    imem[2] = enc_i(12'd0, 5'd0, 3'b000, 5'd1, 7'b0010011);   // ADDI x1,0
+    imem[3] = enc_csr(12'h304, 5'd1, 3'b001, 5'd0);           // CSRRW mie,x1 -> MEIE=0
+    imem[4] = 32'h00000013;                                   // NOP
     imem[5] = 32'h0000006f;                                   // JAL x0,0
 
     // Keep several cycles in the self-loop so the external IRQ synchronizer
@@ -78,24 +78,38 @@ module tb_interrupt_mask;
     wait (pc_debug == 32'd20);
     repeat (3) @(posedge clk);
     #1;
-    check(dut.mie[11] === 1'b1, "MEIE configured");
+    check(dut.mie[11] === 1'b0, "MEIE initially masked");
     check(dut.mstatus[3] === 1'b0, "global MIE initially masked");
 
     ext_irq = 1;
     repeat (5) @(posedge clk);
     #1;
-    check(trap_taken === 1'b0, "global MIE masks synchronized external IRQ");
-    check(pc_debug == 32'd20, "masked IRQ does not redirect PC");
+    check(dut.ext_irq_sync === 1'b1, "external IRQ reaches synchronized pending state");
+    check(trap_taken === 1'b0, "MEIE masks synchronized external IRQ");
+    check(pc_debug == 32'd20, "MEIE-masked IRQ does not redirect PC");
 
-    // Enable global MIE using a real CSR instruction while the IRQ is pending.
-    imem[5] = enc_i(12'd8, 5'd0, 3'b000, 5'd1, 7'b0010011); // ADDI x1,8
-    imem[6] = enc_csr(12'h300, 5'd1, 3'b001, 5'd0);         // CSRRW mstatus
-    imem[7] = 32'h0000006f;                                 // JAL x0,0
+    // Enable MEIE while the request is pending; global MIE must still mask it.
+    imem[5] = {20'h00001, 5'd1, 7'b0110111};                  // LUI x1,1
+    imem[6] = enc_i(12'h800, 5'd1, 3'b000, 5'd1, 7'b0010011); // ADDI x1,-2048 => 0x800
+    imem[7] = enc_csr(12'h304, 5'd1, 3'b001, 5'd0);           // CSRRW mie
+    imem[8] = 32'h0000006f;                                   // JAL x0,0
+    wait (pc_debug == 32'd32);
+    repeat (5) @(posedge clk);
+    #1;
+    check(dut.mie[11] === 1'b1, "MEIE enabled while IRQ is pending");
+    check(dut.mstatus[3] === 1'b0, "global MIE remains masked");
+    check(trap_taken === 1'b0, "global MIE masks IRQ when MEIE is enabled");
+    check(pc_debug == 32'd32, "globally masked IRQ does not redirect PC");
+
+    // Enable global MIE using a real CSR instruction while the IRQ remains pending.
+    imem[8] = enc_i(12'd8, 5'd0, 3'b000, 5'd1, 7'b0010011); // ADDI x1,8
+    imem[9] = enc_csr(12'h300, 5'd1, 3'b001, 5'd0);         // CSRRW mstatus
+    imem[10] = 32'h0000006f;                                // JAL x0,0
     wait (trap_taken === 1'b1);
     @(posedge clk);
     #1;
     check(pc_debug == 32'h00000100, "direct-mode interrupt vector");
-    check(dut.mepc == 32'd28, "interrupt saves next instruction PC");
+    check(dut.mepc == 32'd40, "interrupt saves next instruction PC");
     check(dut.mcause == 32'h8000000b, "machine external interrupt cause");
     check(dut.mstatus[3] === 1'b0 && dut.mstatus[7] === 1'b1,
           "interrupt stacks MIE into MPIE");
@@ -107,7 +121,7 @@ module tb_interrupt_mask;
     wait (pc_debug == 32'h00000110);
     @(posedge clk);
     #1;
-    check(pc_debug == 32'd28, "MRET returns to interrupted instruction");
+    check(pc_debug == 32'd40, "MRET returns to interrupted instruction");
     check(dut.mstatus[3] === 1'b1, "MRET restores global MIE");
     check(dut.mstatus[7] === 1'b1, "MRET sets MPIE");
     check(dut.mstatus[12:11] == 2'b11, "MRET retains Machine-only MPP");
@@ -116,8 +130,8 @@ module tb_interrupt_mask;
     repeat (5) @(posedge clk);
     #1;
     check(trap_taken === 1'b0, "deasserted IRQ does not retrigger after MRET");
-    check(pc_debug == 32'd28, "execution remains at post-return loop");
-    $display("PASS: external IRQ synchronization, global masking, trap stacking, deassertion, and MRET");
+    check(pc_debug == 32'd40, "execution remains at post-return loop");
+    $display("PASS: external IRQ synchronization, MEIE/global masking, trap stacking, deassertion, and MRET");
     $finish;
   end
 endmodule
