@@ -102,6 +102,12 @@ jobs:
         run: |
           set -o pipefail
           vvp build/memory_access_faults_sim | tee build/memory_access_faults.log
+      - name: Compile randomized decoder X-safety regression
+        run: iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_decode_random_known -o build/decode_random_known_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_decode_random_known.sv
+      - name: Run randomized decoder X-safety regression
+        run: |
+          set -o pipefail
+          vvp build/decode_random_known_sim | tee build/decode_random_known.log
       - name: Compile extended RV32I testbench
         run: iverilog -g2012 -Wall -s tb_rv32i_extended -o build/rv32i_extended_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/rv32_retirement_trace_monitor.sv tb/tb_rv32i_extended.sv
       - name: Run extended RV32I tests
