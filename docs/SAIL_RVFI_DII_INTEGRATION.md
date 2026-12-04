@@ -208,7 +208,7 @@ certification.
 
 ## Current expanded direct DUT/Sail tandem — passed
 
-GitHub Actions [run #47367954602](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47367954602), exact PR #12 head `309ddf32c99034747e1760f5b8db60f52c850297`, passed all seven workflow jobs. The direct Sail 0.13.1/DUT campaign reported:
+GitHub Actions [run #47369857458](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47369857458), exact PR #12 head `346a153295ef042d9c148169ce6bdcfe2ef86e39`, passed all seven workflow jobs. The direct Sail 0.13.1/DUT campaign reported:
 
 - **26,238 directly injected instructions** matched packet-by-packet between DUT and Sail.
 - **512 deterministic randomized ALU/M instructions** across four fixed seeds: `0x0D11C0DE`, `0xA11CE001`, `0x5EED1234`, and `0xC001D00D`.
@@ -218,6 +218,10 @@ GitHub Actions [run #47367954602](https://github.com/alguniedabdalluh-debug/-RIS
 - Four synchronous trap/MRET scenarios remain in the Sail comparison. Asynchronous interrupt injection is not implemented in the DII endpoint; MEIE and global MIE masking are verified by the separate local interrupt regression.
 
 This is a substantially broader deterministic differential campaign, but it is still bounded testing rather than exhaustive execution of all 32-bit encodings or a formal proof of the complete core. The external TestRIG vengine and official RISC-V ACT certification have not been run.
+
+## Decoder known-state fuzz — passed
+
+The same exact-head CI run compiled and executed `tb_decode_random_known.sv` for **10,000 deterministic random 32-bit instruction words**. It checks that monitored decode, control, data, address and trap signals remain known; all 32 GPRs and machine CSR/counter/synchronizer state remain known; x0 remains zero; and faulting/illegal instructions do not generate register, CSR or memory write side effects. This is bounded random decode fuzz, not exhaustive coverage of the 2^32 possible encodings or every X-injection scenario.
 
 ## Current full-core arithmetic stress — passed
 
