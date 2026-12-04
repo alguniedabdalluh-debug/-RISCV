@@ -68,7 +68,7 @@ The direct tandem path additionally compares DUT and Sail execution packets,
 DUT source-register values against a Sail-result-based register scoreboard,
 all compared PC transitions, trap/halt/interrupt packet flags, and memory
 address/data/mask fields. The current deterministic program includes directed
-control-flow/CSR/RV32M scenarios, 128 seeded-random ALU/M instructions, and
+control-flow/CSR/RV32M scenarios, 512 seeded-random ALU/M instructions across four fixed seeds, and
 64 load/store round trips spread across all 16 pages and both halves of the
 64 KiB DII RAM.
 
@@ -160,8 +160,8 @@ Its `dii-tandem-reference` job reported:
   operations (all ten selected register-register ALU operations and all nine
   selected immediate ALU operations), all eight RV32M operations, signed
   overflow/divide-by-zero cases, all six Zicsr operations, all six branch
-  conditions in taken and not-taken cases, JAL/JALR, LUI/AUIPC, 128 seeded
-  pseudo-random ALU/M operations, and 64 store/load round trips.
+  conditions in taken and not-taken cases, JAL/JALR, LUI/AUIPC, 512 seeded
+  pseudo-random ALU/M operations across four fixed seeds, and 64 store/load round trips.
 - The 64 memory round trips cover all 16 pages and both halves of the 64 KiB
   DII memory window. Each transaction writes a guaranteed non-zero pattern to
   a unique word, with SB stores covering byte lanes 0..3, SH stores covering
@@ -190,9 +190,29 @@ Its `dii-tandem-reference` job reported:
   memory stress. Every one of those 64 addresses is loaded after reset and
   compared with zero; the final RAM word includes `0x8000FFFC`.
 
+The follow-up verification branch strengthens the 64 memory round trips: each
+store now uses a different deterministic, non-zero 32-bit payload generated
+from the same fixed seed. The payload is materialized with an LUI+ADDI pair,
+then compared through the direct Sail/DUT memory packet fields. The generator
+asserts that all 64 payloads are unique and non-zero. The reset probe continues
+to read every written word and require zero after EndOfTrace. This change is
+verification-only and does not modify the synthesizable processor RTL.
+
 The run also passed Icarus simulation and independent reference checks,
 Verilator lint and Booth tests, FPGA demo simulation, Yosys structural checks,
 the CSA invariant proof, and the original Sail trace-replay job. This remains
 a bounded deterministic verification campaign, not exhaustive state-space
 proof, external TestRIG vengine execution, or official RISC-V ACT
 certification.
+
+
+## Multi-seed randomized ALU/M extension — pending CI
+
+The direct DUT/Sail tandem stream now appends four independent deterministic
+randomized ALU/M substreams of 128 instructions each (512 total). The original
+seed remains first and the additional seeds are fixed constants, so a failure
+can be replayed exactly. Each generated instruction is sent to both the DUT and
+Sail and compared packet-by-packet. The separate memory RNG sequence is
+preserved, so the 64-address memory coverage and payload generation do not
+depend on the extra ALU/M draws. This extension is bounded randomized
+verification; it is not exhaustive ISA coverage or formal proof.
