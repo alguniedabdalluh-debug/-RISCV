@@ -7,7 +7,7 @@ module tb_m_extension_full_random;
   logic [3:0] dmem_wstrb;
   logic trap_taken;
   logic [31:0] pc_debug,retire_count_debug;
-  logic [31:0] imem[0:262143];
+  logic [31:0] imem[0:150003];
   logic [31:0] expected[0:99999],expected_pc[0:99999];
   logic [31:0] a_val,b_val,exp_val,rng_state;
   logic signed [63:0] product_ss,product_su;
@@ -16,7 +16,7 @@ module tb_m_extension_full_random;
 
   rv32im_zicsr_singlecycle_core dut(.*);
   always #5 clk=~clk;
-  always_comb begin imem_rdata=imem[imem_addr[18:2]]; dmem_rdata=32'b0; end
+  always_comb begin imem_rdata=imem[imem_addr[19:2]]; dmem_rdata=32'b0; end
 
   function automatic [31:0] xorshift32(input [31:0] value);
     reg [31:0] x;
