@@ -1,4 +1,4 @@
-\`timescale 1ns/1ps
+`timescale 1ns/1ps
 // Full-core RV32M randomized differential stress: 12,500 pairs x eight operations.
 module tb_m_extension_full_random;
   logic imem_access_fault=0, dmem_access_fault=0;
