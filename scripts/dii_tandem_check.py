@@ -243,8 +243,8 @@ def build_program(hex_path):
     # exactly replayable. Two locations are selected in each half of each page.
     memory_payload_values = set()
     memory_destinations = [r for r in range(1, 31) if r != 22]
-    lower_page_offsets = [rng.sample(list(range(0, 2048, 4)), 2) for _ in range(16)]
-    upper_page_offsets = [rng.sample(list(range(-2048, 0, 4)), 2) for _ in range(16)]
+    lower_page_offsets = [rng.sample(list(range(0, 2048, 4)), 32) for _ in range(16)]
+    upper_page_offsets = [rng.sample(list(range(-2048, 0, 4)), 32) for _ in range(16)]
     memory_probe_words = []
     memory_word_addresses = set()
     covered_pages = set()
@@ -253,11 +253,11 @@ def build_program(hex_path):
     covered_load_funct3 = set()
     covered_sb_lanes = set()
     covered_sh_lanes = set()
-    for index in range(64):
-        page = index // 4
-        upper_half = ((index // 2) % 2) == 1
+    for index in range(1024):
+        page = index // 64
+        upper_half = ((index // 32) % 2) == 1
         base_page = page + 1 if upper_half else page
-        half_slot = index % 2
+        half_slot = index % 32
         store_f3 = index % 3  # SB, SH, SW, evenly distributed
         word_offset = (upper_page_offsets[page] if upper_half else lower_page_offsets[page])[half_slot]
         lane_offset = (
@@ -305,10 +305,10 @@ def build_program(hex_path):
             covered_sh_lanes.add(offset & 3)
 
     expected_pages = set(range(16))
-    if (len(memory_probe_words) != 64 or len(memory_word_addresses) != 64
-            or len(memory_payload_values) != 64):
+    if (len(memory_probe_words) != 1024 or len(memory_word_addresses) != 1024
+            or len(memory_payload_values) != 1024):
         raise AssertionError(
-            "DII stress generator did not produce 64 unique words and payloads"
+            "DII stress generator did not produce 1,024 unique words and payloads"
         )
     if covered_pages != expected_pages or covered_halves != {0, 1}:
         raise AssertionError(
@@ -326,10 +326,84 @@ def build_program(hex_path):
             f"SH={sorted(covered_sh_lanes)}"
         )
     print(
-        "INFO: DII memory coverage: 16/16 pages, both halves, 64 unique word addresses, "
-        "SB lanes 0-3, SH lanes 0/2, 64 distinct non-zero 32-bit payloads, "
+        "INFO: DII memory coverage: 16/16 pages, both halves, 1,024 unique word addresses, "
+        "SB lanes 0-3, SH lanes 0/2, 1,024 distinct non-zero 32-bit payloads, "
         "SB/SH/SW stores and LB/LBU/LH/LHU/LW loads"
     )
+
+    # Randomized branch differential campaign. Each operand pair is tested
+    # with all six branch conditions; BEQ/BNE, BLT/BGE, and BLTU/BGEU are
+    # complementary, so every pair contributes taken and not-taken coverage.
+    branch_rng = random.Random(0xB16B00B5)
+    branch_conditions = (0, 1, 4, 5, 6, 7)
+    branch_taken = {funct3: 0 for funct3 in branch_conditions}
+    branch_not_taken = {funct3: 0 for funct3 in branch_conditions}
+    branch_boundaries = [
+        (0x00000000, 0x00000000),
+        (0x00000000, 0xFFFFFFFF),
+        (0xFFFFFFFF, 0x00000000),
+        (0x80000000, 0x7FFFFFFF),
+        (0x7FFFFFFF, 0x80000000),
+        (0x80000000, 0x80000000),
+        (0x7FFFFFFF, 0x7FFFFFFF),
+        (0xFFFFFFFF, 0xFFFFFFFF),
+        (0x00000001, 0x00000000),
+        (0x00000000, 0x00000001),
+    ]
+    for pair_index in range(2048):
+        if pair_index < len(branch_boundaries):
+            branch_a, branch_b = branch_boundaries[pair_index]
+        else:
+            branch_a = branch_rng.getrandbits(32)
+            branch_b = branch_rng.getrandbits(32)
+
+        for reg, value in ((1, branch_a), (2, branch_b)):
+            upper = ((value + 0x800) >> 12) & 0xfffff
+            lower = value & 0xfff
+            words.append(enc_lui(reg, upper))
+            words.append(enc_i(lower, reg, 0, reg))
+
+        signed_a = branch_a if branch_a < 0x80000000 else branch_a - 0x100000000
+        signed_b = branch_b if branch_b < 0x80000000 else branch_b - 0x100000000
+        for funct3 in branch_conditions:
+            if funct3 == 0:
+                taken_branch = branch_a == branch_b
+            elif funct3 == 1:
+                taken_branch = branch_a != branch_b
+            elif funct3 == 4:
+                taken_branch = signed_a < signed_b
+            elif funct3 == 5:
+                taken_branch = signed_a >= signed_b
+            elif funct3 == 6:
+                taken_branch = branch_a < branch_b
+            else:
+                taken_branch = branch_a >= branch_b
+            if taken_branch:
+                branch_taken[funct3] += 1
+            else:
+                branch_not_taken[funct3] += 1
+            words.append(enc_b(8, 2, 1, funct3))
+
+    if any(branch_taken[f3] == 0 or branch_not_taken[f3] == 0
+           for f3 in branch_conditions):
+        raise AssertionError(
+            f"incomplete randomized branch outcome coverage: taken={branch_taken}, "
+            f"not_taken={branch_not_taken}"
+        )
+    print(
+        "INFO: DII randomized branch coverage: 2,048 operand pairs x six conditions; "
+        f"taken={branch_taken}, not_taken={branch_not_taken}"
+    )
+
+    # Directed JALR bit-zero clearing and negative JAL immediate checks.
+    words.extend([
+        enc_lui(8, 0x80000),
+        enc_i(1, 8, 0, 8),                 # x8 = 0x80000001
+        enc_i(0, 8, 0, 29, 0x67),          # JALR clears bit 0 -> 0x80000000
+        enc_j(-4, 0),                     # negative JAL target -> 0x7FFFFFFC
+        enc_i(1, 0, 0, 1),               # x1 = 1
+        enc_b(-4, 1, 1, 0),               # taken negative branch, PC -= 4
+    ])
 
     # Synchronous exception and MRET campaign. The direct DII endpoint
     # executes each handler instruction at the architectural mtvec address.

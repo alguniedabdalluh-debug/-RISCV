@@ -40,7 +40,7 @@ The ROM and RAM are separate Harvard memories and intentionally share the same b
 - Out-of-range instruction fetches assert `imem_access_fault`; the core raises instruction access-fault cause 1 and records the faulting PC in `mtval`.
 - Out-of-range data reads return zero electrically but assert `dmem_access_fault`; valid loads/stores raise causes 5/7 and record the effective address in `mtval`. Faulting stores are suppressed, and misalignment/illegal-decode exceptions keep priority.
 
-The current single-cycle core has no memory ready/valid or wait-state interface. The combinational read behavior must be preserved unless the core and its pipeline/control contract are redesigned. In particular, do not assume that the 64 KiB array will infer embedded block RAM: asynchronous read behavior may map to logic or MLAB resources. Resource use, Fmax, and timing are device- and Quartus-version-dependent and have not yet been measured.
+The current single-cycle core has no memory ready/valid or wait-state interface. The selected asynchronous-read contract is an open physical implementation blocker: Intel MAX 10 M9K embedded memory supports fully synchronous SRAM and does not support asynchronous unregistered memory inputs. Therefore this 64 KiB `dmem` array must not be assumed to infer into M9K blocks while preserving the current single-cycle behavior. See [ADR-002](ADR-002_ASYNC_MEMORY_FPGA_FEASIBILITY.md) and [Issue #13](https://github.com/alguniedabdalluh-debug/-RISCV/issues/13) for the open choices (smaller logic RAM, external asynchronous SRAM, or an explicitly approved latency-aware architectural change). The combinational read behavior must be preserved unless the core and its pipeline/control contract are redesigned. In particular, do not assume that the 64 KiB array will infer embedded block RAM: asynchronous read behavior may map to logic or MLAB resources. Resource use, Fmax, and timing are device- and Quartus-version-dependent and have not yet been measured.
 
 ## Demo firmware
 
@@ -109,6 +109,8 @@ top. The testbench reads them hierarchically, avoiding unnecessary external
 pin assignments on boards with limited user I/O.
 
 ## Verification evidence and limits
+
+The latest stacked verification run [#47369857458](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47369857458), tested on PR #12 source head `346a153295ef042d9c148169ce6bdcfe2ef86e39`, passed all seven workflow jobs. Its `fpga-demo-system` job rebuilt and ran this wrapper's self-checking system testbench with Verilator and passed the Yosys structural/no-latch check. The same run passed 190,000 full-core ALU results, 100,000 full-core RV32M results, 10,000 decoder known-state fuzz vectors, the 26,238-event direct Sail/DUT comparison, Sail trace replay, Verilator lint, and the Booth CSA invariant.
 
 On 2026-12-03, GitHub Actions run [#432](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47153682461), commit `0cb7cece05c50418f05cd2c9476e6f66a758dc42`, completed with all seven jobs successful. The FPGA demo-specific job compiled the SystemVerilog top and testbench with Icarus, built and ran the self-checking system simulation with Verilator, and passed the Yosys structural check with no latches or structural errors. The system test checks the 18 retired firmware instructions, word 0/16/final RAM values, byte/halfword lane operations, x0, reset vector, PC, retirement count reset, and retention of RAM data across core reset.
 
