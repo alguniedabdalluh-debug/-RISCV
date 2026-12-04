@@ -119,7 +119,8 @@ module tb_alu_full_random;
           default:begin funct7=7'b0100000;funct3=5;exp_val=$signed(a_val)>>>imm12[4:0];end
         endcase
         record_expected(exp_val);
-        emit(enc_i({funct7,imm12[4:0]},5'd1,funct3,5'd3));
+        if(op_index>=6) emit(enc_i({funct7,imm12[4:0]},5'd1,funct3,5'd3));
+        else emit(enc_i(imm12,5'd1,funct3,5'd3));
       end
     end
     for(i=0;i<4;i=i+1) imem[p+i]=32'h00000013;
