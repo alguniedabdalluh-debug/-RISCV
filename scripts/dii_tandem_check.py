@@ -225,11 +225,11 @@ def build_program(hex_path):
                 immediate = rng.randrange(-2048, 2048)
             words.append(enc_i(immediate, rs1, funct3, rd))
 
-    # Every DII memory transaction writes a guaranteed non-zero value to a
-    # unique, word-aligned location. Two locations are selected randomly in
-    # each half of each 4 KiB page. The addresses are retained for an exact
-    # post-EndOfTrace zeroing check.
-    words.append(enc_i(0x5A5, 0, 0, 31))  # x31 = 0x000005A5 (non-zero store data)
+    # Every DII memory transaction writes a distinct deterministic,
+    # non-zero 32-bit payload to a unique word. This exercises changing data
+    # patterns as well as byte-lane placement; the fixed seed makes failures
+    # exactly replayable. Two locations are selected in each half of each page.
+    memory_payload_values = set()
     memory_destinations = [r for r in range(1, 31) if r != 22]
     lower_page_offsets = [rng.sample(list(range(0, 2048, 4)), 2) for _ in range(16)]
     upper_page_offsets = [rng.sample(list(range(-2048, 0, 4)), 2) for _ in range(16)]
@@ -264,6 +264,15 @@ def build_program(hex_path):
             (1 if ((index // 3) % 2 == 0) else 5) if store_f3 == 1 else 2
         )
         rd = rng.choice(memory_destinations)
+        payload = rng.getrandbits(32)
+        while payload == 0 or payload in memory_payload_values:
+            payload = rng.getrandbits(32)
+        memory_payload_values.add(payload)
+        # Split a full 32-bit value into an exact LUI + sign-extended ADDI pair.
+        payload_upper = ((payload + 0x800) >> 12) & 0xfffff
+        payload_lower = payload & 0xfff
+        words.append(enc_lui(31, payload_upper))
+        words.append(enc_i(payload_lower, 31, 0, 31))
         words.append(enc_lui(22, 0x80000 + base_page))
         words.append(enc_s(offset, 31, 22, store_f3))
         words.append(enc_i(offset, 22, load_f3, rd, 0x03))
@@ -284,8 +293,11 @@ def build_program(hex_path):
             covered_sh_lanes.add(offset & 3)
 
     expected_pages = set(range(16))
-    if len(memory_probe_words) != 64 or len(memory_word_addresses) != 64:
-        raise AssertionError("DII stress generator did not produce 64 unique memory words")
+    if (len(memory_probe_words) != 64 or len(memory_word_addresses) != 64
+            or len(memory_payload_values) != 64):
+        raise AssertionError(
+            "DII stress generator did not produce 64 unique words and payloads"
+        )
     if covered_pages != expected_pages or covered_halves != {0, 1}:
         raise AssertionError(
             f"DII memory page/half coverage incomplete: pages={sorted(covered_pages)}, "
@@ -303,7 +315,8 @@ def build_program(hex_path):
         )
     print(
         "INFO: DII memory coverage: 16/16 pages, both halves, 64 unique word addresses, "
-        "SB lanes 0-3, SH lanes 0/2, SB/SH/SW stores and LB/LBU/LH/LHU/LW loads"
+        "SB lanes 0-3, SH lanes 0/2, 64 distinct non-zero 32-bit payloads, "
+        "SB/SH/SW stores and LB/LBU/LH/LHU/LW loads"
     )
 
     # Synchronous exception and MRET campaign. The direct DII endpoint
@@ -341,7 +354,9 @@ def build_program(hex_path):
     ])
 
     print(f"INFO: deterministic DII stress seed=0x{stress_seed:08x}; "
-          "19 directed RV32I register/immediate ALU operations, 128 randomized ALU/M instructions, 64 memory round trips across all 16 pages and both halves, and four Sail-comparable synchronous trap/MRET cases")
+          "19 directed RV32I register/immediate ALU operations, 128 randomized ALU/M instructions, "
+          "64 memory round trips with distinct payloads across all 16 pages and both halves, "
+          "and four Sail-comparable synchronous trap/MRET cases")
     return words, memory_probe_words
 
 
