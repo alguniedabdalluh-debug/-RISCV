@@ -87,4 +87,4 @@ These are deterministic, bounded simulation and structural checks. They do not p
 - `feature/fpga-demo-system`: board-neutral FPGA demo top and Quartus starter project; Draft PR [#5](https://github.com/alguniedabdalluh-debug/-RISCV/pull/5).
 - `feature/test-rig-dii-endpoint`: direct DUT DII endpoint and Sail tandem verification extension; Draft PR [#6](https://github.com/alguniedabdalluh-debug/-RISCV/pull/6), targeting `feature/fpga-demo-system`.
 
-PR #8 remains Draft/unmerged. Historical PRs #3, #5 and #6 are separate earlier development tracks; review the current PR #8 and its CI evidence before merging. PR #8 does not establish board readiness or full ISA certification.
+The active review chain is PR #8 → PR #10 → PR #11 → PR #12. All remain Draft and unmerged; PR #12 is the latest full-verification branch stacked on the prior hardening and test changes. Historical PRs #1–#7 are earlier development tracks, not a substitute for reviewing this current chain. Passing CI does not establish board readiness, full-core formal proof, official ACT certification, or full ISA compliance.
