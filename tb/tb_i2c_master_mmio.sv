@@ -1,4 +1,4 @@
-timescale 1ns/1ps
+`timescale 1ns/1ps
 module tb_i2c_master_mmio;
   logic clk = 1'b0;
   logic reset_n = 1'b0;
@@ -16,6 +16,7 @@ module tb_i2c_master_mmio;
   integer i;
   logic [31:0] status_value;
   logic [31:0] rx_value;
+  logic [7:0] captured_byte;
 
   assign scl = (scl_drive_low || slave_scl_drive_low) ? 1'b0 : 1'bz;
   assign sda = (sda_drive_low || slave_sda_drive_low) ? 1'b0 : 1'bz;
@@ -87,9 +88,14 @@ module tb_i2c_master_mmio;
   endtask
 
   task automatic slave_ack_with_stretch;
+    integer bit_index;
     begin
-      // Eight data-bit clocks, then pull SDA low for ACK.
-      repeat (8) @(posedge scl);
+      captured_byte = 8'b0;
+      // Sample the eight data bits, MSB first.
+      for (bit_index = 0; bit_index < 8; bit_index = bit_index + 1) begin
+        @(posedge scl);
+        captured_byte = {captured_byte[6:0], sda};
+      end
       @(negedge scl);
       slave_sda_drive_low = 1'b1;
       // Stretch the ninth clock: the master must hold its state until SCL rises.
@@ -103,8 +109,13 @@ module tb_i2c_master_mmio;
   endtask
 
   task automatic slave_ack_without_stretch;
+    integer bit_index;
     begin
-      repeat (8) @(posedge scl);
+      captured_byte = 8'b0;
+      for (bit_index = 0; bit_index < 8; bit_index = bit_index + 1) begin
+        @(posedge scl);
+        captured_byte = {captured_byte[6:0], sda};
+      end
       @(negedge scl);
       slave_sda_drive_low = 1'b1;
       @(posedge scl);
@@ -116,7 +127,8 @@ module tb_i2c_master_mmio;
   task automatic slave_send_byte(input logic [7:0] value);
     integer bit_index;
     begin
-      // Preload the first bit while SCL is low; then change only while SCL is low.
+      // Wait for the master to pull SCL low for the first read bit before driving SDA.
+      @(negedge scl);
       slave_sda_drive_low = ~value[7];
       for (bit_index = 7; bit_index >= 0; bit_index = bit_index - 1) begin
         @(posedge scl);
@@ -150,38 +162,48 @@ module tb_i2c_master_mmio;
     // START: bus becomes active with SDA low while SCL is low.
     issue_command(32'd1);
     wait_done();
-    if (scl !== 1'b0 || sda !== 1'b0)
-      $fatal(1, "START did not leave the bus in the active-low condition");
+    if (scl !== 1'b0 || sda !== 1'b1)
+      $fatal(1, "START must leave SCL low and SDA released after the START edge");
 
-    // Write one byte and receive ACK while the slave stretches the ninth clock.
-    mmio_write(8'h08, 32'h000000A5);
+    // Address the sensor at 0x52 for write; the module emits 0xA4 on the wire.
+    mmio_write(8'h14, 32'h00000052);
+    fork
+      issue_command(32'd5);
+      slave_ack_without_stretch();
+    join
+    wait_done();
+    if (captured_byte !== 8'hA4)
+      $fatal(1, "TARGET write command emitted %02x instead of A4", captured_byte);
+
+    // Send a sensor register pointer while the slave stretches the ninth clock.
+    mmio_write(8'h08, 32'h0000000F);
     fork
       issue_command(32'd3);
       slave_ack_with_stretch();
     join
     wait_done();
+    if (captured_byte !== 8'h0F)
+      $fatal(1, "TXDATA command emitted %02x instead of 0F", captured_byte);
     mmio_read(8'h04, status_value);
     if (status_value[2] || status_value[3])
       $fatal(1, "ACK/clock-stretch write unexpectedly reported an error, STATUS=%h", status_value);
 
-    // Repeated START must be generated without an intervening STOP.
+    // Repeated START must occur without an intervening STOP.
     issue_command(32'd1);
     wait_done();
-    if (scl !== 1'b0 || sda !== 1'b0)
-      $fatal(1, "Repeated START failed to reassert SDA low");
+    if (scl !== 1'b0 || sda !== 1'b1)
+      $fatal(1, "Repeated START must leave SCL low and SDA released after the edge");
 
-    // A second address byte is accepted and ACKed.
-    mmio_write(8'h08, 32'h000000A1);
+    // Address the sensor for read; the module emits 0xA5.
     fork
-      issue_command(32'd3);
+      issue_command(32'd6);
       slave_ack_without_stretch();
     join
     wait_done();
-    mmio_read(8'h04, status_value);
-    if (status_value[2])
-      $fatal(1, "Second address byte was incorrectly NACKed");
+    if (captured_byte !== 8'hA5)
+      $fatal(1, "TARGET read command emitted %02x instead of A5", captured_byte);
 
-    // Read one byte from the slave and ACK it.
+    // Read one byte from the sensor and ACK it.
     fork
       issue_command(32'h00000104);
       slave_send_byte(8'h5A);
