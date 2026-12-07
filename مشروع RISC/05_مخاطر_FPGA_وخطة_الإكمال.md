@@ -68,7 +68,7 @@
 
 ## 5. العناصر المفتوحة رسميًا
 
-- [ADR-002](ADR-002_ASYNC_MEMORY_FPGA_FEASIBILITY.md) — قرار عقد الذاكرة.
+- [ADR-002](../docs/ADR-002_ASYNC_MEMORY_FPGA_FEASIBILITY.md) — قرار عقد الذاكرة.
 - [Issue #13](https://github.com/alguniedabdalluh-debug/-RISCV/issues/13) — معالجة توافق asynchronous memory مع FPGA.
 - لا توجد نتيجة Quartus synthesis أو Fitter أو TimeQuest.
 - لا توجد .sof.
