@@ -166,6 +166,11 @@ def build_program(hex_path):
              (5, 2, 1), (6, 1, 2), (7, 2, 1)]
     not_taken = [(0, 1, 2), (1, 1, 1), (4, 2, 1),
                  (5, 1, 2), (6, 2, 1), (7, 1, 2)]
+    expected_branch_funct3 = {0, 1, 4, 5, 6, 7}
+    if ({f3 for f3, _, _ in taken} != expected_branch_funct3
+            or {f3 for f3, _, _ in not_taken} != expected_branch_funct3
+            or len(taken) != 6 or len(not_taken) != 6):
+        raise AssertionError("directed branch matrix must include all six conditions in both outcomes")
     for funct3, rs1, rs2 in taken + not_taken:
         words.append(enc_b(8, rs2, rs1, funct3))
         words.append(NOP)
@@ -198,6 +203,12 @@ def build_program(hex_path):
         (0x00, 0), (0x20, 0), (0x00, 1), (0x00, 2), (0x00, 3),
         (0x00, 4), (0x00, 5), (0x20, 5), (0x00, 6), (0x00, 7),
     ]
+    expected_base_r_ops = {
+        (0x00, 0), (0x20, 0), (0x00, 1), (0x00, 2), (0x00, 3),
+        (0x00, 4), (0x00, 5), (0x20, 5), (0x00, 6), (0x00, 7),
+    }
+    if set(base_r_ops) != expected_base_r_ops or len(base_r_ops) != 10:
+        raise AssertionError(f"base R-type ALU coverage mismatch: {base_r_ops!r}")
     for index, (funct7, funct3) in enumerate(base_r_ops):
         words.append(enc_r(funct7, 2, 1, funct3, 12 + index))
 
@@ -206,6 +217,9 @@ def build_program(hex_path):
         (-13, 4, 25), (-13, 6, 26), (-13, 7, 27),
         (1, 1, 28), (1, 5, 29), (0x401, 5, 30),
     ]
+    expected_immediate_funct3 = {0, 1, 2, 3, 4, 5, 6, 7}
+    if {funct3 for _, funct3, _ in immediate_ops} != expected_immediate_funct3 or len(immediate_ops) != 9:
+        raise AssertionError(f"base I-type ALU coverage mismatch: {immediate_ops!r}")
     for immediate, funct3, rd in immediate_ops:
         words.append(enc_i(immediate, 1, funct3, rd))
 
@@ -440,8 +454,9 @@ def build_program(hex_path):
     ])
 
     print(f"INFO: deterministic DII stress seed=0x{stress_seed:08x}; "
-          "19 directed RV32I register/immediate ALU operations, 128 randomized ALU/M instructions, "
-          "64 memory round trips with distinct payloads across all 16 pages and both halves, "
+          "19 directed RV32I register/immediate ALU operations, 512 randomized ALU/M instructions "
+          "across four fixed seeds, 1,024 memory round trips with distinct payloads across all "
+          "16 pages and both halves, 2,048 random operand pairs across six branch conditions, "
           "and four Sail-comparable synchronous trap/MRET cases")
     return words, memory_probe_words
 
