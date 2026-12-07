@@ -7,9 +7,9 @@
 
 > Read this file first when continuing the project in a new conversation. Treat the exact head SHA and CI evidence below as the state boundary. Do not assume that unmerged draft pull requests are part of the default branch. Do not claim physical FPGA completion.
 
-## 0. Latest documentation-synchronized repository head
+## 0. Latest repository head and verification snapshot
 
-The current repository branch head is `e796bee24921769cd8ccb65a00a5f5b019c6c07a`. CI #648 (run `47946217503`) completed 7/7 successfully on that head. This is a documentation/library/workflow synchronization after the RTL head `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`; it does not change processor or I2C RTL. The run repeated the full test workflow, and Icarus re-confirmed the I2C standalone and CPU/sensor integration PASS messages. The library guard passed with 11 required files, 53 instructions (39/8/6), 102 validation rows, synchronized CSV copies, and all README internal links resolving.
+The current repository branch head is `568da33fb28e27e50b1c116c1e7d768d00581a94`. CI #653 (run `47947473234`) completed 7/7 successfully on this head. This is a documentation/workflow release marker after the RTL head `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`; it does not change processor or I2C RTL. CI #653 repeated the full workflow, and Icarus re-confirmed I2C standalone and CPU/sensor integration PASS. The library guard passed with 11 required files, 53 instructions (39/8/6), 102 validation rows, synchronized CSV copies, and all README internal links resolving. CI #648 (e796bee...) is retained as the prior full documentation-sync result.
 
 ## 1. Executive status
 
