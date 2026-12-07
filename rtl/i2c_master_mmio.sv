@@ -42,6 +42,7 @@ module i2c_master_mmio #(
   logic [7:0] tx_shift, rx_shift;
   logic [3:0] bit_count;
   logic [31:0] divider_count, timeout_count;
+  logic [31:0] clkdiv_write_value;
   logic busy, done_status, nack_status, timeout_status, cmd_err_status;
   logic bus_active, ack_after_read;
   logic mmio_write;
@@ -79,6 +80,7 @@ module i2c_master_mmio #(
   end
 
   assign mmio_write = mmio_sel && mmio_we && (|mmio_wstrb);
+  assign clkdiv_write_value = merge_bytes(clkdiv_reg, mmio_wdata, mmio_wstrb) & 32'h0000FFFF;
   assign wait_for_bus_free = (state == ST_START_WAIT);
   assign wait_for_scl =
       (state == ST_START_WAIT) ||
@@ -98,13 +100,13 @@ module i2c_master_mmio #(
       case (mmio_addr)
         8'h00: mmio_rdata = ctrl_reg;
         8'h04: mmio_rdata = {26'b0, bus_active, cmd_err_status, timeout_status, nack_status, done_status, busy};
-        8'h08: mmio_rdata = tx_reg;
-        8'h0C: mmio_rdata = rx_reg;
-        8'h10: mmio_rdata = clkdiv_reg;
-        8'h14: mmio_rdata = target_reg;
-        8'h18: mmio_rdata = last_cmd_reg;
-        8'h1C: mmio_rdata = irq_en_reg;
-        8'h20: mmio_rdata = {27'b0, cmd_err_status, timeout_status, nack_status, done_status, 1'b0};
+        8'h08: mmio_rdata = {24'b0, tx_reg[7:0]};
+        8'h0C: mmio_rdata = {24'b0, rx_reg[7:0]};
+        8'h10: mmio_rdata = {16'b0, clkdiv_reg[15:0]};
+        8'h14: mmio_rdata = {25'b0, target_reg[6:0]};
+        8'h18: mmio_rdata = last_cmd_reg & 32'h00000107;
+        8'h1C: mmio_rdata = irq_en_reg & 32'h0000000F;
+        8'h20: mmio_rdata = {27'b0, cmd_err_status, timeout_status, nack_status, done_status, irq};
         default: mmio_rdata = 32'b0;
       endcase
     end
@@ -222,10 +224,32 @@ module i2c_master_mmio #(
       // MMIO programming path.
       if (mmio_write) begin
         case (mmio_addr)
-          8'h00: ctrl_reg   <= merge_bytes(ctrl_reg, mmio_wdata, mmio_wstrb) & 32'h00000001;
-          8'h08: tx_reg     <= merge_bytes(tx_reg, mmio_wdata, mmio_wstrb);
-          8'h10: clkdiv_reg <= merge_bytes(clkdiv_reg, mmio_wdata, mmio_wstrb);
-          8'h14: target_reg <= merge_bytes(target_reg, mmio_wdata, mmio_wstrb) & 32'h0000007F;
+          8'h00: begin
+            if ((state == ST_IDLE) && !busy && !bus_active)
+              ctrl_reg <= merge_bytes(ctrl_reg, mmio_wdata, mmio_wstrb) & 32'h00000001;
+            else
+              cmd_err_status <= 1'b1;
+          end
+          8'h08: begin
+            // TXDATA may be preloaded in IDLE or updated between bytes in
+            // ACTIVE_IDLE, but never while a byte command is in flight.
+            if (!busy)
+              tx_reg <= merge_bytes(tx_reg, mmio_wdata, mmio_wstrb) & 32'h000000FF;
+            else
+              cmd_err_status <= 1'b1;
+          end
+          8'h10: begin
+            if ((state == ST_IDLE) && !busy && !bus_active && (clkdiv_write_value[15:0] != 16'b0))
+              clkdiv_reg <= clkdiv_write_value;
+            else
+              cmd_err_status <= 1'b1;
+          end
+          8'h14: begin
+            if ((state == ST_IDLE) && !busy && !bus_active)
+              target_reg <= merge_bytes(target_reg, mmio_wdata, mmio_wstrb) & 32'h0000007F;
+            else
+              cmd_err_status <= 1'b1;
+          end
           8'h1C: irq_en_reg <= merge_bytes(irq_en_reg, mmio_wdata, mmio_wstrb) & 32'h0000000F;
           8'h04, 8'h20: begin
             if (mmio_wstrb[0]) begin
@@ -237,6 +261,9 @@ module i2c_master_mmio #(
           end
           default: ;
         endcase
+        // A second command cannot pre-empt an active byte or bus phase.
+        if ((mmio_addr == 8'h18) && mmio_wstrb[0] && busy)
+          cmd_err_status <= 1'b1;
       end
 
       if ((state == ST_IDLE) || (state == ST_ACTIVE_IDLE)) begin
@@ -244,7 +271,7 @@ module i2c_master_mmio #(
         timeout_count <= 32'b0;
         if (mmio_write && (mmio_addr == 8'h18) && mmio_wstrb[0] && !busy) begin
           if (ctrl_reg[0]) begin
-            last_cmd_reg   <= mmio_wdata;
+            last_cmd_reg   <= mmio_wdata & 32'h00000107;
             busy           <= 1'b1;
             done_status    <= 1'b0;
             nack_status    <= 1'b0;
