@@ -235,7 +235,7 @@ module i2c_master_mmio #(
         endcase
       end
 
-      if (state == ST_IDLE) begin
+      if ((state == ST_IDLE) || (state == ST_ACTIVE_IDLE)) begin
         divider_count <= 32'b0;
         timeout_count <= 32'b0;
         if (mmio_write && (mmio_addr == 8'h18) && mmio_wstrb[0] && !busy) begin
