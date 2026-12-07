@@ -1,5 +1,14 @@
 # RISC-V Graduation Project
 
+## Latest exact-head verification update — 2026-12-07
+
+GitHub Actions [run #47923474765](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47923474765) completed **7/7 success** on exact SHA `fa797a5b2a6099cdf08cff766345f6ced8416cc8` in branch `feature/formal-csa-probe-fix`.
+
+All jobs passed: Icarus simulation, Verilator lint, FPGA demo, Formal CSA invariant, direct DUT/Sail DII tandem, Yosys structural check, and Sail RVFI-DII replay. The formal job was corrected to use FORMAL-only packed output probes for the 17 Booth partial products and final two CSA rows. The Yosys SMTBMC log reports `Status: PASSED` without the prior unsupported hierarchical-array warnings.
+
+This is still bounded verification. The formal assertion proves the modular sum-preservation property of the CSA reduction tree only; it does not prove Booth recoding correctness, complete multiplier equivalence, full-core formal equivalence, Quartus fit, timing closure, or board operation. Draft PR [#15](https://github.com/alguniedabdalluh-debug/-RISCV/pull/15) is open and unmerged.
+
+
 ## Approved design target
 
 - 32-bit single-cycle RISC-V processor in SystemVerilog.

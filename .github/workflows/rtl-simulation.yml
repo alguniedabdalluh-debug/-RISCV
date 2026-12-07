@@ -153,6 +153,29 @@ jobs:
             tb/booth_radix4.gtkw
           if-no-files-found: ignore
 
+      - name: Upload latest RISC project library snapshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: project-risc-library-snapshot
+          path: |
+            README.md
+            docs/IMPLEMENTATION_STATUS.md
+            docs/ARCHITECTURE_AND_INTERFACE.md
+            docs/INSTRUCTION_MATRIX_53.csv
+            docs/VALIDATION_TEST_MATRIX.csv
+            scripts/check_instruction_matrix.py
+            scripts/check_risc_library.py
+            rtl/rv32im_zicsr_singlecycle_core.sv
+            rtl/rv32m_booth_radix4.sv
+            rtl/rv32_fpga_demo_top.sv
+            firmware/demo.hex
+            tb/tb_top.sv
+            tb/tb_fpga_demo_top.sv
+            formal/booth_csa_formal.sv
+            مشروع RISC/**
+          if-no-files-found: error
+
   sail-rvfi-dii-reference:
     needs: iverilog-simulation
     runs-on: ubuntu-latest
