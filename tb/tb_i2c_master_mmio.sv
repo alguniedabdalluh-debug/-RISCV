@@ -13,15 +13,24 @@ module tb_i2c_master_mmio;
   logic slave_sda_drive_low = 1'b0;
   tri1 scl;
   tri1 sda;
-  integer i;
   logic [31:0] status_value;
   logic [31:0] rx_value;
-  logic [7:0] captured_byte;
+  integer start_count = 0;
+  integer stop_count = 0;
+  integer i;
 
   assign scl = (scl_drive_low || slave_scl_drive_low) ? 1'b0 : 1'bz;
   assign sda = (sda_drive_low || slave_sda_drive_low) ? 1'b0 : 1'bz;
 
   always #5 clk = ~clk;
+
+  // START and STOP are defined only by SDA transitions while SCL is HIGH.
+  always @(negedge sda) begin
+    if (scl === 1'b1) start_count = start_count + 1;
+  end
+  always @(posedge sda) begin
+    if (scl === 1'b1) stop_count = stop_count + 1;
+  end
 
   i2c_master_mmio #(
     .CLK_HZ(1_000_000),
@@ -87,49 +96,45 @@ module tb_i2c_master_mmio;
     end
   endtask
 
-  task automatic slave_ack_with_stretch;
+  // Target receives one MSB-first byte and ACKs it. stretch_cycles=0 means
+  // normal ACK; otherwise it holds SCL low during the ninth clock.
+  task automatic slave_receive_and_ack(
+    input logic [7:0] expected,
+    input integer stretch_cycles
+  );
+    logic [7:0] observed;
     integer bit_index;
     begin
-      captured_byte = 8'b0;
-      // Sample the eight data bits, MSB first.
-      for (bit_index = 0; bit_index < 8; bit_index = bit_index + 1) begin
+      observed = 8'b0;
+      for (bit_index = 7; bit_index >= 0; bit_index = bit_index - 1) begin
         @(posedge scl);
-        captured_byte = {captured_byte[6:0], sda};
+        observed[bit_index] = sda;
+        @(negedge scl);
       end
-      @(negedge scl);
+      if (observed !== expected)
+        $fatal(1, "I2C WRITE byte mismatch: expected=%02h observed=%02h", expected, observed);
+
       slave_sda_drive_low = 1'b1;
-      // Stretch the ninth clock: the master must hold its state until SCL rises.
-      slave_scl_drive_low = 1'b1;
-      repeat (12) @(posedge clk);
-      slave_scl_drive_low = 1'b0;
+      if (stretch_cycles > 0) begin
+        slave_scl_drive_low = 1'b1;
+        repeat (stretch_cycles) @(posedge clk);
+        slave_scl_drive_low = 1'b0;
+      end
       @(posedge scl);
+      if (sda !== 1'b0)
+        $fatal(1, "Target ACK was not present during the ninth clock");
       @(negedge scl);
       slave_sda_drive_low = 1'b0;
     end
   endtask
 
-  task automatic slave_ack_without_stretch;
+  // Target transmits a byte, then checks the controller's ACK/NACK response.
+  task automatic slave_send_byte(
+    input logic [7:0] value,
+    input logic expect_ack
+  );
     integer bit_index;
     begin
-      captured_byte = 8'b0;
-      for (bit_index = 0; bit_index < 8; bit_index = bit_index + 1) begin
-        @(posedge scl);
-        captured_byte = {captured_byte[6:0], sda};
-      end
-      @(negedge scl);
-      slave_sda_drive_low = 1'b1;
-      @(posedge scl);
-      @(negedge scl);
-      slave_sda_drive_low = 1'b0;
-    end
-  endtask
-
-  task automatic slave_send_byte(input logic [7:0] value);
-    integer bit_index;
-    begin
-      // The master already holds SCL low between address and data phases.
-      // Wait until it has accepted the READ command, then preload bit 7.
-      wait (dut.state == 5'd15); // ST_READ_LOW
       slave_sda_drive_low = ~value[7];
       for (bit_index = 7; bit_index >= 0; bit_index = bit_index - 1) begin
         @(posedge scl);
@@ -137,11 +142,13 @@ module tb_i2c_master_mmio;
         if (bit_index > 0)
           slave_sda_drive_low = ~value[bit_index-1];
         else
-          slave_sda_drive_low = 1'b0; // Release SDA for the master's ACK.
+          slave_sda_drive_low = 1'b0; // Release SDA for the controller's response.
       end
       @(posedge scl);
-      if (sda !== 1'b0)
-        $fatal(1, "Master did not ACK the received byte when CMD[8]=1");
+      if (expect_ack && (sda !== 1'b0))
+        $fatal(1, "Controller did not ACK the received byte");
+      if (!expect_ack && (sda !== 1'b1))
+        $fatal(1, "Controller did not NACK the final received byte");
       @(negedge scl);
       slave_sda_drive_low = 1'b0;
     end
@@ -155,84 +162,94 @@ module tb_i2c_master_mmio;
     reset_n = 1'b1;
     repeat (3) @(posedge clk);
 
-    // Enable the peripheral and program a short divider for simulation.
+    // Enable I2C, set short simulation timing and enable all IRQ causes.
     mmio_write(8'h00, 32'h00000001);
     mmio_write(8'h10, 32'd2);
+    mmio_write(8'h14, 32'h00000050); // 7-bit target address 0x50
     mmio_write(8'h1C, 32'h00000007);
 
-    // START: bus becomes active with SDA low while SCL is low.
+    // START: SDA falls while SCL is high; the controller then holds SCL low
+    // and releases SDA during the active transaction.
     issue_command(32'd1);
     wait_done();
     if (scl !== 1'b0 || sda !== 1'b1)
-      $fatal(1, "START must leave SCL low and SDA released after the START edge");
+      $fatal(1, "START did not enter active-low SCL / released-SDA state");
+    if (start_count != 1)
+      $fatal(1, "Expected one START edge, observed %0d", start_count);
 
-    // Address the sensor at 0x52 for write; the module emits 0xA4 on the wire.
-    mmio_write(8'h14, 32'h00000052);
+    // Send the programmed 7-bit address plus W bit (0x50 << 1 = 0xA0).
+    // The target stretches SCL during the ACK clock.
     fork
       issue_command(32'd5);
-      slave_ack_without_stretch();
+      slave_receive_and_ack(8'hA0, 12);
     join
     wait_done();
-    if (captured_byte !== 8'hA4)
-      $fatal(1, "TARGET write command emitted %02x instead of A4", captured_byte);
-
-    // Send a sensor register pointer while the slave stretches the ninth clock.
-    mmio_write(8'h08, 32'h0000000F);
-    fork
-      issue_command(32'd3);
-      slave_ack_with_stretch();
-    join
-    wait_done();
-    if (captured_byte !== 8'h0F)
-      $fatal(1, "TXDATA command emitted %02x instead of 0F", captured_byte);
     mmio_read(8'h04, status_value);
     if (status_value[2] || status_value[3])
-      $fatal(1, "ACK/clock-stretch write unexpectedly reported an error, STATUS=%h", status_value);
+      $fatal(1, "Address ACK/clock stretching reported an error, STATUS=%h", status_value);
 
-    // Repeated START must occur without an intervening STOP.
-    issue_command(32'd1);
-    wait_done();
-    if (scl !== 1'b0 || sda !== 1'b1)
-      $fatal(1, "Repeated START must leave SCL low and SDA released after the edge");
-
-    // Address the sensor for read; the module emits 0xA5.
+    // Write a payload byte without STOP; the bus must remain active.
+    mmio_write(8'h08, 32'h000000A5);
     fork
-      issue_command(32'd6);
-      slave_ack_without_stretch();
+      issue_command(32'd3);
+      slave_receive_and_ack(8'hA5, 0);
     join
     wait_done();
-    if (captured_byte !== 8'hA5)
-      $fatal(1, "TARGET read command emitted %02x instead of A5", captured_byte);
+    if (scl !== 1'b0 || sda !== 1'b1)
+      $fatal(1, "Byte completion incorrectly released the bus / generated STOP");
 
-    // Read one byte from the sensor and ACK it.
+    // Repeated START followed by the programmed address plus R bit (0xA1).
+    issue_command(32'd1);
+    wait_done();
+    if (start_count != 2)
+      $fatal(1, "Repeated START not detected; start_count=%0d", start_count);
+
+    fork
+      issue_command(32'd6);
+      slave_receive_and_ack(8'hA1, 0);
+    join
+    wait_done();
+
+    // Receive one byte and ACK because another byte follows.
     fork
       issue_command(32'h00000104);
-      slave_send_byte(8'h5A);
+      slave_send_byte(8'h5A, 1'b1);
     join
     wait_done();
     mmio_read(8'h0C, rx_value);
     if (rx_value[7:0] !== 8'h5A)
       $fatal(1, "Read data mismatch: expected 5A, got %h", rx_value);
 
-    // STOP: both open-drain lines are released and rise through pull-ups.
+    // Receive the final byte and NACK it as required before STOP.
+    fork
+      issue_command(32'h00000004);
+      slave_send_byte(8'hC3, 1'b0);
+    join
+    wait_done();
+    mmio_read(8'h0C, rx_value);
+    if (rx_value[7:0] !== 8'hC3)
+      $fatal(1, "Second read data mismatch: expected C3, got %h", rx_value);
+
+    // STOP: SDA rises while SCL is high and the controller releases the bus.
     issue_command(32'd2);
     wait_done();
     if (scl !== 1'b1 || sda !== 1'b1)
       $fatal(1, "STOP did not release both bus lines");
+    if (stop_count != 1)
+      $fatal(1, "Expected one STOP edge, observed %0d", stop_count);
 
-    // NACK: no slave drives SDA during the ninth clock.
+    // NACK handling: leave SDA released during the address ACK bit.
     issue_command(32'd1);
     wait_done();
-    mmio_write(8'h08, 32'h00000055);
-    issue_command(32'd3);
+    issue_command(32'd5);
     wait_done();
     mmio_read(8'h04, status_value);
     if (!status_value[2])
-      $fatal(1, "Missing-slave write did not set NACK status");
+      $fatal(1, "Missing target ACK did not set NACK status");
     issue_command(32'd2);
     wait_done();
 
-    // Stuck-low SCL must time out and leave the controller non-busy.
+    // A target holding SCL low prevents START and must trigger timeout.
     slave_scl_drive_low = 1'b1;
     issue_command(32'd1);
     wait_done();
@@ -241,11 +258,14 @@ module tb_i2c_master_mmio;
       $fatal(1, "Stuck-low SCL did not produce a clean timeout, STATUS=%h", status_value);
     slave_scl_drive_low = 1'b0;
 
-    // IRQ is level-sensitive to enabled sticky status causes.
+    // Timeout IRQ is level-sensitive; W1C clears the pending source.
     if (!irq)
-      $fatal(1, "Timeout interrupt was not asserted while timeout IRQ was enabled");
+      $fatal(1, "Timeout interrupt was not asserted while enabled");
+    mmio_write(8'h20, 32'h00000008);
+    if (irq)
+      $fatal(1, "IRQ did not deassert after clearing timeout status");
 
-    $display("PASS I2C MMIO master: START, repeated START, STOP, MSB-first WRITE+ACK, READ+ACK, clock stretching, NACK and timeout");
+    $display("PASS I2C MMIO master: START, repeated START, STOP, 7-bit address W/R, MSB-first WRITE/READ, ACK/NACK, clock stretching, timeout and IRQ W1C");
     $finish;
   end
 
