@@ -37,7 +37,8 @@ module i2c_master_mmio #(
   } state_t;
 
   state_t state;
-  logic [31:0] ctrl_reg, tx_reg, rx_reg, clkdiv_reg, target_reg, irq_en_reg;
+  logic [31:0] ctrl_reg, clkdiv_reg, target_reg, irq_en_reg;
+  logic [7:0] tx_reg, rx_reg;
   logic [31:0] last_cmd_reg;
   logic [7:0] tx_shift, rx_shift;
   logic [3:0] bit_count;
@@ -100,8 +101,8 @@ module i2c_master_mmio #(
       case (mmio_addr)
         8'h00: mmio_rdata = ctrl_reg;
         8'h04: mmio_rdata = {26'b0, bus_active, cmd_err_status, timeout_status, nack_status, done_status, busy};
-        8'h08: mmio_rdata = {24'b0, tx_reg[7:0]};
-        8'h0C: mmio_rdata = {24'b0, rx_reg[7:0]};
+        8'h08: mmio_rdata = {24'b0, tx_reg};
+        8'h0C: mmio_rdata = {24'b0, rx_reg};
         8'h10: mmio_rdata = {16'b0, clkdiv_reg[15:0]};
         8'h14: mmio_rdata = {25'b0, target_reg[6:0]};
         8'h18: mmio_rdata = last_cmd_reg & 32'h00000107;
@@ -202,8 +203,8 @@ module i2c_master_mmio #(
     if (!reset_n) begin
       state          <= ST_IDLE;
       ctrl_reg       <= 32'b0;
-      tx_reg         <= 32'b0;
-      rx_reg         <= 32'b0;
+      tx_reg         <= 8'b0;
+      rx_reg         <= 8'b0;
       clkdiv_reg     <= DEFAULT_DIVIDER;
       target_reg     <= 32'b0;
       irq_en_reg     <= 32'b0;
@@ -234,7 +235,7 @@ module i2c_master_mmio #(
             // TXDATA may be preloaded in IDLE or updated between bytes in
             // ACTIVE_IDLE, but never while a byte command is in flight.
             if (!busy)
-              tx_reg <= merge_bytes(tx_reg, mmio_wdata, mmio_wstrb) & 32'h000000FF;
+              if (mmio_wstrb[0]) tx_reg <= mmio_wdata[7:0];
             else
               cmd_err_status <= 1'b1;
           end
@@ -389,7 +390,7 @@ module i2c_master_mmio #(
               ST_READ_ACK_LOW: state <= ST_READ_ACK_HIGH;
               ST_READ_ACK_HIGH: state <= ST_READ_END;
               ST_READ_END: begin
-                rx_reg <= {24'b0, rx_shift[7:0]};
+                rx_reg <= rx_shift;
                 state <= ST_ACTIVE_IDLE;
                 busy <= 1'b0;
                 done_status <= 1'b1;
