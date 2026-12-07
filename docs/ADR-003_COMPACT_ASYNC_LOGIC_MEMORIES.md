@@ -3,7 +3,8 @@
 - Status: RTL and CI verified on exact head; physical fit remains unverified.
 - Date: 2026-12-07.
 - Branch: `feature/compact-async-logic-memory`.
-- Parent exact-head baseline: PR #12, SHA `566f20b06774b57029aed9800c7d31728dc83adb`, CI run #552 (7/7).\n- Compact-memory exact-head verification: CI #568, SHA `3a97bb1f9a8ffc3bb017487dde41c930c82a4565`, 7/7.
+- Parent exact-head baseline: PR #12, SHA `566f20b06774b57029aed9800c7d31728dc83adb`, CI run #552 (7/7).
+- Compact-memory exact-head verification: CI #568, SHA `3a97bb1f9a8ffc3bb017487dde41c930c82a4565`, 7/7.
 
 ## Context
 
