@@ -44,6 +44,7 @@ module rv32_mmio_i2c_demo_top #(
   logic trap_taken;
   logic [1:0] reset_release_sync;
   logic core_reset_n;
+  logic ram_write_reset_n;
   integer init_index, lane_index;
   logic [31:0] pc_debug_internal, retire_count_internal;
 
@@ -58,6 +59,14 @@ module rv32_mmio_i2c_demo_top #(
   always_ff @(posedge clk or negedge reset_n) begin
     if (!reset_n) reset_release_sync <= 2'b00;
     else reset_release_sync <= {reset_release_sync[0], 1'b1};
+  end
+
+  // Separate synchronous RAM write-enable release avoids using the async
+  // core reset net as a synchronous data-path qualifier. It becomes active
+  // no earlier than the core's second-stage reset release.
+  always_ff @(posedge clk or negedge reset_n) begin
+    if (!reset_n) ram_write_reset_n <= 1'b0;
+    else ram_write_reset_n <= reset_release_sync[0];
   end
 
   initial begin
@@ -86,7 +95,7 @@ module rv32_mmio_i2c_demo_top #(
                       ram_select ? dmem[(dmem_addr - RAM_BASE) >> 2] : 32'b0;
 
   always_ff @(posedge clk) begin
-    if (core_reset_n && ram_select) begin
+    if (ram_write_reset_n && ram_select) begin
       for (lane_index = 0; lane_index < 4; lane_index = lane_index + 1)
         if (dmem_wstrb[lane_index])
           dmem[(dmem_addr - RAM_BASE) >> 2][8*lane_index +: 8]
