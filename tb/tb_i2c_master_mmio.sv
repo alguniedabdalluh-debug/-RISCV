@@ -166,17 +166,29 @@ module tb_i2c_master_mmio;
     mmio_write(8'h00, 32'h00000001);
     mmio_write(8'h10, 32'd4);
     mmio_write(8'h14, 32'h00000050); // 7-bit target address 0x50
-    mmio_write(8'h1C, 32'h00000007);
+    mmio_write(8'h1C, 32'h0000000F);
 
-    // Commands that require a bus transaction must be rejected before START.
+    // A disabled controller must reject commands and raise the error IRQ.
+    mmio_write(8'h00, 32'h00000000);
+    issue_command(32'd1);
+    wait_done();
+    mmio_read(8'h04, status_value);
+    if (!status_value[4] || status_value[5] || status_value[0] || !irq)
+      $fatal(1, "Disabled-controller command was not rejected/IRQed, STATUS=%h", status_value);
+    mmio_write(8'h20, 32'h00000012); // W1C: command error + completion
+    if (irq)
+      $fatal(1, "IRQ did not clear after W1C of disabled-controller error");
+    mmio_write(8'h00, 32'h00000001);
+
+    // Commands requiring an active transaction must be rejected before START.
     issue_command(32'd3);
     wait_done();
     mmio_read(8'h04, status_value);
-    if (!status_value[4] || status_value[5] || status_value[0])
-      $fatal(1, "WRITE-before-START was not rejected cleanly, STATUS=%h", status_value);
+    if (!status_value[4] || status_value[5] || status_value[0] || !irq)
+      $fatal(1, "WRITE-before-START was not rejected cleanly/IRQed, STATUS=%h", status_value);
     mmio_write(8'h20, 32'h00000012); // W1C: command error + completion
     if (irq)
-      $fatal(1, "IRQ did not clear after W1C of invalid-command status");
+      $fatal(1, "IRQ did not clear after W1C of WRITE-before-START error");
 
     // START: SDA falls while SCL is high; the controller then holds SCL low
     // and releases SDA during the active transaction.
