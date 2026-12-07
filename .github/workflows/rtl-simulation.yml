@@ -301,9 +301,9 @@ jobs:
       - name: Lint RTL
         run: verilator --lint-only --timing -Wall --top-module rv32im_zicsr_singlecycle_core rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv
       - name: Lint standalone I2C MMIO controller
-        run: verilator --lint-only --timing -Wall -Wno-fatal --top-module i2c_master_mmio rtl/i2c_master_mmio.sv
+        run: verilator --lint-only --timing -Wall --top-module i2c_master_mmio rtl/i2c_master_mmio.sv
       - name: Lint RV32 MMIO I2C integration top
-        run: verilator --lint-only --timing -Wall -Wno-fatal --top-module rv32_mmio_i2c_demo_top rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv rtl/i2c_master_mmio.sv rtl/rv32_mmio_i2c_demo_top.sv
+        run: verilator --lint-only --timing -Wall --top-module rv32_mmio_i2c_demo_top rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv rtl/i2c_master_mmio.sv rtl/rv32_mmio_i2c_demo_top.sv
       - name: Build Booth multiplier testbench with Verilator
         run: |
           mkdir -p build
