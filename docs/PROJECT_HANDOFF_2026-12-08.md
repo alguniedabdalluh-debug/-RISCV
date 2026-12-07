@@ -7,6 +7,10 @@
 
 > Read this file first when continuing the project in a new conversation. Treat the exact head SHA and CI evidence below as the state boundary. Do not assume that unmerged draft pull requests are part of the default branch. Do not claim physical FPGA completion.
 
+## 0. Latest documentation-synchronized repository head
+
+The current repository branch head is `e796bee24921769cd8ccb65a00a5f5b019c6c07a`. CI #648 (run `47946217503`) completed 7/7 successfully on that head. This is a documentation/library/workflow synchronization after the RTL head `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`; it does not change processor or I2C RTL. The run repeated the full test workflow, and Icarus re-confirmed the I2C standalone and CPU/sensor integration PASS messages. The library guard passed with 11 required files, 53 instructions (39/8/6), 102 validation rows, synchronized CSV copies, and all README internal links resolving.
+
 ## 1. Executive status
 
 The project now has a verified digital processor baseline and a first fully exercised I2C sensor communication path.
