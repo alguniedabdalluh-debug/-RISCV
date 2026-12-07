@@ -44,7 +44,7 @@ Verified on this exact head:
 - Booth: 401,024 signedness checks.
 - Direct DUT/Sail tandem: 26,238 matching instruction events plus 2,058 EndOfTrace/reset-probe events.
 - FPGA compact demo: Icarus compile, Verilator build/run, and Yosys structural check passed. Firmware retired 18 instructions and checked word 16, final word 63 at `0x800000FC`, byte/halfword lanes, reset, and RAM retention.
-- Library guard: 11 required files, 53 instruction rows, 85 validation rows, synchronized source/library CSVs, and all README internal links resolve.
+- Library guard: 11 required files, 53 instruction rows, synchronized validation matrix and library copy, and all README internal links resolve. The later I2C integration library contains 102 validation rows.
 
 This is simulation/lint/generic-structure evidence. It is **not** Quartus Analysis & Synthesis, Fitter, TimeQuest, a device utilization/Fmax report, a generated `.sof`, or physical board programming.
 
