@@ -1,13 +1,18 @@
 # RISC-V Graduation Project
 
-## Latest exact-head verification update — 2026-12-07
+## Latest exact-head verification — 2026-12-08 — PASS 7/7
 
-GitHub Actions [run #47923474765](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47923474765) completed **7/7 success** on exact SHA `fa797a5b2a6099cdf08cff766345f6ced8416cc8` in branch `feature/formal-csa-probe-fix`.
+GitHub Actions [run #47941355536](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47941355536) completed **7/7 success** on exact head `7bba5171672f4875fdb07d5ea5f517ccdcbff67a` in branch `feature/mmio-i2c-controller`.
 
-All jobs passed: Icarus simulation, Verilator lint, FPGA demo, Formal CSA invariant, direct DUT/Sail DII tandem, Yosys structural check, and Sail RVFI-DII replay. The formal job was corrected to use FORMAL-only packed output probes for the 17 Booth partial products and final two CSA rows. The Yosys SMTBMC log reports `Status: PASSED` without the prior unsupported hierarchical-array warnings.
+All seven jobs passed: Icarus simulation, strict Verilator lint, compact FPGA demo, Formal Booth CSA invariant, direct DUT/Sail DII tandem, Yosys structural check, and Sail RVFI-DII trace replay.
 
-This is still bounded verification. The formal assertion proves the modular sum-preservation property of the CSA reduction tree only; it does not prove Booth recoding correctness, complete multiplier equivalence, full-core formal equivalence, Quartus fit, timing closure, or board operation. Draft PR [#15](https://github.com/alguniedabdalluh-debug/-RISCV/pull/15) is open and unmerged.
+New I2C evidence on this exact head:
+- standalone MMIO I2C protocol regression passed: reserved-bit masks, byte strobes, CLKDIV=0 rejection, active-bus configuration lock, START/repeated START/STOP, 7-bit W/R addresses, byte scoreboard, ACK/NACK, clock stretching, timeout, IRQ W1C, BUSY-write rejection, 16 deterministic pseudo-random writes (seed `C0FFEE17`), and reset during a byte;
+- generated 66-instruction firmware image matched the deterministic generator;
+- end-to-end CPU/MMIO/I2C/sensor BFM test passed: x5 receives `0x5A`, machine external interrupt is serviced, ISR clears DONE with W1C, and MRET restores execution without a spurious second trap;
+- VCD files for the standalone I2C test and system integration are archived under `build/`.
 
+This is digital simulation and generic structural/lint evidence. It is **not** Quartus fitting/timing closure or physical sensor/FPGA operation. See [I2C MMIO interface and limits](docs/I2C_MMIO_INTERFACE.md) and the [master handoff](docs/PROJECT_HANDOFF_2026-12-08.md).
 
 ## Approved design target
 
