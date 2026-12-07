@@ -151,7 +151,7 @@ module tb_rv32_mmio_i2c_demo_top;
   );
 
   initial begin
-    $dumpfile("rv32_mmio_i2c_demo.vcd");
+    $dumpfile("build/rv32_mmio_i2c_demo.vcd");
     $dumpvars(0, tb_rv32_mmio_i2c_demo_top);
     repeat (5) @(posedge clk);
     reset_n = 1'b1;
