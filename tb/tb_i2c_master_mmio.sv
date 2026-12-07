@@ -221,6 +221,9 @@ module tb_i2c_master_mmio;
     mmio_read(8'h08, status_value);
     if (status_value !== 32'h000000A5)
       $fatal(1, "TXDATA byte-strobe mask failed, got %h", status_value);
+    mmio_read(8'h04, status_value);
+    if (status_value[4] || irq)
+      $fatal(1, "An unselected TXDATA byte lane must be ignored without CMD_ERR, STATUS=%h", status_value);
 
     // CLKDIV is 16-bit; byte lanes 2 and 3 must not change it.
     mmio_write(8'h10, 32'd4);
