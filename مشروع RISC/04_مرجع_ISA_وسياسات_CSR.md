@@ -2,7 +2,7 @@
 
 ## 1. المراجع المعيارية
 
-المشروع يثبت baseline إلى RISC-V Ratified Specifications Library v20260120:
+أُعيد فحص المكتبة الرسمية بتاريخ 7 ديسمبر 2026، وما زالت تعرض v20260120 كإصدارها الحالي المصادق عليه لـUnprivileged وPrivileged. لذلك يثبت المشروع baseline إلى RISC-V Ratified Specifications Library v20260120:
 
 - [Volume I — Unprivileged Architecture](https://docs.riscv.org/reference/isa/v20260120/unpriv/unpriv-index.html)
 - [Volume II — Privileged Architecture](https://docs.riscv.org/reference/isa/v20260120/priv/priv-index.html)
