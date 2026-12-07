@@ -19,6 +19,8 @@
 
 المعنى: لا يمكن افتراض أن RAM ذات 16K × 32-bit (512 Kib) ستتحول إلى M9K مع المحافظة على single-cycle read behavior. قد تنتهي بعض الذاكرة إلى logic/registers أو تحتاج إعادة تصميم. لم يجر Quartus fit بعد، ولذلك لا يوجد قياس موارد أو Fmax.
 
+المصفوفتان الحالية تحتويان 524,288 bit في data RAM و8,192 bit في instruction ROM؛ الإجمالي 532,480 bit (520 Kib) قبل أي موارد إضافية. رقم 594 Kbit المعلن لـDE0-Nano أكبر من مجموع البتات الخام، لكنه لا يثبت fit لأن M9K لا تقبل asynchronous read inputs، كما أن توزيع الكتل والـbyte enables والـports والتوقيت يحتاج Quartus.
+
 ## 2. الخيارات المعمارية المفتوحة
 
 ### الخيار A — تقليل RAM الفيزيائية
@@ -47,7 +49,7 @@
 سقف الميزانية 140 USD شامل الشحن إلى اليمن.
 
 - DE10-Lite: صفحة Terasic تذكر MAX 10 10M50 و50K logic elements و1,638 Kbit M9K و64 MB SDRAM وسعرًا أساسيًا معلنًا 140 USD قبل الشحن. هذا وحده يستهلك سقف الميزانية قبل الشحن؛ لذلك لا يمكن اعتباره مناسبًا للميزانية الإجمالية دون خصم/عرض وشحن مؤكد.
-- DE0-Nano: صفحة Terasic تذكر Cyclone IV EP4CE22 و22,320 logic elements و594 Kbit embedded memory و32 MB SDRAM وسعرًا أساسيًا معلنًا 108 USD قبل الشحن. لا يزال الشحن إلى اليمن غير مؤكد، كما أن عقد الذاكرة غير المتزامن لم يُحل.
+- DE0-Nano: صفحة Terasic تذكر Cyclone IV EP4CE22 و22,320 logic elements و594 Kbit embedded memory و32 MB SDRAM وسعرًا أساسيًا معلنًا 108 USD (87 USD أكاديميًا) قبل الشحن. **قائمة الطلب الحالية تعرض اللوحة غير متوفرة** لكل من standard وacademic kits، مع تاريخ توفر متوقع 15 يناير 2027. هذا تاريخ معلن من البائع وليس ضمانًا للتوريد أو الشحن إلى اليمن. راجع [صفحة المواصفات](https://www.terasic.com.tw/cgi-bin/page/archive.pl?Language=English&No=593&PartNo=2) و[حالة المخزون والطلب](https://www.terasic.com.tw/cgi-bin/page/archive.pl?CategoryNo=139&Language=English&No=593I&PartNo=7).
 - لا تُعتمد أي لوحة قبل إثبات السعر النهائي شامل الشحن والضرائب المحتملة، وتأكيد التوفر والشحن إلى اليمن.
 
 روابط المنتجين:
