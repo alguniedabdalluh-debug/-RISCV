@@ -304,6 +304,7 @@ jobs:
           yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv; synth -top rv32m_booth_radix4; check -assert; select -assert-none t:$dlatch; stat' | tee build-booth-synth.log
           yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv; synth -top rv32im_zicsr_singlecycle_core; check -assert; select -assert-none t:$dlatch; stat' | tee build-core-synth.log
           yosys -Q -p 'read_verilog -sv rtl/i2c_master_mmio.sv; hierarchy -check -top i2c_master_mmio; proc; opt; check -assert; select -assert-none t:$dlatch; stat' | tee build-i2c-structural.log
+          yosys -Q -p 'read_verilog -sv rtl/i2c_master_mmio.sv; synth -top i2c_master_mmio; check -assert; select -assert-none t:$dlatch; stat' | tee build-i2c-synth.log
       - name: Upload Yosys synthesis reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -313,6 +314,7 @@ jobs:
             build-booth-synth.log
             build-core-synth.log
             build-i2c-structural.log
+            build-i2c-synth.log
           if-no-files-found: ignore
 
   formal-csa-invariant:
