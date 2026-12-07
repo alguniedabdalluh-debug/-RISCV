@@ -1,6 +1,15 @@
 # Implementation status — 2026-12-08
 
-## Latest verified head — 2026-12-08 — PASS 7/7
+## Latest repository head after documentation synchronization — PASS 7/7
+
+- Exact repository head: `e796bee24921769cd8ccb65a00a5f5b019c6c07a`
+- GitHub Actions #648 / run `47946217503`: [7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47946217503).
+- This was a docs/library/workflow synchronization; RTL remained the verified #626 payload at `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`.
+- Icarus re-ran full regression and reported standalone I2C and CPU/MMIO/sensor integration PASS.
+- Library guard explicitly reported: 11 files, 53 instructions (39/8/6), 102 validation rows, synchronized source CSV copies, all internal README links resolve.
+- Other jobs passed: strict Verilator lint, Formal CSA, Yosys structural check, compact FPGA demo, direct DUT/Sail DII, Sail RVFI-DII.
+
+## Latest RTL verified payload — 2026-12-08 — PASS 7/7
 
 - Branch: \`feature/mmio-i2c-controller\`
 - Exact head: \`7bba5171672f4875fdb07d5ea5f517ccdcbff67a\`
