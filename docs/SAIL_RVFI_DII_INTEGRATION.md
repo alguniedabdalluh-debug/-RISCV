@@ -208,7 +208,7 @@ certification.
 
 ## Current expanded direct DUT/Sail tandem — passed
 
-GitHub Actions [run #47372653230](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47372653230), exact PR #12 head `da87f4889d0724150196d334e2a69fbfae6fcb1f`, passed all seven workflow jobs. The direct Sail 0.13.1/DUT campaign reported:
+GitHub Actions [run #47867138948](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47867138948), exact PR #12 head `d87e47deb0d243ea67b7b41a745ac71ac28303bb`, passed all seven workflow jobs. The run also passed the direct corpus assertion that all 53 selected instruction encodings are present in the generated comparison stream, with MRET treated separately. The direct Sail 0.13.1/DUT campaign reported:
 
 - **26,238 directly injected instructions** matched packet-by-packet between DUT and Sail.
 - **512 deterministic randomized ALU/M instructions** across four fixed seeds: `0x0D11C0DE`, `0xA11CE001`, `0x5EED1234`, and `0xC001D00D`.
