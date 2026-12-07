@@ -145,6 +145,18 @@ jobs:
         run: |
           set -o pipefail
           vvp build/i2c_mmio_sim | tee build/i2c_mmio.log
+
+      - name: Regenerate and verify CPU I2C demo firmware
+        run: |
+          python3 scripts/make_i2c_mmio_demo.py
+          git diff --exit-code -- firmware/i2c_mmio_demo.hex
+      - name: Compile RV32 MMIO I2C system integration test
+        run: |
+          iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_rv32_mmio_i2c_demo_top             -o build/rv32_mmio_i2c_demo_sim             rtl/rv32m_booth_radix4.sv             rtl/rv32im_zicsr_singlecycle_core.sv             rtl/i2c_master_mmio.sv             rtl/rv32_mmio_i2c_demo_top.sv             tb/tb_rv32_mmio_i2c_demo_top.sv
+      - name: Run CPU firmware, sensor model, IRQ and MRET integration
+        run: |
+          set -o pipefail
+          vvp build/rv32_mmio_i2c_demo_sim | tee build/rv32_mmio_i2c_demo.log
       - name: Upload simulation log
         if: always()
         uses: actions/upload-artifact@v4
@@ -161,7 +173,10 @@ jobs:
             tb/booth_radix4.gtkw
             build/i2c_master_mmio.vcd
             build/i2c_mmio.log
+            build/rv32_mmio_i2c_demo.vcd
+            build/rv32_mmio_i2c_demo.log
             tb/tb_i2c_master_mmio.sv
+            tb/tb_rv32_mmio_i2c_demo_top.sv
           if-no-files-found: ignore
 
       - name: Upload latest RISC project library snapshot
@@ -181,10 +196,15 @@ jobs:
             rtl/rv32m_booth_radix4.sv
             rtl/rv32_fpga_demo_top.sv
             rtl/i2c_master_mmio.sv
+            rtl/rv32_mmio_i2c_demo_top.sv
             firmware/demo.hex
+            firmware/i2c_mmio_demo.hex
+            firmware/i2c_mmio_demo.S.md
+            scripts/make_i2c_mmio_demo.py
             tb/tb_top.sv
             tb/tb_fpga_demo_top.sv
             tb/tb_i2c_master_mmio.sv
+            tb/tb_rv32_mmio_i2c_demo_top.sv
             formal/booth_csa_formal.sv
             مشروع RISC/**
           if-no-files-found: error
@@ -280,6 +300,10 @@ jobs:
           sudo apt-get install -y verilator
       - name: Lint RTL
         run: verilator --lint-only --timing -Wall --top-module rv32im_zicsr_singlecycle_core rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv
+      - name: Lint standalone I2C MMIO controller
+        run: verilator --lint-only --timing -Wall -Wno-fatal --top-module i2c_master_mmio rtl/i2c_master_mmio.sv
+      - name: Lint RV32 MMIO I2C integration top
+        run: verilator --lint-only --timing -Wall -Wno-fatal --top-module rv32_mmio_i2c_demo_top rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv rtl/i2c_master_mmio.sv rtl/rv32_mmio_i2c_demo_top.sv
       - name: Build Booth multiplier testbench with Verilator
         run: |
           mkdir -p build
@@ -305,6 +329,7 @@ jobs:
           yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv; synth -top rv32im_zicsr_singlecycle_core; check -assert; select -assert-none t:$dlatch; stat' | tee build-core-synth.log
           yosys -Q -p 'read_verilog -sv rtl/i2c_master_mmio.sv; hierarchy -check -top i2c_master_mmio; proc; opt; check -assert; select -assert-none t:$dlatch; stat' | tee build-i2c-structural.log
           yosys -Q -p 'read_verilog -sv rtl/i2c_master_mmio.sv; synth -top i2c_master_mmio; check -assert; select -assert-none t:$dlatch; stat' | tee build-i2c-synth.log
+          yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv rtl/i2c_master_mmio.sv rtl/rv32_mmio_i2c_demo_top.sv; hierarchy -check -top rv32_mmio_i2c_demo_top; proc; opt; check -assert; select -assert-none t:$dlatch; stat' | tee build-i2c-system-structural.log
       - name: Upload Yosys synthesis reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -315,6 +340,7 @@ jobs:
             build-core-synth.log
             build-i2c-structural.log
             build-i2c-synth.log
+            build-i2c-system-structural.log
           if-no-files-found: ignore
 
   formal-csa-invariant:
