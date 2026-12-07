@@ -27,7 +27,7 @@ module i2c_master_mmio #(
   localparam integer DEFAULT_DIVIDER = (HALF_PERIOD_RAW > 1) ? (HALF_PERIOD_RAW - 1) : 1;
 
   typedef enum logic [4:0] {
-    ST_IDLE,
+    ST_IDLE, ST_ACTIVE_IDLE,
     ST_START_WAIT, ST_START_SDA, ST_START_SCL,
     ST_RESTART_RELEASE_SDA, ST_RESTART_WAIT_HIGH, ST_RESTART_SDA,
     ST_STOP_LOW, ST_STOP_WAIT_HIGH, ST_STOP_RELEASE,
@@ -156,6 +156,12 @@ module i2c_master_mmio #(
         scl_drive_low = 1'b1;
         sda_drive_low = 1'b0;
       end
+      // A completed START keeps the bus owned: SCL remains LOW and SDA is
+      // released while software queues the next byte or repeated START.
+      ST_ACTIVE_IDLE: begin
+        scl_drive_low = 1'b1;
+        sda_drive_low = 1'b0;
+      end
       default: begin
         // Once a START has completed, retain SCL low between commands.
         // Releasing SDA while SCL is low is not a STOP condition.
@@ -274,7 +280,7 @@ module i2c_master_mmio #(
               ST_START_WAIT: state <= ST_START_SDA;
               ST_START_SDA: state <= ST_START_SCL;
               ST_START_SCL: begin
-                state <= ST_IDLE;
+                state <= ST_ACTIVE_IDLE;
                 busy <= 1'b0;
                 done_status <= 1'b1;
                 bus_active <= 1'b1;
@@ -309,7 +315,7 @@ module i2c_master_mmio #(
                 state <= ST_WRITE_END;
               end
               ST_WRITE_END: begin
-                state <= ST_IDLE;
+                state <= ST_ACTIVE_IDLE;
                 busy <= 1'b0;
                 done_status <= 1'b1;
               end
@@ -328,7 +334,7 @@ module i2c_master_mmio #(
               ST_READ_ACK_HIGH: state <= ST_READ_END;
               ST_READ_END: begin
                 rx_reg <= {24'b0, rx_shift[7:0]};
-                state <= ST_IDLE;
+                state <= ST_ACTIVE_IDLE;
                 busy <= 1'b0;
                 done_status <= 1'b1;
               end
