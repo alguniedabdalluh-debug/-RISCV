@@ -265,3 +265,12 @@ The firmware generator rewrites its output file. CI checks that the regenerated 
 ## 12. New-session instruction
 
 Start from this handoff and inspect the exact branch/head/CI links above. Then read \`docs/IMPLEMENTATION_STATUS.md\`, \`docs/ARCHITECTURE_AND_INTERFACE.md\`, \`docs/I2C_MMIO_INTERFACE.md\`, and \`docs/VALIDATION_TEST_MATRIX.csv\`. Do not ask the user to re-confirm already established project scope or repository permission. Do not declare local Quartus/board success from GitHub CI. Continue with Gate A, then Gate B; do not merge any Draft PR automatically.
+
+
+## Appendix A — source-based standards notes
+
+NXP UM10204 Rev.7 describes a seven-bit target address followed by the R/W direction bit. It classifies arbitration and clock synchronization as not applicable in a single-controller configuration; clock stretching is optional for single-controller configurations. The current v1 implementation supports clock stretching but intentionally does not claim multi-controller arbitration. Reference: https://community.nxp.com/pwmxy87654/attachments/pwmxy87654/other/18306/1/UM10204_I2CSpec.pdf?inline=true
+
+OpenTitan's documented I2C controller uses a more extensive design with FIFO paths and differentiated interrupt causes. It is a reference for future architecture review, not a compatibility claim: https://opentitan.org/book/hw/ip/i2c/index.html
+
+The official RISC-V Ratified Specifications Library lists v20260120 for the Unprivileged and Privileged ISA libraries at the time of the documentation update: https://docs.riscv.org/
