@@ -127,8 +127,9 @@ module tb_i2c_master_mmio;
   task automatic slave_send_byte(input logic [7:0] value);
     integer bit_index;
     begin
-      // Wait for the master to pull SCL low for the first read bit before driving SDA.
-      @(negedge scl);
+      // The master already holds SCL low between address and data phases.
+      // Wait until it has accepted the READ command, then preload bit 7.
+      wait (dut.state == 5'd15); // ST_READ_LOW
       slave_sda_drive_low = ~value[7];
       for (bit_index = 7; bit_index >= 0; bit_index = bit_index - 1) begin
         @(posedge scl);
