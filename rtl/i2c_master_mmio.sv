@@ -45,6 +45,7 @@ module i2c_master_mmio #(
   logic bus_active, ack_after_read;
   logic mmio_write;
   logic wait_for_scl, wait_for_bus_free;
+  logic scl_meta, scl_sync, sda_meta, sda_sync;
 
   function automatic [31:0] merge_bytes(
     input logic [31:0] old_value,
@@ -59,6 +60,22 @@ module i2c_master_mmio #(
           merge_bytes[n*8 +: 8] = new_value[n*8 +: 8];
     end
   endfunction
+
+  // Asynchronous pad inputs are synchronized before they influence the FSM.
+  // Board-level pull-ups and open-drain I/O cells remain a top-level concern.
+  always_ff @(posedge clk or negedge reset_n) begin
+    if (!reset_n) begin
+      scl_meta <= 1'b1;
+      scl_sync <= 1'b1;
+      sda_meta <= 1'b1;
+      sda_sync <= 1'b1;
+    end else begin
+      scl_meta <= scl_in;
+      scl_sync <= scl_meta;
+      sda_meta <= sda_in;
+      sda_sync <= sda_meta;
+    end
+  end
 
   assign mmio_write = mmio_sel && mmio_we && (|mmio_wstrb);
   assign wait_for_bus_free = (state == ST_START_WAIT);
@@ -260,7 +277,7 @@ module i2c_master_mmio #(
           end
         end
       end else begin
-        if (wait_for_scl && ((!scl_in) || (wait_for_bus_free && !sda_in))) begin
+        if (wait_for_scl && ((!scl_sync) || (wait_for_bus_free && !sda_sync))) begin
           divider_count <= 32'b0;
           if (timeout_count >= (TIMEOUT_CYCLES - 1)) begin
             state <= ST_IDLE;
@@ -311,7 +328,7 @@ module i2c_master_mmio #(
               end
               ST_WRITE_ACK_LOW: state <= ST_WRITE_ACK_HIGH;
               ST_WRITE_ACK_HIGH: begin
-                if (sda_in) nack_status <= 1'b1;
+                if (sda_sync) nack_status <= 1'b1;
                 state <= ST_WRITE_END;
               end
               ST_WRITE_END: begin
@@ -322,7 +339,7 @@ module i2c_master_mmio #(
 
               ST_READ_LOW: state <= ST_READ_HIGH;
               ST_READ_HIGH: begin
-                rx_shift <= {rx_shift[6:0], sda_in};
+                rx_shift <= {rx_shift[6:0], sda_sync};
                 if (bit_count == 4'd7) begin
                   state <= ST_READ_ACK_LOW;
                 end else begin
