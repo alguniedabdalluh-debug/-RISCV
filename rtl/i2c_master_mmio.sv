@@ -1,3 +1,4 @@
+`timescale 1ns/1ps
 // Memory-mapped open-drain I2C master.
 // Register map offsets: CTRL 00, STATUS 04, TXDATA 08, RXDATA 0C,
 // CLKDIV 10, TARGET 14, CMD 18, IRQ_EN 1C, IRQ_STATUS 20.
