@@ -2,7 +2,7 @@
 
 ## Latest completed exact-head verification — PASS 7/7
 
-GitHub Actions [run #47867138948](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47867138948) completed successfully on exact tested SHA `d87e47deb0d243ea67b7b41a745ac71ac28303bb`. All seven workflow jobs concluded `success`.
+GitHub Actions [run #47869449123](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47869449123) completed successfully on exact tested SHA `df7508073bdb5c285a3704c8b8209915a65ad85c`. All seven workflow jobs concluded `success`.
 
 Verified evidence from this run:
 
@@ -11,7 +11,7 @@ Verified evidence from this run:
 - Full-core RV32M differential: **100,000 results**, 12,500 operand pairs for each of eight operations.
 - Decoder known-state fuzz: **10,000 deterministic random 32-bit instruction words**; no X/Z on monitored decode/control/data/state; no illegal/faulting-instruction register/CSR/memory write side effects.
 - Booth arithmetic reference and RTL stress: **401,024 signedness comparisons** (100,256 operand pairs × four signedness modes).
-- Direct DUT/Sail 0.13.1 comparison: **26,238 matching instruction events**.
+- Direct DUT/Sail 0.13.1 comparison: **26,238 matching instruction events**; DII corpus assertion confirmed all 53 selected encodings.
 - DII ALU/M random: **512 instructions across four fixed seeds**.
 - DII memory: **1,024 unique word addresses and 1,024 unique nonzero payloads**, all 16 memory pages and both halves; reset probe reread all 1,024 locations and confirmed zero.
 - DII branch campaign: **2,048 operand pairs × six predicates** (12,288 branch instructions), with taken and not-taken outcomes for each predicate.

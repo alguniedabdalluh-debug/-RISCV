@@ -4,7 +4,7 @@ Updated: 2026-12-07
 
 ## Latest completed exact-head CI — PASS 7/7
 
-The latest full all-green verification is [GitHub Actions #47867138948](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47867138948), exact source head `d87e47deb0d243ea67b7b41a745ac71ac28303bb`, **7/7 jobs successful**.
+The latest full all-green verification is [GitHub Actions #47869449123](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47869449123), exact source head `df7508073bdb5c285a3704c8b8209915a65ad85c`, **7/7 jobs successful**.
 
 - ISA guard: 53 unique operations (39 selected RV32I, 8 RV32M, 6 Zicsr); FENCE excluded; MRET outside the count.
 - Full-core RV32I ALU: 190,000 results (10,000 vectors for each of ten R-type and nine I-type operations).

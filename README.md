@@ -51,7 +51,7 @@ The exact ratified specification snapshot, selected instruction profile, machine
 
 ## Latest verification snapshot
 
-The active PR #12 verification branch passed all seven GitHub Actions jobs in [run #47867138948](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47867138948), on tested head `d87e47deb0d243ea67b7b41a745ac71ac28303bb`.
+The active PR #12 verification branch passed all seven GitHub Actions jobs in [run #47869449123](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47869449123), on tested head `df7508073bdb5c285a3704c8b8209915a65ad85c`.
 
 - Full-core self-checking Icarus stress: **190,000 ALU results** (10,000 vectors for each of ten R-type and nine I-type operations) and **100,000 RV32M results** (12,500 operand pairs for each of eight operations).
 - Random decoder/X-safety fuzz: **10,000 deterministic 32-bit instruction words**; no X/Z propagation was detected on checked decode/control/data outputs or machine/GPR state, x0 remained zero, and exception/illegal-instruction paths suppressed writes.
