@@ -96,3 +96,22 @@
 ## 7. قرار مرحلي منفذ ومتحقق بمحاكاة CI
 
 راجع [ADR-003](../../docs/ADR-003_COMPACT_ASYNC_LOGIC_MEMORIES.md): أصبحت ذاكرة FPGA demo الافتراضية 64 × 32-bit ROM و64 × 32-bit RAM، مع `romstyle="logic"` و`ramstyle="logic"`، مع بقاء core Single-Cycle وذاكرة DII ذات 64 KiB مستقلة. اجتاز هذا التغيير CI #568 بنتيجة 7/7 على SHA `3a97bb1f9a8ffc3bb017487dde41c930c82a4565`. لا تزال Quartus/Fitter/TimeQuest والملاءمة الفيزيائية غير متحققة.
+
+## 8. مخاطر I2C والواجهة الفيزيائية
+
+وحدة I2C اجتازت محاكاة رقمية على CI #626، ولكن بوابة العتاد ما زالت مفتوحة:
+- مخرجات \`scl_drive_low\` و\`sda_drive_low\` مجرد إشارات تحكم؛ يجب أن تتحول في top-level خاص باللوحة إلى open-drain pads (LOW أو High-Z فقط).
+- لا توجد مقاومات pull-up ضمن RTL. يجب تحديد قيمة pull-up بحسب جهد اللوحة والحساس وسعة الخط والزمن rise-time، والتحقق من عدم وجود تعارض مع pull-ups على لوحة التطوير أو الحساس.
+- يجب تأكيد توافق جهد SCL/SDA بين FPGA والحساس، وإضافة level shifter عند الحاجة.
+- لا توجد حالياً pin assignments أو I/O standards أو clock constraints أو reset mapping.
+- الحساس في testbench هو سجل BFM عند عنوان 0x50؛ لا توجد عملية bring-up مع جزء sensor محدد.
+- المطبق Single-Controller 7-bit Standard-mode. Arbitration متعدد المتحكمات و10-bit وBus Clear وFast-mode غير منفذة.
+- Timeout يخرج FSM ويحرر خطوط المتحكم، لكنه ليس bus recovery sequence ولا يضمن إزالة short/stuck-line فيزيائي.
+
+### بوابات الإكمال الجديدة
+1. اختيار لوحة FPGA والحساس الفعلي بدقة.
+2. مراجعة Datasheet: جهد التغذية/المنطق، العنوان، register map، حدود SCL، شروط power-up.
+3. بناء open-drain bidirectional I/O wrapper، pins/IO standards/pull-ups/level shifting.
+4. تشغيل Quartus A&S وFitter وTimeQuest على القطعة المختارة، وفحص المسارات والموارد.
+5. قياس SCL/SDA بجهاز logic analyzer أو oscilloscope على الحساس الفعلي.
+6. توثيق قراءة/كتابة register sensor فعلي ومعالجة NACK/timeout/reset.
