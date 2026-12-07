@@ -164,7 +164,7 @@ module tb_i2c_master_mmio;
 
     // Enable I2C, set short simulation timing and enable all IRQ causes.
     mmio_write(8'h00, 32'h00000001);
-    mmio_write(8'h10, 32'd2);
+    mmio_write(8'h10, 32'd4);
     mmio_write(8'h14, 32'h00000050); // 7-bit target address 0x50
     mmio_write(8'h1C, 32'h00000007);
 
@@ -261,7 +261,7 @@ module tb_i2c_master_mmio;
     // Timeout IRQ is level-sensitive; W1C clears the pending source.
     if (!irq)
       $fatal(1, "Timeout interrupt was not asserted while enabled");
-    mmio_write(8'h20, 32'h00000008);
+    mmio_write(8'h20, 32'h0000000E);
     if (irq)
       $fatal(1, "IRQ did not deassert after clearing timeout status");
 
