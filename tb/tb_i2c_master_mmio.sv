@@ -178,7 +178,7 @@ module tb_i2c_master_mmio;
   endtask
 
   initial begin
-    $dumpfile("i2c_master_mmio.vcd");
+    $dumpfile("build/i2c_master_mmio.vcd");
     $dumpvars(0, tb_i2c_master_mmio);
 
     repeat (3) @(posedge clk);
@@ -325,10 +325,18 @@ module tb_i2c_master_mmio;
         slave_receive_and_ack(8'hA0, 12);
       end
       begin
-        wait (dut.busy === 1'b1);
-        // A TXDATA update during an in-flight byte is rejected and cannot
-        // corrupt the already loaded shift register or stored TXDATA value.
+        // Synchronize to a known bit cell of the address-byte transfer. This
+        // removes any race between command issue and the BUSY observation.
+        wait ((dut.state == 5'd11) && (dut.bit_count == 4'd2));
+        if (dut.busy !== 1'b1)
+          $fatal(1, "FSM entered WRITE_LOW without BUSY asserted");
+        // A TXDATA update during this in-flight byte must be rejected.
         mmio_write(8'h08, 32'h000000EE);
+        #1;
+        if (dut.cmd_err_status !== 1'b1)
+          $fatal(1, "TXDATA write during BUSY did not set internal CMD_ERR");
+        if (dut.tx_reg !== 8'hA5)
+          $fatal(1, "TXDATA register changed during BUSY, got %02h", dut.tx_reg);
       end
     join
     wait_done();
