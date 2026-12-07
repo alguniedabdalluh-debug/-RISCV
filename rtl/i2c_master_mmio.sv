@@ -63,8 +63,11 @@ module i2c_master_mmio #(
   assign wait_for_bus_free = (state == ST_START_WAIT);
   assign wait_for_scl =
       (state == ST_START_WAIT) ||
+      (state == ST_START_SDA) ||
       (state == ST_RESTART_WAIT_HIGH) ||
+      (state == ST_RESTART_SDA) ||
       (state == ST_STOP_WAIT_HIGH) ||
+      (state == ST_STOP_RELEASE) ||
       (state == ST_WRITE_HIGH) ||
       (state == ST_WRITE_ACK_HIGH) ||
       (state == ST_READ_HIGH) ||
