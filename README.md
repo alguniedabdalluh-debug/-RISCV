@@ -8,6 +8,10 @@
 - Intel Quartus is the intended FPGA toolchain.
 - The FPGA board and exact device are not yet selected.
 
+## Project reference library
+
+A consolidated Arabic-first engineering library is available in [مشروع RISC](مشروع%20RISC/README.md). It contains the approved architecture scope, core datapath/interface reference, verification results, ISA/CSR policy notes, FPGA feasibility decisions, engineering audit log, and standalone copies of both CSV matrices. The library is maintained on the active Draft verification branch; it does not imply that the PR chain is merged or that physical FPGA implementation is complete.
+
 ## Current RTL and integration
 
 The active synthesizable core is:
