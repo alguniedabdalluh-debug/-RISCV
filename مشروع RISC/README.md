@@ -20,7 +20,7 @@
 
 ## حالة التحقق الحالية
 
-<badge>CI ناجح 7/7</badge>
+**حالة CI: ناجح 7/7**
 
 آخر تشغيل موثق هو [GitHub Actions #47372653230](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47372653230)، على SHA:
 `da87f4889d0724150196d334e2a69fbfae6fcb1f`.
