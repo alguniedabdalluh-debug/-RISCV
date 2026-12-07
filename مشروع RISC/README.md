@@ -1,20 +1,22 @@
 # مكتبة مشروع RISC
 
-## Latest exact-head verification update — 2026-12-07
+## أحدث تحقق شامل مطابق للرأس — 8 ديسمبر 2026 — نجاح 7/7
 
-GitHub Actions [run #47923474765](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47923474765) completed **7/7 success** on exact SHA `fa797a5b2a6099cdf08cff766345f6ced8416cc8` in branch `feature/formal-csa-probe-fix`.
+الفرع: `feature/mmio-i2c-controller`  
+SHA المطابق: `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`  
+GitHub Actions: [التشغيل #626](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47941355536)
 
-All jobs passed: Icarus simulation, Verilator lint, FPGA demo, Formal CSA invariant, direct DUT/Sail DII tandem, Yosys structural check, and Sail RVFI-DII replay. The formal job was corrected to use FORMAL-only packed output probes for the 17 Booth partial products and final two CSA rows. The Yosys SMTBMC log reports `Status: PASSED` without the prior unsupported hierarchical-array warnings.
+اجتازت الوظائف السبع: Icarus، وVerilator strict lint، وFPGA demo، وFormal CSA، وDII/Sail، وYosys، وSail RVFI-DII.
 
-This is still bounded verification. The formal assertion proves the modular sum-preservation property of the CSA reduction tree only; it does not prove Booth recoding correctness, complete multiplier equivalence, full-core formal equivalence, Quartus fit, timing closure, or board operation. Draft PR [#15](https://github.com/alguniedabdalluh-debug/-RISCV/pull/15) is open and unmerged.
+**إضافة هذه المرحلة:** متحكم I2C MMIO، وناقل بيانات داخل CPU، ونموذج حساس بسجلات، وبرنامج Firmware يقرأ العنوان 0x50 والسجل 0x02 ويستعيد القيمة 0x5A، ثم يعالج مقاطعة Machine عبر ISR/W1C/MRET. اختبارات الطرفية تشمل START/Repeated START/STOP، عنواني 0xA0/0xA1، ACK/NACK، Clock Stretching، Timeout، 16 بايتاً عشوائياً ببذرة C0FFEE17، byte strobes، حماية الإعدادات أثناء المعاملة، وReset أثناء نقل بايت.
 
-
-**تاريخ إعداد/آخر تدقيق الحزمة:** 7 ديسمبر 2026  
-**المستودع:** [alguniedabdalluh-debug/-RISCV](https://github.com/alguniedabdalluh-debug/-RISCV)  
-**فرع المكتبة:** `feature/compact-memory-validation`  
-**نطاق المعالج المعتمد:** RISC-V، 32-bit، Single-Cycle، SystemVerilog، وعدد 53 تعليمة محددة.
+هذا إثبات محاكاة رقمية مع Sensor BFM، وليس تجربة حساس فعلي أو توليف/برمجة لوحة FPGA. التفاصيل الكاملة في [الملف 09](09_I2C_MMIO_والتكامل_والحدود.md) و[تقرير التسليم الرئيسي](../docs/PROJECT_HANDOFF_2026-12-08.md).
 
 ## ما الذي تحتويه المكتبة؟
+
+- [09 — وحدة I2C MMIO والتكامل والحدود](09_I2C_MMIO_والتكامل_والحدود.md)
+- [التقرير الرئيسي للتسليم ومتابعة جلسة جديدة](../docs/PROJECT_HANDOFF_2026-12-08.md)
+- [مرجع واجهة I2C التفصيلي](../docs/I2C_MMIO_INTERFACE.md)
 
 | الملف | المحتوى |
 |---|---|
