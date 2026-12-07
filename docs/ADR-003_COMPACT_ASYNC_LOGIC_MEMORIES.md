@@ -39,3 +39,8 @@ Intel documents `logic` as implementing inferred ROM/RAM in regular logic cells:
 ## Reopen criteria
 
 Reopen if the selected device cannot fit the complete core plus the compact memories, firmware exceeds 64 words, an appropriate external asynchronous SRAM is confirmed, or the project explicitly approves a latency-aware core/memory redesign. No physical fit, Fmax, programming file, or board test is implied.
+
+
+## CI provenance
+
+The compact-memory change is accepted only when all seven jobs pass on the exact final branch head. A successful run on the parent PR #12 commit is baseline evidence only and is not substituted for this change's CI result.
