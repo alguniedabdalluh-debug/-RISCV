@@ -1,6 +1,17 @@
 # RISC-V Graduation Project
 
-## Latest exact-head verification — 2026-12-08 — PASS 7/7
+## Latest repository verification — documentation-synchronized head — PASS 7/7
+
+GitHub Actions [run #47946217503](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47946217503) completed **7/7 success** on repository head `e796bee24921769cd8ccb65a00a5f5b019c6c07a` in branch `feature/mmio-i2c-controller`.
+
+This head is the documentation/library/workflow synchronization after the verified RTL head below; it does not change the I2C or processor RTL. It re-ran the full workflow and confirmed:
+- 53-instruction guard (39 selected RV32I + 8 RV32M + 6 Zicsr).
+- Library guard: 11 required files, 102 validation rows, exact source/library CSV synchronization and all internal README links resolving.
+- Icarus full-core tests and I2C standalone + CPU/sensor integration; Strict Verilator lint; FPGA demo; Formal CSA; Yosys; direct DUT/Sail DII; Sail RVFI-DII.
+
+The RTL payload was last changed at `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`, verified by CI #626 (7/7): [run #47941355536](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47941355536). The subsequent #648 run verifies the synchronized repository head and repeats all tests.
+
+## Latest RTL exact-head verification — 2026-12-08 — PASS 7/7
 
 GitHub Actions [run #47941355536](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47941355536) completed **7/7 success** on exact head `7bba5171672f4875fdb07d5ea5f517ccdcbff67a` in branch `feature/mmio-i2c-controller`.
 
