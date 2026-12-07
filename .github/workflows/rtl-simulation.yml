@@ -137,6 +137,14 @@ jobs:
           test -s build/booth_roundtrip.vcd
           grep -q 'product' build/booth_roundtrip.vcd
           grep -q 'booth_code' build/booth_roundtrip.vcd
+
+      - name: Compile MMIO I2C master testbench
+        run: |
+          iverilog -g2012 -Wall -s tb_i2c_master_mmio -o build/i2c_mmio_sim rtl/i2c_master_mmio.sv tb/tb_i2c_master_mmio.sv
+      - name: Run MMIO I2C master protocol regression
+        run: |
+          set -o pipefail
+          vvp build/i2c_mmio_sim | tee build/i2c_mmio.log
       - name: Upload simulation log
         if: always()
         uses: actions/upload-artifact@v4
@@ -151,6 +159,9 @@ jobs:
             build/*.vcd
             build/*.fst
             tb/booth_radix4.gtkw
+            build/i2c_master_mmio.vcd
+            build/i2c_mmio.log
+            tb/tb_i2c_master_mmio.sv
           if-no-files-found: ignore
 
       - name: Upload latest RISC project library snapshot
@@ -169,9 +180,11 @@ jobs:
             rtl/rv32im_zicsr_singlecycle_core.sv
             rtl/rv32m_booth_radix4.sv
             rtl/rv32_fpga_demo_top.sv
+            rtl/i2c_master_mmio.sv
             firmware/demo.hex
             tb/tb_top.sv
             tb/tb_fpga_demo_top.sv
+            tb/tb_i2c_master_mmio.sv
             formal/booth_csa_formal.sv
             مشروع RISC/**
           if-no-files-found: error
@@ -290,6 +303,7 @@ jobs:
           yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv; hierarchy -check -top rv32im_zicsr_singlecycle_core; proc; opt; check -assert; select -assert-none t:$dlatch; stat'
           yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv; synth -top rv32m_booth_radix4; check -assert; select -assert-none t:$dlatch; stat' | tee build-booth-synth.log
           yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv; synth -top rv32im_zicsr_singlecycle_core; check -assert; select -assert-none t:$dlatch; stat' | tee build-core-synth.log
+          yosys -Q -p 'read_verilog -sv rtl/i2c_master_mmio.sv; hierarchy -check -top i2c_master_mmio; proc; opt; check -assert; select -assert-none t:$dlatch; stat' | tee build-i2c-structural.log
       - name: Upload Yosys synthesis reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -298,6 +312,7 @@ jobs:
           path: |
             build-booth-synth.log
             build-core-synth.log
+            build-i2c-structural.log
           if-no-files-found: ignore
 
   formal-csa-invariant:
