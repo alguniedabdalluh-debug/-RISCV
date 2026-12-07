@@ -1,6 +1,6 @@
 # مكتبة مشروع RISC
 
-**تاريخ إعداد الحزمة:** 7 ديسمبر 2026  
+**تاريخ إعداد/آخر تدقيق الحزمة:** 7 ديسمبر 2026  
 **المستودع:** [alguniedabdalluh-debug/-RISCV](https://github.com/alguniedabdalluh-debug/-RISCV)  
 **فرع المكتبة:** `verification/full-core-random-arithmetic`  
 **نطاق المعالج المعتمد:** RISC-V، 32-bit، Single-Cycle، SystemVerilog، وعدد 53 تعليمة محددة.
@@ -55,4 +55,4 @@
 - [PR #11](https://github.com/alguniedabdalluh-debug/-RISCV/pull/11): اختبار قناع MEIE وMIE.
 - [PR #12](https://github.com/alguniedabdalluh-debug/-RISCV/pull/12): اختبارات ALU وRV32M وdecoder fuzz والتوثيق.
 
-جميع هذه الطلبات ما زالت Draft وغير مدمجة حتى وقت إعداد هذه المكتبة. [Issue #13](https://github.com/alguniedabdalluh-debug/-RISCV/issues/13) يتتبع عائق توافق الذاكرة غير المتزامنة مع ذاكرة FPGA المدمجة.
+جميع هذه الطلبات ما زالت Draft وغير مدمجة حتى وقت إعداد هذه المكتبة. [Issue #13](https://github.com/alguniedabdalluh-debug/-RISCV/issues/13) يتتبع عائق توافق الذاكرة غير المتزامنة مع ذاكرة FPGA المدمجة. وثُبت أن القيد ينطبق على M9K في كل من MAX 10 وCyclone IV، كما أن DE0-Nano تظهر حاليًا Out of Stock حتى تاريخ التوفر المعلن 15 يناير 2027؛ راجع Issue #13 وADR-002 قبل أي قرار شراء.
