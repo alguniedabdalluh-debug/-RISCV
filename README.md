@@ -8,6 +8,10 @@
 - Intel Quartus is the intended FPGA toolchain.
 - The FPGA board and exact device are not yet selected.
 
+## Project reference library
+
+A consolidated Arabic-first engineering library is available in [مشروع RISC](مشروع%20RISC/README.md). It contains the approved architecture scope, core datapath/interface reference, verification results, ISA/CSR policy notes, FPGA feasibility decisions, engineering audit log, and standalone copies of both CSV matrices. The library is maintained on the active Draft verification branch; it does not imply that the PR chain is merged or that physical FPGA implementation is complete.
+
 ## Current RTL and integration
 
 The active synthesizable core is:
@@ -47,11 +51,22 @@ The exact ratified specification snapshot, selected instruction profile, machine
 
 ## Latest verification snapshot
 
-- PR #8 head `494b5bf241e9e5dc1e4039a127f4280f9bdc33e0` passed all seven GitHub Actions jobs in [CI #477](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47215443512).
-- The run includes the new instruction/load/store access-fault regression, plus Icarus, Verilator, Yosys, FPGA-demo, formal CSA invariant, and Sail/DII checks.
-- The five access-fault cases are local self-checking RTL scenarios; the bounded Sail/DII campaign continues to compare normal in-range memory operations and does not claim Sail equivalence for fault injection.
-- The FPGA top reset-release synchronizer passed its separate system test in [CI #476](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47214027072).
-- The project specification and repository ISA profile both target exactly 53 instructions: 39 selected RV32I instructions (FENCE excluded), eight RV32M instructions, and six Zicsr operations. MRET is an additional machine-control instruction and is not counted in the 53.
+The active PR #12 verification branch passed all seven GitHub Actions jobs in [run #47869449123](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47869449123), on tested head `df7508073bdb5c285a3704c8b8209915a65ad85c`.
+
+- Full-core self-checking Icarus stress: **190,000 ALU results** (10,000 vectors for each of ten R-type and nine I-type operations) and **100,000 RV32M results** (12,500 operand pairs for each of eight operations).
+- Random decoder/X-safety fuzz: **10,000 deterministic 32-bit instruction words**; no X/Z propagation was detected on checked decode/control/data outputs or machine/GPR state, x0 remained zero, and exception/illegal-instruction paths suppressed writes.
+- Booth unit/reference: **401,024 signedness comparisons** (100,256 operand pairs × four signedness modes).
+- Direct DUT/Sail 0.13.1 tandem: **26,238 matching instruction events**; the generated DII corpus now asserts all 53 selected instruction encodings are present; MRET is tested separately.
+- Direct DII random coverage: 512 seeded ALU/M instructions across four seeds; 2,048 operand pairs × six branch conditions; 1,024 unique memory addresses and 1,024 distinct nonzero payloads across 16 pages and both halves of 64 KiB.
+- EndOfTrace reset: **2,058 instruction events**; the reset probe rereads all 1,024 memory locations written during stress and requires zero, along with PC/order, GPR and CSR reset checks.
+- Library integrity guard: **10 files**, 53 instructions, 85 validation rows, synchronized source/library CSV matrices and all internal README links resolved.
+- The same CI run passed Verilator lint, Yosys structure/no-latch checks, FPGA demo system simulation, Sail retirement-trace replay, and the Booth CSA sum-preservation invariant.
+
+These are deterministic, bounded simulation and structural checks. They do not exhaust all 32-bit encodings/operand combinations, prove the whole core formally, or constitute official ACT certification or an upstream TestRIG vengine result. The DII adapter does not inject asynchronous interrupts; separate local interrupt regressions verify MEIE/global-MIE masking and MRET behavior.
+
+## FPGA implementation blocker
+
+The current single-cycle core and demo wrapper use combinational instruction/data-memory reads. Intel MAX 10 M9K and Cyclone IV M9K embedded memories support fully synchronous SRAM and do **not** support asynchronous unregistered memory inputs ([MAX 10 guide](https://docs.altera.com/r/docs/683431/current/max-10-embedded-memory-user-guide/intel-max-10-embedded-memory-operation-modes?contentId=xqYpBW5UP4pS496i79iq0Q), [Cyclone IV handbook](https://cdrdv2-public.intel.com/654744/cyiv-51003.pdf#page=7)). Therefore the 64 KiB asynchronous data RAM must not be assumed to infer into M9K while preserving the current timing contract. The physical memory choice remains open in [ADR-002](docs/ADR-002_ASYNC_MEMORY_FPGA_FEASIBILITY.md) and [Issue #13](https://github.com/alguniedabdalluh-debug/-RISCV/issues/13).
 
 ## Repository map
 
@@ -81,4 +96,4 @@ The exact ratified specification snapshot, selected instruction profile, machine
 - `feature/fpga-demo-system`: board-neutral FPGA demo top and Quartus starter project; Draft PR [#5](https://github.com/alguniedabdalluh-debug/-RISCV/pull/5).
 - `feature/test-rig-dii-endpoint`: direct DUT DII endpoint and Sail tandem verification extension; Draft PR [#6](https://github.com/alguniedabdalluh-debug/-RISCV/pull/6), targeting `feature/fpga-demo-system`.
 
-PR #8 remains Draft/unmerged. Historical PRs #3, #5 and #6 are separate earlier development tracks; review the current PR #8 and its CI evidence before merging. PR #8 does not establish board readiness or full ISA certification.
+The active review chain is PR #8 → PR #10 → PR #11 → PR #12. All remain Draft and unmerged; PR #12 is the latest full-verification branch stacked on the prior hardening and test changes. Historical PRs #1–#7 are earlier development tracks, not a substitute for reviewing this current chain. Passing CI does not establish board readiness, full-core formal proof, official ACT certification, or full ISA compliance.

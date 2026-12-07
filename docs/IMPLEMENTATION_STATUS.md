@@ -1,11 +1,25 @@
-# Implementation status — 2026-12-04
+# Implementation status — 2026-12-07
 
-## Latest verified changes
-- Current PR #8 head `494b5bf241e9e5dc1e4039a127f4280f9bdc33e0` passed all seven CI jobs in run [#477](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47215443512).
-- The FPGA top asynchronously asserts reset and releases it synchronously after two rising clock edges; the new system-level reset test passed in CI #476.
-- The core and wrappers now implement instruction/data access-fault signaling (causes 1/5/7), with a five-case regression passed in CI #477.
-- The four CSR hardening regressions for write intent, mandatory identification/configuration CSRs, MIP field-level writes, and machine counters passed in CI #475.
-- **Scope is fixed at 53 instructions.** The target is 39 selected RV32I instructions (FENCE excluded), eight RV32M instructions, and six Zicsr operations. MRET is additional machine-control behavior outside the 53-instruction count. There is no 60-instruction target or missing seven-instruction gap.
+## Latest completed exact-head verification — PASS 7/7
+
+GitHub Actions [run #47869449123](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47869449123) completed successfully on exact tested SHA `df7508073bdb5c285a3704c8b8209915a65ad85c`. All seven workflow jobs concluded `success`.
+
+Verified evidence from this run:
+
+- Approved ISA matrix: exactly **53 unique instructions** — 39 selected RV32I, 8 RV32M, and 6 Zicsr; FENCE excluded; MRET outside the count.
+- Full-core ALU differential: **190,000 results**, 10,000 vectors for each of ten R-type and nine I-type operations.
+- Full-core RV32M differential: **100,000 results**, 12,500 operand pairs for each of eight operations.
+- Decoder known-state fuzz: **10,000 deterministic random 32-bit instruction words**; no X/Z on monitored decode/control/data/state; no illegal/faulting-instruction register/CSR/memory write side effects.
+- Booth arithmetic reference and RTL stress: **401,024 signedness comparisons** (100,256 operand pairs × four signedness modes).
+- Direct DUT/Sail 0.13.1 comparison: **26,238 matching instruction events**; DII corpus assertion confirmed all 53 selected encodings.
+- DII ALU/M random: **512 instructions across four fixed seeds**.
+- DII memory: **1,024 unique word addresses and 1,024 unique nonzero payloads**, all 16 memory pages and both halves; reset probe reread all 1,024 locations and confirmed zero.
+- DII branch campaign: **2,048 operand pairs × six predicates** (12,288 branch instructions), with taken and not-taken outcomes for each predicate.
+- DII machine-code guard: confirmed the generated comparison corpus contains **all 53 selected instruction encodings**; MRET is tested separately.
+- Library integrity guard: confirmed all **10 library files**, 53-instruction matrix group counts, source/library matrix synchronization, 85 validation rows, and all internal README links.
+- All seven jobs passed: Icarus simulation, Verilator lint, Yosys structural/no-latch, direct DII/Sail tandem, Sail trace replay, FPGA demo system, and Booth CSA invariant.
+
+PR #12 remains Draft and unmerged. This run is the exact-head verification record for the RTL/test and documentation/library state at `d87e47deb0d243ea67b7b41a745ac71ac28303bb`.
 
 ## Architecture baseline
 - 32-bit RV32 single-cycle SystemVerilog core.
@@ -91,7 +105,7 @@ The project's Harris & Harris material, Single-Cycle lecture/lab, architecture d
 - A focused privileged-ISA review found that treating all writes to `mip` as illegal was too strict. The CSR is accessible, while individual bits such as machine external interrupt pending (MEIP) are read-only and reflect hardware/platform state.
 - The core now accepts CSR writes to `mip` but ignores them in this platform profile: MEIP remains driven by the synchronized external interrupt input and unimplemented interrupt-pending fields remain zero.
 - Added `tb/tb_mip_write_permissions.sv` to verify legal CSRRW/CSRRS/CSRRC/CSRRSI/CSRRCI writes to the read-only field view, no traps, and that software attempts to clear/set MEIP do not change the hardware-driven interrupt indication.
-- Added the test to Icarus CI. Status remains pending until the new simulation passes on the final PR head.
+- Added the test to Icarus CI. Dedicated regression passed in CI #475.
 ## Machine counter CSR access — verified in CI #475
 - The core previously exposed only the read-only user counter aliases (`cycle/cycleh/instret/instreth`) while omitting their machine-level writable CSRs.
 - The RTL now implements `mcycle` at `0xB00`, `mcycleh` at `0xB80`, `minstret` at `0xB02`, and `minstreth` at `0xB82`; RV32 writes update the selected 32-bit half. User aliases `0xC00/0xC80/0xC02/0xC82` remain read-only.
@@ -103,7 +117,7 @@ The project's Harris & Harris material, Single-Cycle lecture/lab, architecture d
 - The Machine Configuration Pointer CSR `mconfigptr` (address `0xF15`) is required to be implemented and may return zero when no configuration data structure is published. The CSR is read-only.
 - RTL now exposes `mconfigptr=0`, recognizes it as a supported CSR, and relies on its read-only address encoding to trap on write attempts.
 - `tb/tb_mandatory_machine_csrs.sv` now checks legal zero-valued reads and an illegal write attempt to `mconfigptr`, in addition to the five machine identification CSRs and MISA behavior.
-- Status remains pending until the newest CI run on the exact PR head passes.
+- Dedicated regression passed in CI #475 on the tested PR head.
 
 
 ## Memory access-fault support — verified in CI #477

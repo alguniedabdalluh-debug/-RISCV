@@ -166,6 +166,11 @@ def build_program(hex_path):
              (5, 2, 1), (6, 1, 2), (7, 2, 1)]
     not_taken = [(0, 1, 2), (1, 1, 1), (4, 2, 1),
                  (5, 1, 2), (6, 2, 1), (7, 1, 2)]
+    expected_branch_funct3 = {0, 1, 4, 5, 6, 7}
+    if ({f3 for f3, _, _ in taken} != expected_branch_funct3
+            or {f3 for f3, _, _ in not_taken} != expected_branch_funct3
+            or len(taken) != 6 or len(not_taken) != 6):
+        raise AssertionError("directed branch matrix must include all six conditions in both outcomes")
     for funct3, rs1, rs2 in taken + not_taken:
         words.append(enc_b(8, rs2, rs1, funct3))
         words.append(NOP)
@@ -198,6 +203,12 @@ def build_program(hex_path):
         (0x00, 0), (0x20, 0), (0x00, 1), (0x00, 2), (0x00, 3),
         (0x00, 4), (0x00, 5), (0x20, 5), (0x00, 6), (0x00, 7),
     ]
+    expected_base_r_ops = {
+        (0x00, 0), (0x20, 0), (0x00, 1), (0x00, 2), (0x00, 3),
+        (0x00, 4), (0x00, 5), (0x20, 5), (0x00, 6), (0x00, 7),
+    }
+    if set(base_r_ops) != expected_base_r_ops or len(base_r_ops) != 10:
+        raise AssertionError(f"base R-type ALU coverage mismatch: {base_r_ops!r}")
     for index, (funct7, funct3) in enumerate(base_r_ops):
         words.append(enc_r(funct7, 2, 1, funct3, 12 + index))
 
@@ -206,6 +217,9 @@ def build_program(hex_path):
         (-13, 4, 25), (-13, 6, 26), (-13, 7, 27),
         (1, 1, 28), (1, 5, 29), (0x401, 5, 30),
     ]
+    expected_immediate_funct3 = {0, 1, 2, 3, 4, 5, 6, 7}
+    if {funct3 for _, funct3, _ in immediate_ops} != expected_immediate_funct3 or len(immediate_ops) != 9:
+        raise AssertionError(f"base I-type ALU coverage mismatch: {immediate_ops!r}")
     for immediate, funct3, rd in immediate_ops:
         words.append(enc_i(immediate, 1, funct3, rd))
 
@@ -243,8 +257,8 @@ def build_program(hex_path):
     # exactly replayable. Two locations are selected in each half of each page.
     memory_payload_values = set()
     memory_destinations = [r for r in range(1, 31) if r != 22]
-    lower_page_offsets = [rng.sample(list(range(0, 2048, 4)), 2) for _ in range(16)]
-    upper_page_offsets = [rng.sample(list(range(-2048, 0, 4)), 2) for _ in range(16)]
+    lower_page_offsets = [rng.sample(list(range(0, 2048, 4)), 32) for _ in range(16)]
+    upper_page_offsets = [rng.sample(list(range(-2048, 0, 4)), 32) for _ in range(16)]
     memory_probe_words = []
     memory_word_addresses = set()
     covered_pages = set()
@@ -253,11 +267,11 @@ def build_program(hex_path):
     covered_load_funct3 = set()
     covered_sb_lanes = set()
     covered_sh_lanes = set()
-    for index in range(64):
-        page = index // 4
-        upper_half = ((index // 2) % 2) == 1
+    for index in range(1024):
+        page = index // 64
+        upper_half = ((index // 32) % 2) == 1
         base_page = page + 1 if upper_half else page
-        half_slot = index % 2
+        half_slot = index % 32
         store_f3 = index % 3  # SB, SH, SW, evenly distributed
         word_offset = (upper_page_offsets[page] if upper_half else lower_page_offsets[page])[half_slot]
         lane_offset = (
@@ -305,10 +319,10 @@ def build_program(hex_path):
             covered_sh_lanes.add(offset & 3)
 
     expected_pages = set(range(16))
-    if (len(memory_probe_words) != 64 or len(memory_word_addresses) != 64
-            or len(memory_payload_values) != 64):
+    if (len(memory_probe_words) != 1024 or len(memory_word_addresses) != 1024
+            or len(memory_payload_values) != 1024):
         raise AssertionError(
-            "DII stress generator did not produce 64 unique words and payloads"
+            "DII stress generator did not produce 1,024 unique words and payloads"
         )
     if covered_pages != expected_pages or covered_halves != {0, 1}:
         raise AssertionError(
@@ -326,10 +340,84 @@ def build_program(hex_path):
             f"SH={sorted(covered_sh_lanes)}"
         )
     print(
-        "INFO: DII memory coverage: 16/16 pages, both halves, 64 unique word addresses, "
-        "SB lanes 0-3, SH lanes 0/2, 64 distinct non-zero 32-bit payloads, "
+        "INFO: DII memory coverage: 16/16 pages, both halves, 1,024 unique word addresses, "
+        "SB lanes 0-3, SH lanes 0/2, 1,024 distinct non-zero 32-bit payloads, "
         "SB/SH/SW stores and LB/LBU/LH/LHU/LW loads"
     )
+
+    # Randomized branch differential campaign. Each operand pair is tested
+    # with all six branch conditions; BEQ/BNE, BLT/BGE, and BLTU/BGEU are
+    # complementary, so every pair contributes taken and not-taken coverage.
+    branch_rng = random.Random(0xB16B00B5)
+    branch_conditions = (0, 1, 4, 5, 6, 7)
+    branch_taken = {funct3: 0 for funct3 in branch_conditions}
+    branch_not_taken = {funct3: 0 for funct3 in branch_conditions}
+    branch_boundaries = [
+        (0x00000000, 0x00000000),
+        (0x00000000, 0xFFFFFFFF),
+        (0xFFFFFFFF, 0x00000000),
+        (0x80000000, 0x7FFFFFFF),
+        (0x7FFFFFFF, 0x80000000),
+        (0x80000000, 0x80000000),
+        (0x7FFFFFFF, 0x7FFFFFFF),
+        (0xFFFFFFFF, 0xFFFFFFFF),
+        (0x00000001, 0x00000000),
+        (0x00000000, 0x00000001),
+    ]
+    for pair_index in range(2048):
+        if pair_index < len(branch_boundaries):
+            branch_a, branch_b = branch_boundaries[pair_index]
+        else:
+            branch_a = branch_rng.getrandbits(32)
+            branch_b = branch_rng.getrandbits(32)
+
+        for reg, value in ((1, branch_a), (2, branch_b)):
+            upper = ((value + 0x800) >> 12) & 0xfffff
+            lower = value & 0xfff
+            words.append(enc_lui(reg, upper))
+            words.append(enc_i(lower, reg, 0, reg))
+
+        signed_a = branch_a if branch_a < 0x80000000 else branch_a - 0x100000000
+        signed_b = branch_b if branch_b < 0x80000000 else branch_b - 0x100000000
+        for funct3 in branch_conditions:
+            if funct3 == 0:
+                taken_branch = branch_a == branch_b
+            elif funct3 == 1:
+                taken_branch = branch_a != branch_b
+            elif funct3 == 4:
+                taken_branch = signed_a < signed_b
+            elif funct3 == 5:
+                taken_branch = signed_a >= signed_b
+            elif funct3 == 6:
+                taken_branch = branch_a < branch_b
+            else:
+                taken_branch = branch_a >= branch_b
+            if taken_branch:
+                branch_taken[funct3] += 1
+            else:
+                branch_not_taken[funct3] += 1
+            words.append(enc_b(8, 2, 1, funct3))
+
+    if any(branch_taken[f3] == 0 or branch_not_taken[f3] == 0
+           for f3 in branch_conditions):
+        raise AssertionError(
+            f"incomplete randomized branch outcome coverage: taken={branch_taken}, "
+            f"not_taken={branch_not_taken}"
+        )
+    print(
+        "INFO: DII randomized branch coverage: 2,048 operand pairs x six conditions; "
+        f"taken={branch_taken}, not_taken={branch_not_taken}"
+    )
+
+    # Directed JALR bit-zero clearing and negative JAL immediate checks.
+    words.extend([
+        enc_lui(8, 0x80000),
+        enc_i(1, 8, 0, 8),                 # x8 = 0x80000001
+        enc_i(0, 8, 0, 29, 0x67),          # JALR clears bit 0 -> 0x80000000
+        enc_j(-4, 0),                     # negative JAL target -> 0x7FFFFFFC
+        enc_i(1, 0, 0, 1),               # x1 = 1
+        enc_b(-4, 1, 1, 0),               # taken negative branch, PC -= 4
+    ])
 
     # Synchronous exception and MRET campaign. The direct DII endpoint
     # executes each handler instruction at the architectural mtvec address.
@@ -365,9 +453,86 @@ def build_program(hex_path):
         enc_i(77, 0, 0, 24),
     ])
 
+    # Final directed corpus guard: prove the constructed Sail/DUT stream
+    # contains every one of the 53 selected instruction mnemonics. This checks
+    # actual machine-code encodings in the generated instruction list, not only
+    # the separate CSV specification.
+    opcode = lambda word: word & 0x7f
+    funct3 = lambda word: (word >> 12) & 7
+    funct7 = lambda word: (word >> 25) & 0x7f
+    selected_r = {
+        (0x00, 0), (0x20, 0), (0x00, 1), (0x00, 2), (0x00, 3),
+        (0x00, 4), (0x00, 5), (0x20, 5), (0x00, 6), (0x00, 7),
+    }
+    observed_r = {
+        (funct7(word), funct3(word)) for word in words
+        if opcode(word) == 0x33 and funct7(word) != 0x01
+    }
+    missing_r = selected_r - observed_r
+
+    ordinary_i = {0, 2, 3, 4, 6, 7}
+    observed_ordinary_i = {
+        funct3(word) for word in words
+        if opcode(word) == 0x13 and funct3(word) in ordinary_i
+    }
+    shift_encodings = {
+        (funct3(word), funct7(word)) for word in words
+        if opcode(word) == 0x13 and funct3(word) in (1, 5)
+    }
+    expected_shift_encodings = {(1, 0), (5, 0), (5, 0x20)}
+    missing_i = ordinary_i - observed_ordinary_i
+    missing_shifts = expected_shift_encodings - shift_encodings
+
+    observed_loads = {
+        funct3(word) for word in words if opcode(word) == 0x03
+    }
+    observed_stores = {
+        funct3(word) for word in words if opcode(word) == 0x23
+    }
+    observed_branches = {
+        funct3(word) for word in words if opcode(word) == 0x63
+    }
+    observed_m = {
+        funct3(word) for word in words
+        if opcode(word) == 0x33 and funct7(word) == 0x01
+    }
+    observed_csr = {
+        funct3(word) for word in words
+        if opcode(word) == 0x73 and funct3(word) != 0
+    }
+    missing_groups = {
+        "loads": {0, 1, 2, 4, 5} - observed_loads,
+        "stores": {0, 1, 2} - observed_stores,
+        "branches": {0, 1, 4, 5, 6, 7} - observed_branches,
+        "RV32M": set(range(8)) - observed_m,
+        "Zicsr": {1, 2, 3, 5, 6, 7} - observed_csr,
+    }
+    missing_groups = {name: sorted(values) for name, values in missing_groups.items() if values}
+    missing_other = {
+        name: not any(opcode(word) == op for word in words)
+        for name, op in (("JAL", 0x6f), ("JALR", 0x67), ("LUI", 0x37),
+                         ("AUIPC", 0x17), ("ECALL", 0x73), ("EBREAK", 0x73))
+    }
+    missing_other["ECALL"] |= 0x00000073 not in words
+    missing_other["EBREAK"] |= 0x00100073 not in words
+    missing_other = sorted(name for name, absent in missing_other.items() if absent)
+
+    if missing_r or missing_i or missing_shifts or missing_groups or missing_other:
+        raise AssertionError(
+            "direct DII corpus does not cover the exact selected ISA profile: "
+            f"R={sorted(missing_r)}, I={sorted(missing_i)}, "
+            f"shifts={sorted(missing_shifts)}, groups={missing_groups}, "
+            f"other={missing_other}"
+        )
+    print(
+        "PASS: direct DII generated corpus contains all 53 selected instruction encodings "
+        "(39 RV32I, 8 RV32M, 6 Zicsr); MRET is tested separately"
+    )
+
     print(f"INFO: deterministic DII stress seed=0x{stress_seed:08x}; "
-          "19 directed RV32I register/immediate ALU operations, 128 randomized ALU/M instructions, "
-          "64 memory round trips with distinct payloads across all 16 pages and both halves, "
+          "19 directed RV32I register/immediate ALU operations, 512 randomized ALU/M instructions "
+          "across four fixed seeds, 1,024 memory round trips with distinct payloads across all "
+          "16 pages and both halves, 2,048 random operand pairs across six branch conditions, "
           "and four Sail-comparable synchronous trap/MRET cases")
     return words, memory_probe_words
 
