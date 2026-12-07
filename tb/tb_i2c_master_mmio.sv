@@ -18,6 +18,8 @@ module tb_i2c_master_mmio;
   integer start_count = 0;
   integer stop_count = 0;
   integer i;
+  logic [31:0] prng;
+  logic [7:0] random_byte;
 
   assign scl = (scl_drive_low || slave_scl_drive_low) ? 1'b0 : 1'bz;
   assign sda = (sda_drive_low || slave_sda_drive_low) ? 1'b0 : 1'bz;
@@ -54,6 +56,27 @@ module tb_i2c_master_mmio;
       mmio_addr = addr;
       mmio_wdata = data;
       mmio_wstrb = 4'hf;
+      @(negedge clk);
+      mmio_sel = 1'b0;
+      mmio_we = 1'b0;
+      mmio_wstrb = 4'b0;
+      mmio_addr = 8'b0;
+      mmio_wdata = 32'b0;
+    end
+  endtask
+
+  task automatic mmio_write_strobe(
+    input logic [7:0] addr,
+    input logic [31:0] data,
+    input logic [3:0] strobes
+  );
+    begin
+      @(negedge clk);
+      mmio_sel = 1'b1;
+      mmio_we = 1'b1;
+      mmio_addr = addr;
+      mmio_wdata = data;
+      mmio_wstrb = strobes;
       @(negedge clk);
       mmio_sel = 1'b0;
       mmio_we = 1'b0;
@@ -162,8 +185,69 @@ module tb_i2c_master_mmio;
     reset_n = 1'b1;
     repeat (3) @(posedge clk);
 
-    // Enable I2C, set short simulation timing and enable all IRQ causes.
+    // Register reset values and reserved-bit / byte-strobe policy.
+    mmio_read(8'h00, status_value);
+    if (status_value !== 32'b0)
+      $fatal(1, "CTRL reset value should be zero, got %h", status_value);
+
+    mmio_write(8'h00, 32'hFFFFFFFF);
+    mmio_read(8'h00, status_value);
+    if (status_value !== 32'h00000001)
+      $fatal(1, "CTRL reserved bits must read as zero, got %h", status_value);
+
+    mmio_write(8'h08, 32'hFFFFFFFF);
+    mmio_read(8'h08, status_value);
+    if (status_value !== 32'h000000FF)
+      $fatal(1, "TXDATA must expose only bits[7:0], got %h", status_value);
+
+    mmio_write(8'h10, 32'hFFFFFFFF);
+    mmio_read(8'h10, status_value);
+    if (status_value !== 32'h0000FFFF)
+      $fatal(1, "CLKDIV must expose only bits[15:0], got %h", status_value);
+
+    mmio_write(8'h14, 32'hFFFFFFFF);
+    mmio_read(8'h14, status_value);
+    if (status_value !== 32'h0000007F)
+      $fatal(1, "TARGET must expose only seven bits, got %h", status_value);
+
+    mmio_write(8'h1C, 32'hFFFFFFFF);
+    mmio_read(8'h1C, status_value);
+    if (status_value !== 32'h0000000F)
+      $fatal(1, "IRQ_EN must expose only four causes, got %h", status_value);
+
+    // TXDATA is an 8-bit register: writes to other byte lanes are ignored.
+    mmio_write_strobe(8'h08, 32'h000000A5, 4'b0001);
+    mmio_write_strobe(8'h08, 32'h0000FF00, 4'b0010);
+    mmio_read(8'h08, status_value);
+    if (status_value !== 32'h000000A5)
+      $fatal(1, "TXDATA byte-strobe mask failed, got %h", status_value);
+
+    // CLKDIV is 16-bit; byte lanes 2 and 3 must not change it.
+    mmio_write(8'h10, 32'd4);
+    mmio_write_strobe(8'h10, 32'h00FF0000, 4'b0100);
+    mmio_read(8'h10, status_value);
+    if (status_value !== 32'd4)
+      $fatal(1, "CLKDIV upper reserved byte changed value, got %h", status_value);
+
+    // CLKDIV=0 is invalid. It must retain its prior divider and raise CMD_ERR.
+    mmio_write(8'h10, 32'd0);
+    mmio_read(8'h10, status_value);
+    if (status_value !== 32'd4)
+      $fatal(1, "CLKDIV=0 must be rejected, retained value is %h", status_value);
+    mmio_read(8'h04, status_value);
+    if (!status_value[4] || !irq)
+      $fatal(1, "CLKDIV=0 did not set CMD_ERR/IRQ, STATUS=%h", status_value);
+    mmio_write(8'h20, 32'h00000010);
+    if (irq)
+      $fatal(1, "IRQ did not clear after CLKDIV=0 CMD_ERR W1C");
+
+    // Restore the intended v1 configuration.
     mmio_write(8'h00, 32'h00000001);
+    mmio_write(8'h10, 32'd4);
+    mmio_write(8'h14, 32'h00000050);
+    mmio_write(8'h1C, 32'h0000000F);
+
+    // Enable I2C, set short simulation timing and enable all IRQ causes.
     mmio_write(8'h10, 32'd4);
     mmio_write(8'h14, 32'h00000050); // 7-bit target address 0x50
     mmio_write(8'h1C, 32'h0000000F);
@@ -192,8 +276,11 @@ module tb_i2c_master_mmio;
 
     // START: SDA falls while SCL is high; the controller then holds SCL low
     // and releases SDA during the active transaction.
-    issue_command(32'd1);
+    issue_command(32'hFFFF_FF01); // reserved CMD bits must be read back as zero
     wait_done();
+    mmio_read(8'h18, status_value);
+    if (status_value !== 32'h00000101)
+      $fatal(1, "CMD reserved-bit mask failed, got %h", status_value);
     if (scl !== 1'b0 || sda !== 1'b1)
       $fatal(1, "START did not enter active-low SCL / released-SDA state");
     if (start_count != 1)
@@ -201,6 +288,27 @@ module tb_i2c_master_mmio;
     mmio_read(8'h04, status_value);
     if (!status_value[5])
       $fatal(1, "BUS_ACTIVE status did not assert after START");
+
+    // Configuration registers are locked while the bus is owned.
+    mmio_write(8'h14, 32'h00000040);
+    mmio_read(8'h14, status_value);
+    if (status_value !== 32'h00000050)
+      $fatal(1, "TARGET changed during active transfer, got %h", status_value);
+    mmio_read(8'h04, status_value);
+    if (!status_value[4] || !irq)
+      $fatal(1, "TARGET update while BUS_ACTIVE did not raise CMD_ERR, STATUS=%h", status_value);
+    mmio_write(8'h20, 32'h00000012); // clear CMD_ERR + sticky DONE
+    if (irq)
+      $fatal(1, "IRQ did not clear after active TARGET write rejection");
+
+    mmio_write(8'h10, 32'd3);
+    mmio_read(8'h10, status_value);
+    if (status_value !== 32'd4)
+      $fatal(1, "CLKDIV changed during active transfer, got %h", status_value);
+    mmio_read(8'h04, status_value);
+    if (!status_value[4])
+      $fatal(1, "CLKDIV update while BUS_ACTIVE did not raise CMD_ERR");
+    mmio_write(8'h20, 32'h00000010);
 
     // Send the programmed 7-bit address plus W bit (0x50 << 1 = 0xA0).
     // The target stretches SCL during the ACK clock.
@@ -266,6 +374,34 @@ module tb_i2c_master_mmio;
     if (stop_count != 1)
       $fatal(1, "Expected one STOP edge, observed %0d", stop_count);
 
+    // Deterministic 16-byte pseudo-random write stress with byte scoreboard.
+    // Seed is fixed so any failing vector can be reproduced exactly.
+    issue_command(32'd1);
+    wait_done();
+    fork
+      issue_command(32'd5);
+      slave_receive_and_ack(8'hA0, 0);
+    join
+    wait_done();
+    prng = 32'hC0FFEE17;
+    for (i = 0; i < 16; i = i + 1) begin
+      prng = prng ^ (prng << 13);
+      prng = prng ^ (prng >> 17);
+      prng = prng ^ (prng << 5);
+      random_byte = prng[7:0];
+      mmio_write(8'h08, {24'b0, random_byte});
+      fork
+        issue_command(32'd3);
+        slave_receive_and_ack(random_byte, 0);
+      join
+      wait_done();
+      mmio_read(8'h04, status_value);
+      if (status_value[2] || status_value[3] || status_value[4])
+        $fatal(1, "Random byte %0d failed, value=%02h STATUS=%h", i, random_byte, status_value);
+    end
+    issue_command(32'd2);
+    wait_done();
+
     // NACK handling: leave SDA released during the address ACK bit.
     issue_command(32'd1);
     wait_done();
@@ -289,16 +425,35 @@ module tb_i2c_master_mmio;
     // Timeout IRQ is level-sensitive; W1C clears the pending source.
     if (!irq)
       $fatal(1, "Timeout interrupt was not asserted while enabled");
-    mmio_write(8'h20, 32'h0000000E);
+    mmio_write(8'h20, 32'h0000001E);
     if (irq)
-      $fatal(1, "IRQ did not deassert after clearing timeout status");
+      $fatal(1, "IRQ did not deassert after clearing all sticky causes");
 
-    $display("PASS I2C MMIO master: START, repeated START, STOP, 7-bit address W/R, MSB-first WRITE/READ, ACK/NACK, clock stretching, timeout and IRQ W1C");
+    // Reset during an active byte must asynchronously release both open-drain
+    // outputs and clear all peripheral state without a forced STOP sequence.
+    issue_command(32'd1);
+    wait_done();
+    mmio_write(8'h08, 32'h0000003C);
+    issue_command(32'd3);
+    @(negedge scl);
+    @(negedge clk);
+    reset_n = 1'b0;
+    repeat (2) @(posedge clk);
+    #1;
+    if (scl !== 1'b1 || sda !== 1'b1)
+      $fatal(1, "Reset during transfer failed to release SDA/SCL");
+    reset_n = 1'b1;
+    repeat (4) @(posedge clk);
+    mmio_read(8'h04, status_value);
+    if (status_value !== 32'b0 || irq)
+      $fatal(1, "Reset during transfer did not clear status/IRQ, STATUS=%h", status_value);
+
+    $display("PASS I2C MMIO master: masks/strobes, START/repeated START/STOP, 7-bit address W/R, byte scoreboard, 16 seeded writes, ACK/NACK, clock stretching, timeout, IRQ W1C and mid-byte reset");
     $finish;
   end
 
   initial begin
-    #2_000_000;
+    #5_000_000;
     $fatal(1, "Global I2C testbench timeout");
   end
 endmodule
