@@ -1,0 +1,335 @@
+// Memory-mapped open-drain I2C master.
+// Register map offsets: CTRL 00, STATUS 04, TXDATA 08, RXDATA 0C,
+// CLKDIV 10, TARGET 14, CMD 18, IRQ_EN 1C, IRQ_STATUS 20.
+// CMD[2:0]: 1 START/repeated-START, 2 STOP, 3 WRITE TXDATA, 4 READ;
+// CMD[8] selects ACK (1) or NACK (0) after a READ byte.
+module i2c_master_mmio #(
+  parameter integer CLK_HZ = 50_000_000,
+  parameter integer I2C_HZ = 100_000,
+  parameter integer TIMEOUT_CYCLES = 100_000
+) (
+  input  logic        clk,
+  input  logic        reset_n,
+  input  logic        mmio_sel,
+  input  logic        mmio_we,
+  input  logic [7:0]  mmio_addr,
+  input  logic [31:0] mmio_wdata,
+  input  logic [3:0]  mmio_wstrb,
+  output logic [31:0] mmio_rdata,
+  input  logic        scl_in,
+  input  logic        sda_in,
+  output logic        scl_drive_low,
+  output logic        sda_drive_low,
+  output logic        irq
+);
+  localparam integer HALF_PERIOD_RAW = CLK_HZ / (2 * I2C_HZ);
+  localparam integer DEFAULT_DIVIDER = (HALF_PERIOD_RAW > 1) ? (HALF_PERIOD_RAW - 1) : 1;
+
+  typedef enum logic [4:0] {
+    ST_IDLE,
+    ST_START_WAIT, ST_START_SDA, ST_START_SCL,
+    ST_RESTART_RELEASE_SDA, ST_RESTART_WAIT_HIGH, ST_RESTART_SDA,
+    ST_STOP_LOW, ST_STOP_WAIT_HIGH, ST_STOP_RELEASE,
+    ST_WRITE_LOW, ST_WRITE_HIGH, ST_WRITE_ACK_LOW, ST_WRITE_ACK_HIGH, ST_WRITE_END,
+    ST_READ_LOW, ST_READ_HIGH, ST_READ_ACK_LOW, ST_READ_ACK_HIGH, ST_READ_END
+  } state_t;
+
+  state_t state;
+  logic [31:0] ctrl_reg, tx_reg, rx_reg, clkdiv_reg, target_reg, irq_en_reg;
+  logic [31:0] last_cmd_reg;
+  logic [31:0] tx_shift, rx_shift;
+  logic [3:0] bit_count;
+  logic [31:0] divider_count, timeout_count;
+  logic busy, done_status, nack_status, timeout_status;
+  logic bus_active, ack_after_read;
+  logic mmio_write;
+  logic wait_for_scl, wait_for_bus_free;
+
+  function automatic [31:0] merge_bytes(
+    input logic [31:0] old_value,
+    input logic [31:0] new_value,
+    input logic [3:0]  byte_enable
+  );
+    integer n;
+    begin
+      merge_bytes = old_value;
+      for (n = 0; n < 4; n = n + 1)
+        if (byte_enable[n])
+          merge_bytes[n*8 +: 8] = new_value[n*8 +: 8];
+    end
+  endfunction
+
+  assign mmio_write = mmio_sel && mmio_we && (|mmio_wstrb);
+  assign wait_for_bus_free = (state == ST_START_WAIT);
+  assign wait_for_scl =
+      (state == ST_START_WAIT) ||
+      (state == ST_RESTART_WAIT_HIGH) ||
+      (state == ST_STOP_WAIT_HIGH) ||
+      (state == ST_WRITE_HIGH) ||
+      (state == ST_WRITE_ACK_HIGH) ||
+      (state == ST_READ_HIGH) ||
+      (state == ST_READ_ACK_HIGH);
+
+  always_comb begin
+    mmio_rdata = 32'b0;
+    if (mmio_sel) begin
+      case (mmio_addr)
+        8'h00: mmio_rdata = ctrl_reg;
+        8'h04: mmio_rdata = {28'b0, timeout_status, nack_status, done_status, busy};
+        8'h08: mmio_rdata = tx_reg;
+        8'h0C: mmio_rdata = rx_reg;
+        8'h10: mmio_rdata = clkdiv_reg;
+        8'h14: mmio_rdata = target_reg;
+        8'h18: mmio_rdata = last_cmd_reg;
+        8'h1C: mmio_rdata = irq_en_reg;
+        8'h20: mmio_rdata = {28'b0, timeout_status, nack_status, done_status, 1'b0};
+        default: mmio_rdata = 32'b0;
+      endcase
+    end
+  end
+
+  always_comb begin
+    scl_drive_low = 1'b0;
+    sda_drive_low = 1'b0;
+    case (state)
+      ST_START_SDA: begin
+        scl_drive_low = 1'b0;
+        sda_drive_low = 1'b1;
+      end
+      ST_START_SCL: begin
+        scl_drive_low = 1'b1;
+        sda_drive_low = 1'b1;
+      end
+      ST_RESTART_RELEASE_SDA: begin
+        scl_drive_low = 1'b1;
+        sda_drive_low = 1'b0;
+      end
+      ST_RESTART_WAIT_HIGH: begin
+        scl_drive_low = 1'b0;
+        sda_drive_low = 1'b0;
+      end
+      ST_RESTART_SDA: begin
+        scl_drive_low = 1'b0;
+        sda_drive_low = 1'b1;
+      end
+      ST_STOP_LOW: begin
+        scl_drive_low = 1'b1;
+        sda_drive_low = 1'b1;
+      end
+      ST_STOP_WAIT_HIGH: begin
+        scl_drive_low = 1'b0;
+        sda_drive_low = 1'b1;
+      end
+      ST_STOP_RELEASE: begin
+        scl_drive_low = 1'b0;
+        sda_drive_low = 1'b0;
+      end
+      ST_WRITE_LOW, ST_WRITE_HIGH: begin
+        scl_drive_low = (state == ST_WRITE_LOW);
+        sda_drive_low = ~tx_shift[7];
+      end
+      ST_WRITE_ACK_LOW: begin
+        scl_drive_low = 1'b1;
+        sda_drive_low = 1'b0;
+      end
+      ST_WRITE_ACK_HIGH: begin
+        scl_drive_low = 1'b0;
+        sda_drive_low = 1'b0;
+      end
+      ST_WRITE_END: begin
+        scl_drive_low = 1'b1;
+        sda_drive_low = 1'b0;
+      end
+      ST_READ_LOW, ST_READ_HIGH: begin
+        scl_drive_low = (state == ST_READ_LOW);
+        sda_drive_low = 1'b0;
+      end
+      ST_READ_ACK_LOW, ST_READ_ACK_HIGH: begin
+        scl_drive_low = (state == ST_READ_ACK_LOW);
+        sda_drive_low = ack_after_read;
+      end
+      ST_READ_END: begin
+        scl_drive_low = 1'b1;
+        sda_drive_low = 1'b0;
+      end
+      default: begin
+        scl_drive_low = 1'b0;
+        sda_drive_low = 1'b0;
+      end
+    endcase
+  end
+
+  always_comb begin
+    irq = (done_status && irq_en_reg[0]) ||
+          (nack_status && irq_en_reg[1]) ||
+          (timeout_status && irq_en_reg[2]);
+  end
+
+  always_ff @(posedge clk or negedge reset_n) begin
+    if (!reset_n) begin
+      state          <= ST_IDLE;
+      ctrl_reg       <= 32'b0;
+      tx_reg         <= 32'b0;
+      rx_reg         <= 32'b0;
+      clkdiv_reg     <= DEFAULT_DIVIDER;
+      target_reg     <= 32'b0;
+      irq_en_reg     <= 32'b0;
+      last_cmd_reg   <= 32'b0;
+      tx_shift       <= 32'b0;
+      rx_shift       <= 32'b0;
+      bit_count      <= 4'b0;
+      divider_count  <= 32'b0;
+      timeout_count  <= 32'b0;
+      busy           <= 1'b0;
+      done_status    <= 1'b0;
+      nack_status    <= 1'b0;
+      timeout_status <= 1'b0;
+      bus_active     <= 1'b0;
+      ack_after_read <= 1'b0;
+    end else begin
+      // MMIO programming path.
+      if (mmio_write) begin
+        case (mmio_addr)
+          8'h00: ctrl_reg   <= merge_bytes(ctrl_reg, mmio_wdata, mmio_wstrb);
+          8'h08: tx_reg     <= merge_bytes(tx_reg, mmio_wdata, mmio_wstrb);
+          8'h10: clkdiv_reg <= merge_bytes(clkdiv_reg, mmio_wdata, mmio_wstrb);
+          8'h14: target_reg <= merge_bytes(target_reg, mmio_wdata, mmio_wstrb) & 32'h0000007F;
+          8'h1C: irq_en_reg <= merge_bytes(irq_en_reg, mmio_wdata, mmio_wstrb) & 32'h00000007;
+          8'h04, 8'h20: begin
+            if (mmio_wstrb[0]) begin
+              if (mmio_wdata[1]) done_status <= 1'b0;
+              if (mmio_wdata[2]) nack_status <= 1'b0;
+              if (mmio_wdata[3]) timeout_status <= 1'b0;
+            end
+          end
+          default: ;
+        endcase
+      end
+
+      if (state == ST_IDLE) begin
+        divider_count <= 32'b0;
+        timeout_count <= 32'b0;
+        if (mmio_write && (mmio_addr == 8'h18) && mmio_wstrb[0] && !busy) begin
+          if (ctrl_reg[0]) begin
+            last_cmd_reg   <= mmio_wdata;
+            busy           <= 1'b1;
+            done_status    <= 1'b0;
+            nack_status    <= 1'b0;
+            timeout_status <= 1'b0;
+            bit_count      <= 4'b0;
+            divider_count  <= 32'b0;
+            timeout_count  <= 32'b0;
+            case (mmio_wdata[2:0])
+              3'd1: state <= bus_active ? ST_RESTART_RELEASE_SDA : ST_START_WAIT;
+              3'd2: state <= ST_STOP_LOW;
+              3'd3: begin
+                tx_shift <= tx_reg;
+                state <= ST_WRITE_LOW;
+              end
+              3'd4: begin
+                rx_shift <= 32'b0;
+                ack_after_read <= mmio_wdata[8];
+                state <= ST_READ_LOW;
+              end
+              default: begin
+                busy <= 1'b0;
+                done_status <= 1'b1;
+                timeout_status <= 1'b1;
+              end
+            endcase
+          end
+        end
+      end else begin
+        if (wait_for_scl && ((!scl_in) || (wait_for_bus_free && !sda_in))) begin
+          divider_count <= 32'b0;
+          if (timeout_count >= (TIMEOUT_CYCLES - 1)) begin
+            state <= ST_IDLE;
+            busy <= 1'b0;
+            done_status <= 1'b1;
+            timeout_status <= 1'b1;
+            bus_active <= 1'b0;
+            timeout_count <= 32'b0;
+          end else begin
+            timeout_count <= timeout_count + 1'b1;
+          end
+        end else begin
+          timeout_count <= 32'b0;
+          if (divider_count >= clkdiv_reg[15:0]) begin
+            divider_count <= 32'b0;
+            case (state)
+              ST_START_WAIT: state <= ST_START_SDA;
+              ST_START_SDA: state <= ST_START_SCL;
+              ST_START_SCL: begin
+                state <= ST_IDLE;
+                busy <= 1'b0;
+                done_status <= 1'b1;
+                bus_active <= 1'b1;
+              end
+
+              ST_RESTART_RELEASE_SDA: state <= ST_RESTART_WAIT_HIGH;
+              ST_RESTART_WAIT_HIGH: state <= ST_RESTART_SDA;
+              ST_RESTART_SDA: state <= ST_START_SCL;
+
+              ST_STOP_LOW: state <= ST_STOP_WAIT_HIGH;
+              ST_STOP_WAIT_HIGH: state <= ST_STOP_RELEASE;
+              ST_STOP_RELEASE: begin
+                state <= ST_IDLE;
+                busy <= 1'b0;
+                done_status <= 1'b1;
+                bus_active <= 1'b0;
+              end
+
+              ST_WRITE_LOW: state <= ST_WRITE_HIGH;
+              ST_WRITE_HIGH: begin
+                if (bit_count == 4'd7) begin
+                  state <= ST_WRITE_ACK_LOW;
+                end else begin
+                  bit_count <= bit_count + 1'b1;
+                  tx_shift <= {tx_shift[6:0], 1'b0};
+                  state <= ST_WRITE_LOW;
+                end
+              end
+              ST_WRITE_ACK_LOW: state <= ST_WRITE_ACK_HIGH;
+              ST_WRITE_ACK_HIGH: begin
+                if (sda_in) nack_status <= 1'b1;
+                state <= ST_WRITE_END;
+              end
+              ST_WRITE_END: begin
+                state <= ST_IDLE;
+                busy <= 1'b0;
+                done_status <= 1'b1;
+              end
+
+              ST_READ_LOW: state <= ST_READ_HIGH;
+              ST_READ_HIGH: begin
+                rx_shift <= {rx_shift[6:0], sda_in};
+                if (bit_count == 4'd7) begin
+                  state <= ST_READ_ACK_LOW;
+                end else begin
+                  bit_count <= bit_count + 1'b1;
+                  state <= ST_READ_LOW;
+                end
+              end
+              ST_READ_ACK_LOW: state <= ST_READ_ACK_HIGH;
+              ST_READ_ACK_HIGH: state <= ST_READ_END;
+              ST_READ_END: begin
+                rx_reg <= {24'b0, rx_shift[7:0]};
+                state <= ST_IDLE;
+                busy <= 1'b0;
+                done_status <= 1'b1;
+              end
+
+              default: begin
+                state <= ST_IDLE;
+                busy <= 1'b0;
+                done_status <= 1'b1;
+              end
+            endcase
+          end else begin
+            divider_count <= divider_count + 1'b1;
+          end
+        end
+      end
+    end
+  end
+endmodule
