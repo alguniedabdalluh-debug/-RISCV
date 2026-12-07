@@ -1,39 +1,31 @@
-# Implementation status — 2026-12-04
+# Implementation status — 2026-12-07
 
-## Latest exact-head verification — passed
+## Latest completed verification run
 
-The current stacked verification branch (PR #12) passed all seven GitHub Actions jobs in [run #47369857458](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47369857458), tested head `346a153295ef042d9c148169ce6bdcfe2ef86e39`.
+The latest completed CI run that has a captured, fully successful seven-job result is [run #47372653230](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47372653230), on exact tested SHA `da87f4889d0724150196d334e2a69fbfae6fcb1f`. The run completed with **7/7 jobs successful**.
 
-Verified in that run:
+Evidence captured from that run:
 
-- Icarus full regression, including **190,000 full-core RV32I ALU result checks** (10,000 vectors for each of 10 R-type and 9 I-type operations).
-- **100,000 full-core RV32M result checks** (12,500 operand pairs for each of the eight operations).
-- **10,000 random 32-bit decoder/X-safety checks**, with no unknown propagation on the monitored decode/control/data/state signals and no architectural write side effects from faulting/illegal instructions.
-- Standalone Booth arithmetic: **401,024 signedness comparisons**.
-- Direct Sail 0.13.1/DUT RVFI-DII tandem: **26,238 matching instruction events**.
-- Direct tandem random coverage: 512 ALU/M instructions across four fixed seeds; 2,048 random operand pairs across all six branches; 1,024 unique memory word locations with distinct nonzero payloads; every written location reread as zero during the **2,058-instruction EndOfTrace reset probe**.
-- Verilator lint/stress, Yosys structural/no-latch checks, FPGA demo simulation, Sail trace replay, and Booth CSA carry-save invariant proof.
+- Exact ISA scope guard: **53 unique instructions** — 39 selected RV32I, 8 RV32M, 6 Zicsr; FENCE excluded and MRET outside the count.
+- Full-core RV32I ALU random regression: **190,000 result checks**, 10,000 vectors for each of ten R-type and nine I-type operations.
+- Full-core RV32M regression: **100,000 result checks**, 12,500 operand pairs for each of the eight RV32M operations.
+- Decoder known-state fuzz: **10,000 deterministic random 32-bit instructions**; no X/Z on monitored decode/control/data/state paths and no write side effects on faulting/illegal instructions.
+- Booth independent arithmetic/reference checks: **401,024 comparisons** across four operand signedness combinations.
+- Direct DUT/Sail 0.13.1 DII tandem: **26,238 matching execution events**.
+- Direct DII randomized coverage: 512 ALU/M instructions across four fixed seeds; 2,048 operand pairs × six branch conditions; 1,024 unique memory word addresses and 1,024 distinct nonzero payloads; a 2,058-event EndOfTrace reset probe reread every written memory word and confirmed zero.
+- CI jobs passed: Icarus simulation, Sail RVFI-DII replay, direct DUT/Sail tandem, Verilator lint, Yosys structural/no-latch, FPGA demo system, and Booth CSA invariant.
 
-The PR #12 changes are verification infrastructure/documentation; they do not change synthesizable RTL or the approved 53-instruction architecture scope. PR #12 remains Draft and unmerged, stacked on PR #11, #10 and #8.
+PR #12 is still Draft and unmerged. The verified RTL baseline was not changed by the later library/documentation commits. A newer head must be treated as unverified until its own exact-SHA CI run completes successfully.
 
 ## Physical FPGA blocker — memory interface feasibility
 
-The present single-cycle memory contract requires combinational instruction/data reads. The demo wrapper's data array is 16,384 x 32 bits (524,288 bits / 512 Kib), plus a 256 x 32-bit ROM. Intel's MAX 10 M9K guide specifies fully synchronous SRAM modes and explicitly says M9K does not support asynchronous (unregistered) memory inputs. Thus the current 64 KiB asynchronous RAM cannot be assumed to map directly into M9K blocks while keeping the current single-cycle contract.
+The core and demo currently require combinational instruction/data-memory reads. The demo instantiates 16,384 × 32-bit data RAM (524,288 bits / 512 Kib) plus a 256 × 32-bit instruction ROM (8,192 bits); total raw memory arrays are 532,480 bits (520 Kib), before additional implementation overhead.
 
-This is documented in [ADR-002: asynchronous memory versus FPGA resources](ADR-002_ASYNC_MEMORY_FPGA_FEASIBILITY.md) and tracked in [Issue #13](https://github.com/alguniedabdalluh-debug/-RISCV/issues/13). Options remain open: keep the one-cycle contract but reduce the physical on-chip demo memory after Quartus fitting; use an appropriate external asynchronous SRAM interface; or explicitly revise the architecture to tolerate synchronous memory latency. None is silently selected. On-board SDRAM also needs a controller/latency path and is not a drop-in replacement.
+Intel MAX 10 M9K and Cyclone IV M9K blocks both implement fully synchronous SRAM and do not support asynchronous/unregistered memory inputs. The two board candidates reviewed so far—DE10-Lite (MAX 10 10M50) and DE0-Nano (Cyclone IV EP4CE22)—therefore share this issue. The async-read arrays must not be assumed to infer into M9K while preserving the current single-cycle interface.
 
-DE10-Lite's vendor-listed base price is USD 140 before shipping; DE0-Nano is listed at USD 108 before shipping. Neither price establishes that the board can be delivered to Yemen within the USD 140 all-in budget, and neither board solves the current read-latency mismatch without an explicit implementation choice. No board is selected.
+This is documented in [ADR-002](ADR-002_ASYNC_MEMORY_FPGA_FEASIBILITY.md) and tracked by [Issue #13](https://github.com/alguniedabdalluh-debug/-RISCV/issues/13). The open options are: reduce the physical demo RAM to a fitted logic-based memory; use a suitable external asynchronous SRAM after verifying actual board connectivity; or explicitly approve a latency-aware memory/core interface change. SDRAM requires a controller and latency handling and is not a drop-in replacement.
 
-## Verification boundaries still open
-
-- These campaigns are deterministic and bounded. They are not exhaustive across all 32-bit encodings or all operand combinations, and do not constitute a full-core formal equivalence proof.
-- The only formal proof currently present is the Booth carry-save reduction sum-preservation invariant. No full-core proof or formal ISA equivalence has been completed.
-- The custom DII endpoint is not the upstream TestRIG vengine; official RISC-V ACT certification has not been run.
-- The DII endpoint does not inject asynchronous interrupts. Interrupt masks and trap/return behavior are tested separately in local RTL regressions.
-- No Intel Quartus Analysis & Synthesis, Fitter, TimeQuest, device utilization, timing slack, Fmax, or .sof generation has been run.
-- The exact FPGA part/board is not selected; the QSF intentionally omits device, pins, I/O standards and clock constraints.
-- No physical board programming or bring-up has occurred.
-- Multiplier and divider are combinational and may dominate the critical path once a target device is available.
+DE10-Lite has a vendor-listed base price of USD 140 before shipping. DE0-Nano is listed at USD 108 (USD 87 academic) but the current vendor order page shows both kits out of stock with expected availability on 2027-01-15. Yemen shipping is unverified for both. No board is selected.
 
 ## Architecture baseline
 - 32-bit RV32 single-cycle SystemVerilog core.
