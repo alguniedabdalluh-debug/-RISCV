@@ -453,6 +453,82 @@ def build_program(hex_path):
         enc_i(77, 0, 0, 24),
     ])
 
+    # Final directed corpus guard: prove the constructed Sail/DUT stream
+    # contains every one of the 53 selected instruction mnemonics. This checks
+    # actual machine-code encodings in the generated instruction list, not only
+    # the separate CSV specification.
+    opcode = lambda word: word & 0x7f
+    funct3 = lambda word: (word >> 12) & 7
+    funct7 = lambda word: (word >> 25) & 0x7f
+    selected_r = {
+        (0x00, 0), (0x20, 0), (0x00, 1), (0x00, 2), (0x00, 3),
+        (0x00, 4), (0x00, 5), (0x20, 5), (0x00, 6), (0x00, 7),
+    }
+    observed_r = {
+        (funct7(word), funct3(word)) for word in words
+        if opcode(word) == 0x33 and funct7(word) != 0x01
+    }
+    missing_r = selected_r - observed_r
+
+    ordinary_i = {0, 2, 3, 4, 6, 7}
+    observed_ordinary_i = {
+        funct3(word) for word in words
+        if opcode(word) == 0x13 and funct3(word) in ordinary_i
+    }
+    shift_encodings = {
+        (funct3(word), funct7(word)) for word in words
+        if opcode(word) == 0x13 and funct3(word) in (1, 5)
+    }
+    expected_shift_encodings = {(1, 0), (5, 0), (5, 0x20)}
+    missing_i = ordinary_i - observed_ordinary_i
+    missing_shifts = expected_shift_encodings - shift_encodings
+
+    observed_loads = {
+        funct3(word) for word in words if opcode(word) == 0x03
+    }
+    observed_stores = {
+        funct3(word) for word in words if opcode(word) == 0x23
+    }
+    observed_branches = {
+        funct3(word) for word in words if opcode(word) == 0x63
+    }
+    observed_m = {
+        funct3(word) for word in words
+        if opcode(word) == 0x33 and funct7(word) == 0x01
+    }
+    observed_csr = {
+        funct3(word) for word in words
+        if opcode(word) == 0x73 and funct3(word) != 0
+    }
+    missing_groups = {
+        "loads": {0, 1, 2, 4, 5} - observed_loads,
+        "stores": {0, 1, 2} - observed_stores,
+        "branches": {0, 1, 4, 5, 6, 7} - observed_branches,
+        "RV32M": set(range(8)) - observed_m,
+        "Zicsr": {1, 2, 3, 5, 6, 7} - observed_csr,
+    }
+    missing_groups = {name: sorted(values) for name, values in missing_groups.items() if values}
+    missing_other = {
+        name: not any(opcode(word) == op for word in words)
+        for name, op in (("JAL", 0x6f), ("JALR", 0x67), ("LUI", 0x37),
+                         ("AUIPC", 0x17), ("ECALL", 0x73), ("EBREAK", 0x73))
+    }
+    missing_other["ECALL"] |= 0x00000073 not in words
+    missing_other["EBREAK"] |= 0x00100073 not in words
+    missing_other = sorted(name for name, absent in missing_other.items() if absent)
+
+    if missing_r or missing_i or missing_shifts or missing_groups or missing_other:
+        raise AssertionError(
+            "direct DII corpus does not cover the exact selected ISA profile: "
+            f"R={sorted(missing_r)}, I={sorted(missing_i)}, "
+            f"shifts={sorted(missing_shifts)}, groups={missing_groups}, "
+            f"other={missing_other}"
+        )
+    print(
+        "PASS: direct DII generated corpus contains all 53 selected instruction encodings "
+        "(39 RV32I, 8 RV32M, 6 Zicsr); MRET is tested separately"
+    )
+
     print(f"INFO: deterministic DII stress seed=0x{stress_seed:08x}; "
           "19 directed RV32I register/immediate ALU operations, 512 randomized ALU/M instructions "
           "across four fixed seeds, 1,024 memory round trips with distinct payloads across all "
