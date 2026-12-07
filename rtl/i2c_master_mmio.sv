@@ -1,7 +1,8 @@
 // Memory-mapped open-drain I2C master.
 // Register map offsets: CTRL 00, STATUS 04, TXDATA 08, RXDATA 0C,
 // CLKDIV 10, TARGET 14, CMD 18, IRQ_EN 1C, IRQ_STATUS 20.
-// CMD[2:0]: 1 START/repeated-START, 2 STOP, 3 WRITE TXDATA, 4 READ;
+// CMD[2:0]: 1 START/repeated-START, 2 STOP, 3 WRITE TXDATA, 4 READ,
+// 5 WRITE TARGET address byte (write bit), 6 WRITE TARGET address byte (read bit).
 // CMD[8] selects ACK (1) or NACK (0) after a READ byte.
 module i2c_master_mmio #(
   parameter integer CLK_HZ = 50_000_000,
@@ -156,7 +157,9 @@ module i2c_master_mmio #(
         sda_drive_low = 1'b0;
       end
       default: begin
-        scl_drive_low = 1'b0;
+        // Once a START has completed, retain SCL low between commands.
+        // Releasing SDA while SCL is low is not a STOP condition.
+        scl_drive_low = (state == ST_IDLE) && bus_active;
         sda_drive_low = 1'b0;
       end
     endcase
@@ -233,6 +236,14 @@ module i2c_master_mmio #(
                 rx_shift <= 32'b0;
                 ack_after_read <= mmio_wdata[8];
                 state <= ST_READ_LOW;
+              end
+              3'd5: begin
+                tx_shift <= {24'b0, target_reg[6:0], 1'b0};
+                state <= ST_WRITE_LOW;
+              end
+              3'd6: begin
+                tx_shift <= {24'b0, target_reg[6:0], 1'b1};
+                state <= ST_WRITE_LOW;
               end
               default: begin
                 busy <= 1'b0;
