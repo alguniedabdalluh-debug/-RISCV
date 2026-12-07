@@ -234,10 +234,13 @@ module i2c_master_mmio #(
           8'h08: begin
             // TXDATA may be preloaded in IDLE or updated between bytes in
             // ACTIVE_IDLE, but never while a byte command is in flight.
-            if (!busy)
-              if (mmio_wstrb[0]) tx_reg <= mmio_wdata[7:0];
-            else
+            if (!busy) begin
+              if (mmio_wstrb[0])
+                tx_reg <= mmio_wdata[7:0];
+              // A non-selected byte lane is an ignored write, not an error.
+            end else begin
               cmd_err_status <= 1'b1;
+            end
           end
           8'h10: begin
             if ((state == ST_IDLE) && !busy && !bus_active && (clkdiv_write_value[15:0] != 16'b0))
