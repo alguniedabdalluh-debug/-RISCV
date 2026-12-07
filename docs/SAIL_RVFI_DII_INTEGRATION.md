@@ -208,7 +208,7 @@ certification.
 
 ## Current expanded direct DUT/Sail tandem — passed
 
-GitHub Actions [run #47369857458](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47369857458), exact PR #12 head `346a153295ef042d9c148169ce6bdcfe2ef86e39`, passed all seven workflow jobs. The direct Sail 0.13.1/DUT campaign reported:
+GitHub Actions [run #47372653230](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47372653230), exact PR #12 head `da87f4889d0724150196d334e2a69fbfae6fcb1f`, passed all seven workflow jobs. The direct Sail 0.13.1/DUT campaign reported:
 
 - **26,238 directly injected instructions** matched packet-by-packet between DUT and Sail.
 - **512 deterministic randomized ALU/M instructions** across four fixed seeds: `0x0D11C0DE`, `0xA11CE001`, `0x5EED1234`, and `0xC001D00D`.
@@ -222,6 +222,10 @@ This is a substantially broader deterministic differential campaign, but it is s
 ## Decoder known-state fuzz — passed
 
 The same exact-head CI run compiled and executed `tb_decode_random_known.sv` for **10,000 deterministic random 32-bit instruction words**. It checks that monitored decode, control, data, address and trap signals remain known; all 32 GPRs and machine CSR/counter/synchronizer state remain known; x0 remains zero; and faulting/illegal instructions do not generate register, CSR or memory write side effects. This is bounded random decode fuzz, not exhaustive coverage of the 2^32 possible encodings or every X-injection scenario.
+
+## Decoder known-state fuzz — passed
+
+The same exact-head run compiled and executed `tb_decode_random_known.sv` over **10,000 deterministic random 32-bit instruction words**. Monitored decode/control/data/address/trap signals, GPRs and machine state remained known; x0 remained zero; illegal/faulting instructions generated no register, CSR or memory write side effects. This is bounded random fuzz, not exhaustive enumeration of all 2^32 encodings or all injected-X scenarios.
 
 ## Current full-core arithmetic stress — passed
 
