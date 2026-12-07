@@ -188,6 +188,8 @@ jobs:
             README.md
             docs/IMPLEMENTATION_STATUS.md
             docs/ARCHITECTURE_AND_INTERFACE.md
+            docs/I2C_MMIO_INTERFACE.md
+            docs/PROJECT_HANDOFF_2026-12-08.md
             docs/INSTRUCTION_MATRIX_53.csv
             docs/VALIDATION_TEST_MATRIX.csv
             scripts/check_instruction_matrix.py
