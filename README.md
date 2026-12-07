@@ -2,22 +2,27 @@
 
 This repository is the working home for the graduation-project implementation.
 
-## Current accepted design baseline
+## Accepted design baseline
 - Architecture: RISC-V, 32-bit.
-- Target: RV32IM + Zicsr, single-cycle.
-- Instruction matrix: 53 instructions in the latest approved baseline (not the older 60-instruction target).
-- HDL intended by the latest reference: SystemVerilog.
-- FPGA board: not selected yet.
+- Core organization: single-cycle.
+- Supported instruction matrix: exactly 53 instructions.
+- Instruction groups: 39 selected RV32I + 8 RV32M + 6 Zicsr.
+- Privileged return: MRET is implemented separately and is not counted among the 53.
+- RTL language: SystemVerilog.
 - FPGA toolchain target: Intel Quartus.
+- FPGA development board: not selected yet.
 
 ## Repository map
-- `docs/`: approved architecture decisions, study guide, audit, and test matrices.
-- `rtl/`: intended location for synthesizable SystemVerilog source.
-- `tb/`: intended location for self-checking testbenches.
-- `.github/workflows/`: automated simulation workflow.
+- `docs/`: architecture decisions, study guide, source audit, instruction matrix, validation matrix, and status.
+- `rtl/`: initial synthesizable SystemVerilog core.
+- `tb/`: directed self-checking smoke testbench.
+- `.github/workflows/`: Icarus Verilog simulation and Verilator lint workflow.
+- `waves/`: GTKWave view configuration.
 
-## Important source-status note
-The current library contains a legacy student Quartus project with a multi-cycle FSM, as well as the newer single-cycle 53-instruction design reference documents. The legacy RTL is **not** silently copied into `rtl/`, because it is not the approved single-cycle target and would misrepresent project progress. The latest reference package currently supplies specifications, matrices, and audit documentation, but no verified complete RTL implementation for the approved target. Add the approved single-cycle RTL and testbench before expecting the simulation workflow to pass.
+## Current implementation status
+The main branch contains an initial single-cycle core and a directed smoke testbench. GitHub Actions run 86 on 2026-12-03 completed successfully for both the Icarus Verilog compile/simulation job and the Verilator lint job. This is evidence that the current smoke test compiles and passes and that the lint job exits successfully; it is not proof of complete coverage of all 53 instructions, exhaustive corner cases, Quartus synthesis, timing closure, or physical FPGA operation.
+
+The older student Quartus archive contains a multi-cycle FSM and is retained as historical/reference material. It is not the active single-cycle implementation.
 
 ## Verification policy
-A passing Python reference-model check is not an RTL simulation. RTL verification must be demonstrated by a simulator run (Icarus Verilog or another compatible SystemVerilog simulator) and retained logs/artifacts.
+A passing Python reference-model check is not an RTL simulation. Every claimed RTL pass must be tied to a recorded simulator run, exact commit, testbench scope, and retained log. A smoke-test pass must never be described as full 53-instruction verification.
