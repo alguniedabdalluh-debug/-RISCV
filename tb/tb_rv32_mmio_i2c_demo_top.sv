@@ -119,7 +119,7 @@ module tb_rv32_mmio_i2c_demo_top;
   logic [7:0] led;
   logic [31:0] pc_debug, retired_count_debug;
   logic trap_debug, i2c_irq_debug, core_irq_debug;
-  logic sensor_sda_drive_low = 1'b0;
+  wire sensor_sda_drive_low;
   logic sensor_done;
   tri1 scl;
   tri1 sda;
