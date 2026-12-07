@@ -164,3 +164,10 @@ Not implemented or not physically verified:
 ## 10. Interface compatibility decision
 
 The existing CPU memory interface has no wait/ready/stall signal. The peripheral therefore presents combinational read data for its MMIO register bank and accepts writes at the normal active edge. The multi-millisecond bus operation is performed by the I2C FSM after a command write, while the CPU polls STATUS or responds to the level interrupt. This is an intentional interface decision; do not add a blocking bus wait to the current single-cycle core. If future MMIO devices need variable-latency data responses, define a new bus protocol/core interface rather than silently stretching this port.
+
+
+## 11. External technical references
+
+- [NXP UM10204 I2C-bus specification and user manual, Rev. 7.0 (1 October 2021)](https://community.nxp.com/pwmxy87654/attachments/pwmxy87654/other/18306/1/UM10204_I2CSpec.pdf?inline=true). It defines START/STOP, seven-bit address plus R/W bit, wired-AND/open-drain operation, and the applicability of arbitration/synchronization versus clock stretching. In a single-controller configuration, arbitration and multi-controller clock synchronization are not applicable; clock stretching is optional. The present implementation supports stretching but does not implement multi-controller arbitration.
+- [OpenTitan I2C IP documentation](https://opentitan.org/book/hw/ip/i2c/index.html). Used as a comparative architecture reference for richer FIFO-based operation and differentiated interrupt causes. It is not an implementation target and no compatibility claim is made.
+- [RISC-V Ratified Specifications Library](https://docs.riscv.org/). At the time of this update, the official site lists v20260120 for the unprivileged and privileged ISA libraries. The project continues to pin the documented selected RV32I/M/Zicsr and Machine ISA baseline; the I2C peripheral does not change the instruction matrix.
