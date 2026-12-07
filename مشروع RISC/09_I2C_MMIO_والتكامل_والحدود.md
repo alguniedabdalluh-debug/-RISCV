@@ -1,166 +1,172 @@
-# I2C MMIO controller — interface, timing, integration and limits
-Date: 2026-12-08
-Verified RTL branch: \`feature/mmio-i2c-controller\`
-Verified exact head (CI #626): \`7bba5171672f4875fdb07d5ea5f517ccdcbff67a\`
-CI: https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47941355536
+# 09 — وحدة I2C MMIO والتكامل مع المعالج والحساس
 
-## 1. What this implementation is
+**آخر تحقق على RTL:** 8 ديسمبر 2026  
+**الفرع:** \`feature/mmio-i2c-controller\`  
+**الرأس الذي اجتاز CI:** \`7bba5171672f4875fdb07d5ea5f517ccdcbff67a\`  
+**نتيجة CI #626:** نجاح 7/7  
+**رابط التشغيل:** https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47941355536
 
-This is a single-controller, 7-bit-address I2C master peripheral attached to the existing single-cycle RV32 core through the core's combinational data-memory read and synchronous byte-strobe write interface. It does not add a wait state to the core. The CPU reads and writes MMIO registers in the normal single-cycle memory phase; an independent peripheral FSM then performs the serial I2C transaction over SCL/SDA.
+## 1. تعريف الإضافة
 
-Files:
-- \`rtl/i2c_master_mmio.sv\`: synthesizable MMIO I2C master.
-- \`rtl/rv32_mmio_i2c_demo_top.sv\`: board-neutral CPU + instruction ROM + local RAM + MMIO decode + I2C + IRQ aggregation wrapper.
-- \`tb/tb_i2c_master_mmio.sv\`: standalone I2C bus BFM and protocol regression.
-- \`tb/tb_rv32_mmio_i2c_demo_top.sv\`: CPU firmware + stateful sensor-register BFM + interrupt integration regression.
-- \`firmware/i2c_mmio_demo.hex\`: generated 66-word (66 instructions) firmware image.
-- \`firmware/i2c_mmio_demo.S.md\`: human-readable firmware listing and expected bus transaction.
-- \`scripts/make_i2c_mmio_demo.py\`: deterministic, small explicit instruction encoder for this demonstration only; it is not a general RISC-V assembler.
+أُضيف متحكم I2C يعمل كـController منفرد، بعناوين 7-bit، ومتصل بنواة RV32 ذات دورة واحدة عن طريق سجلات MMIO. لا تضيف هذه الإضافة دورة انتظار أو إشارة ready أو بروتوكول ناقل جديد إلى النواة. يقرأ المعالج سجلات الطرفية من خلال القراءة التوافقية لمنفذ البيانات، ويكتبها عند الحافة الصاعدة باستخدام byte strobes. بعد كتابة أمر CMD، تنفذ آلة حالات I2C المعاملة التسلسلية بصورة مستقلة عن دورة تنفيذ التعليمة.
 
-The CPU core source remains unchanged by this peripheral integration. The fixed ISA baseline remains 53 selected instructions (39 selected RV32I, eight RV32M, six Zicsr); FENCE remains excluded and MRET remains additional machine-control behavior outside the count.
+ملفات الإضافة:
+- \`rtl/i2c_master_mmio.sv\`: متحكم I2C وسجلات MMIO.
+- \`rtl/rv32_mmio_i2c_demo_top.sv\`: ربط النواة والذاكرة وفك عنوان MMIO والطرفية وتجميع المقاطعة.
+- \`tb/tb_i2c_master_mmio.sv\`: اختبار بروتوكول I2C مستقل مع BFM.
+- \`tb/tb_rv32_mmio_i2c_demo_top.sv\`: اختبار تكامل البرنامج والمعالج والحساس الوهمي والمقاطعة.
+- \`firmware/i2c_mmio_demo.hex\`: برنامج آلة من 66 تعليمة.
+- \`firmware/i2c_mmio_demo.S.md\`: listing مقروء وتسلسل المعاملة.
+- \`scripts/make_i2c_mmio_demo.py\`: مولّد محدود لهذا المثال، وليس Assembler عاماً.
+- \`docs/I2C_MMIO_INTERFACE.md\`: مرجع تفصيلي للخريطة والتوقيت والقيود.
 
-## 2. MMIO address map
+لم يتغير RTL الأساسي للنواة نتيجة إضافة هذه الطرفية. ما زال ISA المعتمد 53 تعليمة: 39 من RV32I المختارة و8 من RV32M و6 من Zicsr، مع MRET كتعليمة تحكم إضافية خارج العد. التعليمة FENCE مستثناة.
 
-The wrapper decodes the I2C peripheral at \`0x40000000\` through \`0x40000020\`, inclusive, on word-aligned accesses. The local data RAM is separately mapped at \`0x80000000\` for 64 words (256 bytes) in this demonstration wrapper.
+## 2. خريطة سجلات MMIO
 
-| Absolute address | Offset | Register | Access | Implemented meaning |
-|---|---:|---|---|---|
-| 0x40000000 | 0x00 | CTRL | R/W | bit 0 ENABLE; other bits read zero |
-| 0x40000004 | 0x04 | STATUS | R/W1C | bit 0 BUSY, 1 DONE, 2 NACK, 3 TIMEOUT, 4 CMD_ERR, 5 BUS_ACTIVE |
-| 0x40000008 | 0x08 | TXDATA | R/W | low byte is transmitted; byte lane 0 is the valid write lane |
-| 0x4000000C | 0x0C | RXDATA | R | last received byte in bits [7:0], upper bits zero |
-| 0x40000010 | 0x10 | CLKDIV | R/W | bits [15:0], must be non-zero; updated only with bus idle |
-| 0x40000014 | 0x14 | TARGET | R/W | seven-bit target address in bits [6:0]; updated only with bus idle |
-| 0x40000018 | 0x18 | CMD | R/W | bits [2:0] command; bit 8 controls ACK/NACK after READ |
-| 0x4000001C | 0x1C | IRQ_EN | R/W | bits [3:0] enable DONE, NACK, TIMEOUT, CMD_ERR |
-| 0x40000020 | 0x20 | IRQ_STATUS | R/W1C | bit 0 live IRQ, bits 1..4 sticky cause views |
+العنوان الأساسي: \`0x40000000\`. الطرفية تستقبل عناوين كلمات محاذاة ضمن المجال من \`0x40000000\` إلى \`0x40000020\`.
 
-W1C writes use byte lane 0. In STATUS/IRQ_STATUS, writing one to bit 1 clears DONE, bit 2 clears NACK, bit 3 clears TIMEOUT, and bit 4 clears CMD_ERR. The live IRQ bit is read-only. The IRQ output is the OR of enabled sticky causes:
-- DONE: IRQ_EN[0]
-- NACK: IRQ_EN[1]
-- TIMEOUT: IRQ_EN[2]
-- CMD_ERR: IRQ_EN[3]
+| العنوان المطلق | الإزاحة | السجل | المعنى |
+|---|---:|---|---|
+| 0x40000000 | 0x00 | CTRL | البت 0 هو ENABLE، والبقية محجوزة وتقرأ صفراً |
+| 0x40000004 | 0x04 | STATUS | bit0 BUSY، bit1 DONE، bit2 NACK، bit3 TIMEOUT، bit4 CMD_ERR، bit5 BUS_ACTIVE |
+| 0x40000008 | 0x08 | TXDATA | بيانات الإرسال، 8-bit، الكتابة الصحيحة في byte lane 0 |
+| 0x4000000C | 0x0C | RXDATA | آخر بايت مستلم في [7:0]، والبتات العليا صفر |
+| 0x40000010 | 0x10 | CLKDIV | قاسم 16-bit وغير صفري، يعدل عندما تكون الحافلة غير نشطة |
+| 0x40000014 | 0x14 | TARGET | عنوان الطرفية 7-bit في [6:0] |
+| 0x40000018 | 0x18 | CMD | كود الأمر [2:0]، والبت 8 لاختيار ACK/NACK بعد READ |
+| 0x4000001C | 0x1C | IRQ_EN | تمكين DONE وNACK وTIMEOUT وCMD_ERR بالبتات [3:0] |
+| 0x40000020 | 0x20 | IRQ_STATUS | bit0 حالة IRQ الفعلية، والبتات [4:1] أسباب sticky قابلة للمسح W1C |
 
-Reserved bits are masked on readback. TXDATA and RXDATA are implemented as eight-bit internal registers; the 32-bit MMIO read bus zero-extends them.
+في STATUS:
+- bit0: BUSY.
+- bit1: DONE.
+- bit2: NACK.
+- bit3: TIMEOUT.
+- bit4: CMD_ERR.
+- bit5: BUS_ACTIVE.
 
-## 3. Command encoding and bus ownership
+في IRQ_STATUS، البت 0 قراءة لحالة IRQ الحالية، أما البتات 1 إلى 4 فتعكس الأسباب الثابتة. الكتابة بقيمة 1 إلى أحد البتات [4:1] تمسح السبب المقابل. لا يمكن كتابة IRQ الفعلية في البت 0.
 
-Write CMD with byte lane 0 selected:
-- \`1\`: START when bus inactive; repeated START when bus already active.
-- \`2\`: STOP. Rejected if there is no active transaction.
-- \`3\`: transmit TXDATA. Requires an active transaction.
-- \`4\`: receive one byte. Requires an active transaction. CMD[8]=1 drives ACK; CMD[8]=0 releases SDA for NACK.
-- \`5\`: transmit the programmed seven-bit TARGET followed by W=0.
-- \`6\`: transmit TARGET followed by R=1.
+## 3. أوامر I2C
 
-After START completes, the controller owns the bus and enters ACTIVE_IDLE: SCL is held low and SDA is released. Completing a WRITE or READ byte returns to ACTIVE_IDLE, not to a released-bus state. This is necessary to support sequential bytes and repeated START without an unintended STOP. STOP is the operation that releases both open-drain lines and clears BUS_ACTIVE.
+تُكتب قيمة CMD مع تفعيل byte lane 0:
+- 1: START إذا كانت الحافلة غير نشطة، أو Repeated START إذا كانت المعاملة قائمة.
+- 2: STOP، ويُرفض إذا لم تكن هناك معاملة نشطة.
+- 3: إرسال البايت الموجود في TXDATA، ويتطلب BUS_ACTIVE.
+- 4: استقبال بايت واحد، ويتطلب BUS_ACTIVE؛ CMD[8]=1 يرسل ACK، وCMD[8]=0 يرسل NACK.
+- 5: إرسال TARGET متبوعاً ببت W=0.
+- 6: إرسال TARGET متبوعاً ببت R=1.
 
-The target-address commands are explicit. For target 0x50, command 5 transmits address byte 0xA0; command 6 transmits 0xA1.
+مثال TARGET=0x50:
+- أمر 5 يرسل بايت عنوان 0xA0.
+- أمر 6 يرسل بايت عنوان 0xA1.
 
-Commands that need an active transaction are rejected before START. A second command cannot pre-empt an in-flight byte. TXDATA writes while BUSY are rejected and set CMD_ERR; writing a non-selected byte lane is ignored. CTRL, CLKDIV and TARGET configuration is locked while a transaction is active. CLKDIV=0 is rejected and the previous non-zero divider is retained.
+بعد إتمام START تدخل وحدة I2C في حالة ACTIVE_IDLE؛ تبقي SCL منخفضاً وتحرر SDA. بعد اكتمال WRITE أو READ تعود إلى ACTIVE_IDLE ولا تفرج الحافلة، حتى لا ينشأ STOP غير مقصود بين البايتات. وحده أمر STOP ينهي الملكية ويحرر SCL/SDA.
 
-NACK is recorded as sticky status; software chooses whether/how to end the transaction. The controller does not silently claim that a NACK has completed the whole bus transaction.
+## 4. سياسة الأخطاء والحماية
 
-## 4. Electrical and clocking model
+- لا تقبل الأوامر التي تحتاج معاملة نشطة قبل START.
+- لا تسمح بأمر جديد بمقاطعة بايت قيد الإرسال أو الاستقبال.
+- الكتابة إلى TXDATA أثناء BUSY مرفوضة وتولد CMD_ERR، ولا تغير سجل TXDATA.
+- كتابة byte lane غير محدد لسجل TXDATA تُهمل ولا تولد CMD_ERR.
+- CTRL وCLKDIV وTARGET محمية أثناء BUS_ACTIVE.
+- CLKDIV=0 مرفوض؛ تبقى القيمة السابقة غير الصفرية.
+- NACK يسجل كحالة sticky؛ البرنامج هو الذي يقرر إنهاء المعاملة أو معالجة الخطأ.
+- أسباب DONE/NACK/TIMEOUT/CMD_ERR تمكّن على حدة عن طريق IRQ_EN، وتمسح W1C.
 
-SCL and SDA are open-drain control interfaces:
-- \`scl_drive_low=1\` means the controller pulls SCL low; 0 means release (high impedance at the physical pad).
-- \`sda_drive_low=1\` means the controller pulls SDA low; 0 means release.
-- \`scl_in\` and \`sda_in\` are the resolved physical bus levels fed back to the controller.
+## 5. التوصيل الكهربائي ونموذج الساعة
 
-The RTL does not drive a logic one onto either line. A board-specific wrapper must instantiate or infer appropriate bidirectional I/O behavior, connect pull-ups, confirm I/O voltage compatibility with the sensor, and connect the resolved pad level back to scl_in/sda_in. The testbenches model pull-ups with \`tri1\`; this is an ideal digital model, not an analog rise-time simulation.
+واجهتا SCL وSDA من نوع open-drain:
+- \`scl_drive_low=1\`: المتحكم يسحب SCL إلى LOW.
+- \`scl_drive_low=0\`: المتحكم يحرر الخط.
+- \`sda_drive_low=1\`: المتحكم يسحب SDA إلى LOW.
+- \`sda_drive_low=0\`: المتحكم يحرر الخط.
 
-SCL/SDA inputs pass through two-flop synchronizers before FSM sampling. Clock stretching is supported by releasing SCL and waiting for the synchronized input to become high, with a bounded TIMEOUT_CYCLES limit.
+لا يخرج RTL مستوى HIGH قوياً على هذين الخطين. في اللوحة الحقيقية يجب إنشاء bidirectional I/O pads تسحب إلى LOW أو تتحول إلى High-Z، مع مقاومات Pull-up مناسبة، والتحقق من جهد I/O للحساس واللوحة، ثم إعادة مستوى الخط الفعلي إلى scl_in/sda_in. استخدام \`tri1\` في Testbench يمثل pull-up رقمياً مثالياً، وليس محاكاة analog rise time أو capacitance.
 
-The configured demonstration uses:
-- system clock: 50 MHz
-- I2C rate target: 100 kHz Standard-mode
-- half-period divider: 249 (250 system-clock periods per half-cycle)
-- nominal SCL low/high phases: 5 microseconds each, excluding synchronization/transition overhead.
+تمر مدخلات SCL/SDA عبر مرحلتين من المزامنة قبل استخدامها في FSM. يدعم التصميم Clock Stretching: يحرر SCL وينتظر ارتفاع مستواه المتزامن، مع حد زمني TIMEOUT_CYCLES.
 
-CLKDIV is a single symmetric divider. It does not expose independently programmable tLOW/tHIGH values. The v1 profile is intended for single-controller Standard-mode at 100 kHz; do not infer Fast-mode timing compliance or electrical timing closure from RTL simulation alone.
+إعداد المثال:
+- تردد النظام: 50 MHz.
+- سرعة I2C المستهدفة: 100 kHz Standard-mode.
+- قيمة CLKDIV: 249.
+- كل نصف دورة يساوي 250 نبضة نظام، أي نحو 5 us منخفضة و5 us مرتفعة في النموذج الاسمي، مع عدم احتساب زمن التحولات/المزامنة في هذا التقدير.
 
-## 5. CPU + sensor integration demonstration
+هذه قسمة متناظرة واحدة؛ لا توجد سجلات مستقلة لضبط tLOW وtHIGH. لا يُدّعى دعم Fast-mode أو التحقق من التوقيت الكهربائي للوحة.
 
-The firmware:
-1. Sets mtvec to 0x800000F0, enables MEIE and global MIE.
-2. Enables the I2C controller, programs divider 249 and TARGET=0x50.
-3. Issues START and address-W (0xA0).
-4. Writes register pointer 0x02.
-5. Issues repeated START and address-R (0xA1).
-6. Reads one byte and NACKs the final byte.
-7. Reads RXDATA into x5 and issues STOP.
-8. Enables DONE interrupt after the polled transaction.
-9. Enters a main self-loop. The ISR W1C-clears DONE, allows the two-flop core interrupt synchronizer to observe deassertion, then executes MRET.
+## 6. تسلسل برنامج CPU والحساس الافتراضي
 
-The stateful simulation sensor model has register 0x02 = 0x5A. The CPU integration test verifies:
-- x5 == 0x0000005A
-- mcause == 0x8000000B (machine external interrupt)
-- global MIE restored after MRET
-- synchronized core IRQ and peripheral IRQ deasserted after W1C
-- exactly one trap observed
-- bus inactive and SCL/SDA released after STOP.
+يهيئ البرنامج mtvec إلى 0x800000F0، ويمكّن MEIE وMIE، ويبرمج CTRL وCLKDIV وTARGET=0x50. بعد ذلك:
+1. START.
+2. عنوان الكتابة 0xA0.
+3. إرسال مؤشر السجل 0x02.
+4. Repeated START.
+5. عنوان القراءة 0xA1.
+6. استقبال بايت واحد وإرسال NACK للبايت الأخير.
+7. قراءة RXDATA إلى x5.
+8. STOP.
+9. تمكين IRQ الخاص بـDONE.
+10. دخول حلقة انتظار؛ ISR يمسح DONE عبر W1C، ينتظر انتشار إلغاء المقاطعة عبر المزامن، ثم ينفذ MRET.
 
-This is a simulation BFM. It is not an actual sensor driver tested against a physical I2C component.
+نموذج الحساس في Testbench يحتوي سجلاً عند 0x02 قيمته 0x5A. اختبار النظام يتأكد من:
+- x5 = 0x0000005A.
+- mcause = 0x8000000B (Machine External Interrupt).
+- استعادة MIE بعد MRET.
+- تصفير IRQ الطرفية والمدخل المتزامن للنواة بعد W1C.
+- حدوث Trap واحد فقط.
+- BUS_ACTIVE=0.
+- رجوع SCL/SDA إلى HIGH بعد STOP نتيجة تحرير الجهتين للخطين.
 
-## 6. Verification evidence — exact head
+هذا Sensor BFM ذو سجلات، وليس تعريفاً لقطعة حسّاس حقيقية ولا اختباراً مادياً.
 
-GitHub Actions run #626 completed 7/7 successfully on exact head:
+## 7. نتائج التحقق المطابقة للرأس
+
+CI #626 اكتمل 7/7 على SHA:
 \`7bba5171672f4875fdb07d5ea5f517ccdcbff67a\`.
 
-Run URL: https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47941355536
+النتيجة:
+- اختبار I2C المستقل مرّ: masks/strobes، START/Repeated START/STOP، عناوين 7-bit للكتابة والقراءة، ACK/NACK، Clock Stretching، Timeout، IRQ/W1C، BUSY-write، 16 بايتاً عشوائياً ببذرة C0FFEE17، وReset أثناء نقل بايت.
+- مولد Firmware كتب 66 تعليمة، وتحقق CI من تطابق HEX مع خرج المولد.
+- اختبار CPU/I2C/Sensor integration مرّ، ويتضمن RXDATA وIRQ وISR وW1C وMRET.
+- الوظائف الأخرى: strict Verilator lint، Yosys، Formal CSA، FPGA demo، DII/Sail، وSail RVFI-DII كلها نجحت في التشغيل نفسه.
 
-All seven jobs passed:
-1. Icarus simulation
-2. Verilator strict lint
-3. FPGA compact demo system
-4. Formal Booth CSA invariant
-5. Direct DUT/Sail DII tandem
-6. Yosys structural check
-7. Sail RVFI-DII trace reference
+هذا إثبات محاكاة رقمية وفحص lint وبنية generic. لا يثبت سلامة كل حالات FSM رسمياً، أو توافق Quartus، أو تشغيل لوحة فعلية.
 
-The exact Icarus log contains:
-- \`PASS I2C MMIO master: masks/strobes, START/repeated START/STOP, 7-bit address W/R, byte scoreboard, 16 seeded writes, ACK/NACK, clock stretching, timeout, IRQ W1C and mid-byte reset\`
-- Seed: \`C0FFEE17\`, 16 pseudo-random payload bytes compared by the target BFM.
-- \`Wrote 66 instructions\` from the deterministic firmware generator.
-- \`PASS RV32 MMIO/I2C integration: CPU firmware, 7-bit sensor address, register pointer, repeated START, RXDATA, peripheral IRQ, ISR W1C and MRET\`.
+## 8. سجل العيوب والإصلاحات
 
-This establishes bounded digital simulation, lint and generic structural checks on this SHA. It is not exhaustive formal proof of the I2C FSM, a full-core formal proof, a vendor Quartus fit, or physical hardware validation.
+- كانت حالة إكمال البايت تحرر الحافلة؛ أضيفت ACTIVE_IDLE للحفاظ على ملكية الحافلة بين البايتات.
+- كان TARGET يُكتب ولا يستخدم؛ أضيف الأمران 5 و6 لإرسال عنوان 7-bit.
+- أضيفت مزامنة SCL/SDA.
+- أزيلت بقايا عرض 32-bit غير المستخدمة في سجلات TX/RX، مع إبقاء قراءة MMIO بعرض 32-bit.
+- فُصل تحرير reset الخاص بكتابة RAM عن إشارة async reset للنواة.
+- صحح testbench خرج Sensor BFM من متغير إلى net.
+- صحح dangling-else في TXDATA، وأضيف اختبار لكتابة BUSY واختبار للـbyte lane غير المختار.
+- نُقلت ملفات VCD إلى build حتى تدخل ضمن artifacts.
 
-## 7. Defect history retained for audit
+يجب الاحتفاظ بسجل CI الفاشل الذي كشف هذه العيوب مع سجل الإصلاح والنتيجة الحالية؛ لا تُحذف الإخفاقات من تاريخ التدقيق.
 
-Two specific test-development defects were found and corrected before the passing exact-head run:
-- The sensor BFM output was declared as a variable where the testbench required a driven net. It was changed to a wire; the Icarus integration test then elaborated and ran.
-- A nested TXDATA conditional had a dangling \`else\`. The \`else\` bound to the inner byte-lane condition rather than the outer BUSY test, so BUSY writes failed to raise CMD_ERR and unselected lanes could be mishandled. Explicit begin/end blocks corrected this. The regression now checks both that BUSY writes set CMD_ERR and preserve TXDATA, and that an unselected lane is ignored without generating CMD_ERR.
+## 9. ما لم ينفذ بعد
 
-An earlier stress CI exposed these defects; CI #626 subsequently passed on the corrected head. Keep the failing-run evidence in the audit archive rather than deleting the failure history.
+لا يدعم v1 حالياً:
+- Arbitration أو Clock synchronization متعدد المتحكمات.
+- عناوين 10-bit.
+- Bus-clear أو توليد نبضات استعادة بعد stuck bus.
+- وضع I2C Target/Slave.
+- FIFO أو DMA أو واجهة تدفق متعددة البايتات.
+- SMBus PEC / SMBus Alert / High-speed mode.
+- ضبط مستقل لتوقيت SCL منخفض/مرتفع.
+- تسلسل تهيئة خاص بحساس فعلي أو اختبار Datasheet.
+- محاكاة analog لارتفاع الخطوط والسعة والمقاومات.
+- I/O wrapper خاص بلوحة، Pins وI/O Standards وClock constraints.
+- Quartus A&S/Fitter/TimeQuest وملف SOF واختبار لوحة.
 
-## 8. Explicit v1 limitations
+## 10. بوابات الإكمال
 
-Not implemented or not physically verified:
-- multi-controller arbitration and arbitration-lost recovery
-- multi-controller clock synchronization
-- ten-bit addressing
-- bus-clear/recovery clock pulses following stuck-bus timeout
-- I2C slave mode
-- FIFO/DMA/interrupt queueing or multi-byte burst buffer
-- SMBus PEC, SMBus alert, high-speed mode
-- independent low/high timing registers or Fast-mode timing characterization
-- actual sensor part-specific power-up/configuration sequence
-- analog rise/fall-time, capacitance, pull-up resistor sizing or signal-integrity verification
-- board-specific bidirectional pad wrapper, pin constraints, I/O standards and level-shifting decision
-- Quartus Analysis & Synthesis, Fitter, TimeQuest timing closure, SOF generation, or physical board test.
-
-## 9. Next engineering gates
-
-1. Complete the MMIO/I2C register and protocol review, including the remaining formal/assertion strategy for FSM safety and timeout recovery.
-2. Select the actual FPGA board/device and sensor; check voltage, pull-ups, pins, and clock.
-3. Add the board-specific I/O wrapper and pin/clock constraints without guessing.
-4. Run Quartus Analysis & Synthesis, Fitter and TimeQuest on the exact device; inspect resource use and worst-path timing.
-5. Program the FPGA and capture SCL/SDA waveforms using a logic analyzer/oscilloscope with a real sensor.
-6. Record hardware test evidence, reset recovery, NACK, stretching, and interrupt behavior.
-7. Only then mark the I2C sensor-interface project physically demonstrated.
-
-## 10. Interface compatibility decision
-
-The existing CPU memory interface has no wait/ready/stall signal. The peripheral therefore presents combinational read data for its MMIO register bank and accepts writes at the normal active edge. The multi-millisecond bus operation is performed by the I2C FSM after a command write, while the CPU polls STATUS or responds to the level interrupt. This is an intentional interface decision; do not add a blocking bus wait to the current single-cycle core. If future MMIO devices need variable-latency data responses, define a new bus protocol/core interface rather than silently stretching this port.
+1. مراجعة MMIO/I2C وتوسيع formal assertions لسلامة انتقالات FSM وopen-drain والـtimeout.
+2. اختيار حساس بعينه ومراجعة Datasheet والجهد ومقاومات Pull-up وتسلسل تشغيله.
+3. اختيار لوحة وقطعة FPGA بدقة وبناء wrapper للـbidirectional pads وتعيين الأرجل والتوقيت.
+4. تشغيل Quartus Analysis & Synthesis وFitter وTimeQuest وفحص الموارد والمسار الحرج.
+5. برمجة اللوحة وقياس SCL/SDA على جهاز حقيقي (Logic Analyzer/oscilloscope).
+6. حفظ trace وصور وأرقام القطعة وملفات Quartus وSHA ملف SOF.
+7. بعد ذلك فقط يوسم المشروع بأنه شُغّل على حساس ولوحة فعليين.
