@@ -41,7 +41,7 @@ module i2c_master_mmio #(
   logic [31:0] tx_shift, rx_shift;
   logic [3:0] bit_count;
   logic [31:0] divider_count, timeout_count;
-  logic busy, done_status, nack_status, timeout_status;
+  logic busy, done_status, nack_status, timeout_status, cmd_err_status;
   logic bus_active, ack_after_read;
   logic mmio_write;
   logic wait_for_scl, wait_for_bus_free;
@@ -96,14 +96,14 @@ module i2c_master_mmio #(
     if (mmio_sel) begin
       case (mmio_addr)
         8'h00: mmio_rdata = ctrl_reg;
-        8'h04: mmio_rdata = {28'b0, timeout_status, nack_status, done_status, busy};
+        8'h04: mmio_rdata = {26'b0, bus_active, cmd_err_status, timeout_status, nack_status, done_status, busy};
         8'h08: mmio_rdata = tx_reg;
         8'h0C: mmio_rdata = rx_reg;
         8'h10: mmio_rdata = clkdiv_reg;
         8'h14: mmio_rdata = target_reg;
         8'h18: mmio_rdata = last_cmd_reg;
         8'h1C: mmio_rdata = irq_en_reg;
-        8'h20: mmio_rdata = {28'b0, timeout_status, nack_status, done_status, 1'b0};
+        8'h20: mmio_rdata = {27'b0, cmd_err_status, timeout_status, nack_status, done_status, 1'b0};
         default: mmio_rdata = 32'b0;
       endcase
     end
@@ -191,7 +191,8 @@ module i2c_master_mmio #(
   always_comb begin
     irq = (done_status && irq_en_reg[0]) ||
           (nack_status && irq_en_reg[1]) ||
-          (timeout_status && irq_en_reg[2]);
+          (timeout_status && irq_en_reg[2]) ||
+          (cmd_err_status && irq_en_reg[3]);
   end
 
   always_ff @(posedge clk or negedge reset_n) begin
@@ -213,22 +214,24 @@ module i2c_master_mmio #(
       done_status    <= 1'b0;
       nack_status    <= 1'b0;
       timeout_status <= 1'b0;
+      cmd_err_status <= 1'b0;
       bus_active     <= 1'b0;
       ack_after_read <= 1'b0;
     end else begin
       // MMIO programming path.
       if (mmio_write) begin
         case (mmio_addr)
-          8'h00: ctrl_reg   <= merge_bytes(ctrl_reg, mmio_wdata, mmio_wstrb);
+          8'h00: ctrl_reg   <= merge_bytes(ctrl_reg, mmio_wdata, mmio_wstrb) & 32'h00000001;
           8'h08: tx_reg     <= merge_bytes(tx_reg, mmio_wdata, mmio_wstrb);
           8'h10: clkdiv_reg <= merge_bytes(clkdiv_reg, mmio_wdata, mmio_wstrb);
           8'h14: target_reg <= merge_bytes(target_reg, mmio_wdata, mmio_wstrb) & 32'h0000007F;
-          8'h1C: irq_en_reg <= merge_bytes(irq_en_reg, mmio_wdata, mmio_wstrb) & 32'h00000007;
+          8'h1C: irq_en_reg <= merge_bytes(irq_en_reg, mmio_wdata, mmio_wstrb) & 32'h0000000F;
           8'h04, 8'h20: begin
             if (mmio_wstrb[0]) begin
               if (mmio_wdata[1]) done_status <= 1'b0;
               if (mmio_wdata[2]) nack_status <= 1'b0;
               if (mmio_wdata[3]) timeout_status <= 1'b0;
+              if (mmio_wdata[4]) cmd_err_status <= 1'b0;
             end
           end
           default: ;
@@ -245,35 +248,43 @@ module i2c_master_mmio #(
             done_status    <= 1'b0;
             nack_status    <= 1'b0;
             timeout_status <= 1'b0;
+            cmd_err_status <= 1'b0;
             bit_count      <= 4'b0;
             divider_count  <= 32'b0;
             timeout_count  <= 32'b0;
             case (mmio_wdata[2:0])
               3'd1: state <= bus_active ? ST_RESTART_RELEASE_SDA : ST_START_WAIT;
-              3'd2: state <= ST_STOP_LOW;
+              3'd2: begin
+                if (bus_active) state <= ST_STOP_LOW;
+                else begin busy <= 1'b0; done_status <= 1'b1; cmd_err_status <= 1'b1; end
+              end
               3'd3: begin
-                tx_shift <= tx_reg;
-                state <= ST_WRITE_LOW;
+                if (bus_active) begin tx_shift <= tx_reg; state <= ST_WRITE_LOW; end
+                else begin busy <= 1'b0; done_status <= 1'b1; cmd_err_status <= 1'b1; end
               end
               3'd4: begin
-                rx_shift <= 32'b0;
-                ack_after_read <= mmio_wdata[8];
-                state <= ST_READ_LOW;
+                if (bus_active) begin
+                  rx_shift <= 32'b0;
+                  ack_after_read <= mmio_wdata[8];
+                  state <= ST_READ_LOW;
+                end else begin busy <= 1'b0; done_status <= 1'b1; cmd_err_status <= 1'b1; end
               end
               3'd5: begin
-                tx_shift <= {24'b0, target_reg[6:0], 1'b0};
-                state <= ST_WRITE_LOW;
+                // Send {TARGET[6:0], W=0} as the standard address byte.
+                if (bus_active) begin tx_shift <= {24'b0, target_reg[6:0], 1'b0}; state <= ST_WRITE_LOW; end
+                else begin busy <= 1'b0; done_status <= 1'b1; cmd_err_status <= 1'b1; end
               end
               3'd6: begin
-                tx_shift <= {24'b0, target_reg[6:0], 1'b1};
-                state <= ST_WRITE_LOW;
+                // Send {TARGET[6:0], R=1} as the standard address byte.
+                if (bus_active) begin tx_shift <= {24'b0, target_reg[6:0], 1'b1}; state <= ST_WRITE_LOW; end
+                else begin busy <= 1'b0; done_status <= 1'b1; cmd_err_status <= 1'b1; end
               end
-              default: begin
-                busy <= 1'b0;
-                done_status <= 1'b1;
-                timeout_status <= 1'b1;
-              end
+              default: begin busy <= 1'b0; done_status <= 1'b1; cmd_err_status <= 1'b1; end
             endcase
+          end else begin
+            busy <= 1'b0;
+            done_status <= 1'b1;
+            cmd_err_status <= 1'b1;
           end
         end
       end else begin
