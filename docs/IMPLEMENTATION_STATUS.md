@@ -1,4 +1,4 @@
-# Implementation status — 2026-12-07
+# Implementation status — 2026-12-08
 
 ## Latest verified head — 2026-12-08 — PASS 7/7
 
