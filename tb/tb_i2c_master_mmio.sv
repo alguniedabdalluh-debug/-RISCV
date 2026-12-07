@@ -168,6 +168,16 @@ module tb_i2c_master_mmio;
     mmio_write(8'h14, 32'h00000050); // 7-bit target address 0x50
     mmio_write(8'h1C, 32'h00000007);
 
+    // Commands that require a bus transaction must be rejected before START.
+    issue_command(32'd3);
+    wait_done();
+    mmio_read(8'h04, status_value);
+    if (!status_value[4] || status_value[5] || status_value[0])
+      $fatal(1, "WRITE-before-START was not rejected cleanly, STATUS=%h", status_value);
+    mmio_write(8'h20, 32'h00000012); // W1C: command error + completion
+    if (irq)
+      $fatal(1, "IRQ did not clear after W1C of invalid-command status");
+
     // START: SDA falls while SCL is high; the controller then holds SCL low
     // and releases SDA during the active transaction.
     issue_command(32'd1);
@@ -176,6 +186,9 @@ module tb_i2c_master_mmio;
       $fatal(1, "START did not enter active-low SCL / released-SDA state");
     if (start_count != 1)
       $fatal(1, "Expected one START edge, observed %0d", start_count);
+    mmio_read(8'h04, status_value);
+    if (!status_value[5])
+      $fatal(1, "BUS_ACTIVE status did not assert after START");
 
     // Send the programmed 7-bit address plus W bit (0x50 << 1 = 0xA0).
     // The target stretches SCL during the ACK clock.
@@ -235,6 +248,9 @@ module tb_i2c_master_mmio;
     wait_done();
     if (scl !== 1'b1 || sda !== 1'b1)
       $fatal(1, "STOP did not release both bus lines");
+    mmio_read(8'h04, status_value);
+    if (status_value[5])
+      $fatal(1, "BUS_ACTIVE did not clear after STOP");
     if (stop_count != 1)
       $fatal(1, "Expected one STOP edge, observed %0d", stop_count);
 
