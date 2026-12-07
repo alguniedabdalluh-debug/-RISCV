@@ -1,17 +1,40 @@
 # Implementation status — 2026-12-07
 
-## Latest verified head — 2026-12-07 21:30 UTC — PASS 7/7
+## Latest verified head — 2026-12-08 — PASS 7/7
 
-- Branch: `feature/formal-csa-probe-fix`
-- Exact head: `fa797a5b2a6099cdf08cff766345f6ced8416cc8`
-- GitHub Actions run [#47923474765](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47923474765) completed with all seven jobs successful.
-- Jobs: Icarus simulation, Verilator lint, FPGA compact demo, Formal CSA invariant, direct DUT/Sail DII tandem, Yosys structural synthesis, and Sail RVFI-DII replay.
-- Formal correction: Booth CSA internal arrays are exposed as packed outputs only when `FORMAL` is defined. The proof no longer relies on unsupported hierarchical selects of unpacked arrays. The job log reports `Status: PASSED` and no former out-of-bounds/implicit-level6 diagnostics.
-- Formal scope is limited to modular-sum preservation across the CSA reduction tree. It does not establish Booth recoding correctness, complete multiplier equivalence, or a full-core formal proof.
-- Draft PR [#15](https://github.com/alguniedabdalluh-debug/-RISCV/pull/15) contains this correction; it is not merged.
+- Branch: \`feature/mmio-i2c-controller\`
+- Exact head: \`7bba5171672f4875fdb07d5ea5f517ccdcbff67a\`
+- GitHub Actions: [run #47941355536](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47941355536) — all seven jobs succeeded.
+- Jobs: Icarus simulation, strict Verilator lint, FPGA demo system, Formal CSA invariant, direct DUT/Sail DII tandem, Yosys structural check, and Sail RVFI-DII reference.
+- The processor core RTL remains unchanged by the I2C integration. New RTL is in \`rtl/i2c_master_mmio.sv\` and \`rtl/rv32_mmio_i2c_demo_top.sv\`.
+- Standalone I2C test passed: masks/strobes, divider-zero rejection, configuration locks while BUS_ACTIVE, START/repeated START/STOP, seven-bit write/read address bytes, byte comparison, ACK/NACK, clock stretching, NACK and timeout status, IRQ W1C, BUSY-write rejection, 16 seeded bytes (seed C0FFEE17), and reset during byte transfer.
+- CPU integration passed through the actual core data port and the peripheral's MMIO register map. The stateful sensor BFM returned 0x5A from sensor register 0x02 into x5. Machine external IRQ cause, ISR W1C, MRET, no spurious retrap, and bus release were checked.
+- Firmware generator wrote 66 instructions and CI checked generated HEX against the checked-in image.
+- I2C standalone and complete CPU/I2C waveforms are emitted under \`build/\` and included in the Icarus artifact.
 
+### Defects found and fixed in this integration series
+1. Byte-completion initially released SCL/SDA, which could break the transaction between bytes. The FSM gained ACTIVE_IDLE bus ownership and returns there after byte completion.
+2. TARGET was programmed but not used; commands 5 and 6 now transmit the 7-bit address followed by W/R.
+3. SCL/SDA input sampling was synchronized through two flops.
+4. Verilator found unused upper bits from 32-bit shift/data registers; TX/RX data storage is now byte-wide while the MMIO read bus zero-extends.
+5. A reset synchronizer signal was used as both async reset and sync data qualifier; a separate RAM write release signal removed SYNCASYNCNET.
+6. Testbench sensor output needed net semantics rather than a procedurally initialized variable.
+7. Strict lint/test stress exposed a dangling-else in TXDATA handling. Explicit begin/end now distinguish BUSY rejection from ignored unselected lanes.
+8. The BUSY-write test was synchronized to a specific FSM bit cell, and VCD paths were moved into build/ for artifact retention.
 
-## Latest completed exact-head verification — PASS 7/7
+A failed run is retained as defect evidence; the exact corrected head #626 passed all seven jobs. Do not erase the failed-run history or describe the earlier failing heads as clean.
+
+### I2C release limits
+The current v1 profile is a single-controller, seven-bit, nominal 100-kHz Standard-mode simulation design. It has no multi-controller arbitration/synchronization, ten-bit addressing, bus-clear recovery, FIFO/DMA, slave mode, SMBus PEC, independent tLOW/tHIGH programming, board-specific I/O pad wrapper, analog pull-up/rise-time evaluation, Quartus fit, TimeQuest, .sof, or physical sensor test. A BFM is not a physical sensor.
+
+### Historical CI baselines
+- #618 PASS 7/7 on SHA \`b2d82f0d47be677e6d66d90e6db2a6053200601e\`: first exact-head I2C integration and strict-lint reset cleanup.
+- #615 PASS 7/7 on SHA \`d059ee70e023c9c2bdc7f69eef05e8d2a9384d00\`: first CPU/sensor/IRQ integration.
+- #622 failed the strengthened I2C test and exposed the TXDATA dangling-else.
+- #624 failed the first BUSY-write assertion before synchronization to a known FSM cell.
+- #626 PASS 7/7 on the current exact head after correcting and rerunning the new tests.
+
+## Historical compact-memory exact-head verification — PASS 7/7
 
 GitHub Actions [run #47876573865](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47876573865) completed **7/7 success** on exact SHA `3a97bb1f9a8ffc3bb017487dde41c930c82a4565` (branch `feature/compact-memory-validation`). Jobs: Icarus simulation, FPGA demo system, direct DUT/Sail DII tandem, Yosys structural check, Verilator lint, Booth CSA invariant, and Sail RVFI trace replay.
 
