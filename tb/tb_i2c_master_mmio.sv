@@ -237,9 +237,13 @@ module tb_i2c_master_mmio;
     mmio_read(8'h04, status_value);
     if (!status_value[4] || !irq)
       $fatal(1, "CLKDIV=0 did not set CMD_ERR/IRQ, STATUS=%h", status_value);
+    mmio_read(8'h20, status_value);
+    if (!status_value[0] || !status_value[4])
+      $fatal(1, "IRQ_STATUS must expose live IRQ_PENDING and sticky CMD_ERR, got %h", status_value);
     mmio_write(8'h20, 32'h00000010);
-    if (irq)
-      $fatal(1, "IRQ did not clear after CLKDIV=0 CMD_ERR W1C");
+    mmio_read(8'h20, status_value);
+    if (status_value[0] || status_value[4] || irq)
+      $fatal(1, "IRQ/IRQ_PENDING did not clear after CMD_ERR W1C, IRQ_STATUS=%h", status_value);
 
     // Restore the intended v1 configuration.
     mmio_write(8'h00, 32'h00000001);
@@ -313,13 +317,27 @@ module tb_i2c_master_mmio;
     // Send the programmed 7-bit address plus W bit (0x50 << 1 = 0xA0).
     // The target stretches SCL during the ACK clock.
     fork
-      issue_command(32'd5);
-      slave_receive_and_ack(8'hA0, 12);
+      begin
+        issue_command(32'd5);
+        slave_receive_and_ack(8'hA0, 12);
+      end
+      begin
+        wait (dut.busy === 1'b1);
+        // A TXDATA update during an in-flight byte is rejected and cannot
+        // corrupt the already loaded shift register or stored TXDATA value.
+        mmio_write(8'h08, 32'h000000EE);
+      end
     join
     wait_done();
+    mmio_read(8'h08, status_value);
+    if (status_value !== 32'h000000A5)
+      $fatal(1, "TXDATA changed during BUSY, got %h", status_value);
     mmio_read(8'h04, status_value);
-    if (status_value[2] || status_value[3])
-      $fatal(1, "Address ACK/clock stretching reported an error, STATUS=%h", status_value);
+    if (status_value[2] || status_value[3] || !status_value[4] || !irq)
+      $fatal(1, "Address ACK/clock stretch or BUSY write-reject status incorrect, STATUS=%h", status_value);
+    mmio_write(8'h20, 32'h00000012); // clear DONE + CMD_ERR from expected rejected write
+    if (irq)
+      $fatal(1, "IRQ remained asserted after clearing BUSY write-reject status");
 
     // Write a payload byte without STOP; the bus must remain active.
     mmio_write(8'h08, 32'h000000A5);
@@ -384,6 +402,7 @@ module tb_i2c_master_mmio;
     join
     wait_done();
     prng = 32'hC0FFEE17;
+    $display("INFO I2C random write seed=C0FFEE17 count=16");
     for (i = 0; i < 16; i = i + 1) begin
       prng = prng ^ (prng << 13);
       prng = prng ^ (prng >> 17);
