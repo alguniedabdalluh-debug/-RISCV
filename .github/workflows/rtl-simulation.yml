@@ -1,4 +1,5 @@
 name: RTL Simulation and Lint
+# Documentation release snapshot: 2026-12-08, CI #649 includes the latest handoff and synchronized 102-row validation matrix.
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
