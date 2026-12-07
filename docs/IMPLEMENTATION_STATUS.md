@@ -1,13 +1,15 @@
 # Implementation status — 2026-12-08
 
-## Latest repository head after documentation synchronization — PASS 7/7
+## Latest repository head — CI #653 PASS 7/7
 
-- Exact repository head: `e796bee24921769cd8ccb65a00a5f5b019c6c07a`
-- GitHub Actions #648 / run `47946217503`: [7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47946217503).
-- This was a docs/library/workflow synchronization; RTL remained the verified #626 payload at `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`.
-- Icarus re-ran full regression and reported standalone I2C and CPU/MMIO/sensor integration PASS.
-- Library guard explicitly reported: 11 files, 53 instructions (39/8/6), 102 validation rows, synchronized source CSV copies, all internal README links resolve.
-- Other jobs passed: strict Verilator lint, Formal CSA, Yosys structural check, compact FPGA demo, direct DUT/Sail DII, Sail RVFI-DII.
+- Exact repository head: `568da33fb28e27e50b1c116c1e7d768d00581a94`
+- GitHub Actions #653 / run `47947473234`: [7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47947473234).
+- This commit is a documentation/workflow release marker after the RTL payload; no RTL changed.
+- Last RTL-changing payload remains `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`, CI #626 PASS 7/7.
+- CI #653 repeated Icarus full regressions, standalone I2C protocol tests and CPU/MMIO/sensor integration, and all six other workflow jobs.
+- Library guard explicitly reports: 11 files, 53 instructions (39/8/6), 102 validation rows, synchronized CSV copies, and all README internal links resolve.
+- I2C standalone tests include masks/strobes, START/repeated START/STOP, address W/R, ACK/NACK, stretching, timeout, IRQ W1C, BUSY-write reject, 16 seeded bytes (C0FFEE17), and mid-byte reset.
+- CPU integration reads 0x5A from sensor BFM register 0x02 into x5, handles machine external IRQ, W1C, and MRET.
 
 ## Latest RTL verified payload — 2026-12-08 — PASS 7/7
 
