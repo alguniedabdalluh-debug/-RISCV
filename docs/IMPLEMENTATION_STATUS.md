@@ -2,24 +2,19 @@
 
 ## Latest completed exact-head verification — PASS 7/7
 
-GitHub Actions [run #47869449123](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47869449123) completed successfully on exact tested SHA `df7508073bdb5c285a3704c8b8209915a65ad85c`. All seven workflow jobs concluded `success`.
+GitHub Actions [run #47876573865](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47876573865) completed **7/7 success** on exact SHA `3a97bb1f9a8ffc3bb017487dde41c930c82a4565` (branch `feature/compact-memory-validation`). Jobs: Icarus simulation, FPGA demo system, direct DUT/Sail DII tandem, Yosys structural check, Verilator lint, Booth CSA invariant, and Sail RVFI trace replay.
 
-Verified evidence from this run:
+Verified on this exact head:
+- 53-instruction architecture guard: 39 selected RV32I + 8 RV32M + 6 Zicsr; FENCE excluded and MRET outside the count.
+- Full-core ALU: 190,000 checks; full-core RV32M: 100,000 checks.
+- Decoder fuzz: 10,000 random 32-bit instruction words.
+- Booth: 401,024 signedness checks.
+- Direct DUT/Sail tandem: 26,238 matching instruction events plus 2,058 EndOfTrace/reset-probe events.
+- FPGA compact demo: Icarus compile, Verilator build/run, and Yosys structural check passed. Firmware retired 18 instructions and checked word 16, final word 63 at `0x800000FC`, byte/halfword lanes, reset, and RAM retention.
+- Library guard: 11 required files, 53 instruction rows, 85 validation rows, synchronized source/library CSVs, and all README internal links resolve.
 
-- Approved ISA matrix: exactly **53 unique instructions** — 39 selected RV32I, 8 RV32M, and 6 Zicsr; FENCE excluded; MRET outside the count.
-- Full-core ALU differential: **190,000 results**, 10,000 vectors for each of ten R-type and nine I-type operations.
-- Full-core RV32M differential: **100,000 results**, 12,500 operand pairs for each of eight operations.
-- Decoder known-state fuzz: **10,000 deterministic random 32-bit instruction words**; no X/Z on monitored decode/control/data/state; no illegal/faulting-instruction register/CSR/memory write side effects.
-- Booth arithmetic reference and RTL stress: **401,024 signedness comparisons** (100,256 operand pairs × four signedness modes).
-- Direct DUT/Sail 0.13.1 comparison: **26,238 matching instruction events**; DII corpus assertion confirmed all 53 selected encodings.
-- DII ALU/M random: **512 instructions across four fixed seeds**.
-- DII memory: **1,024 unique word addresses and 1,024 unique nonzero payloads**, all 16 memory pages and both halves; reset probe reread all 1,024 locations and confirmed zero.
-- DII branch campaign: **2,048 operand pairs × six predicates** (12,288 branch instructions), with taken and not-taken outcomes for each predicate.
-- DII machine-code guard: confirmed the generated comparison corpus contains **all 53 selected instruction encodings**; MRET is tested separately.
-- Library integrity guard: confirmed all **10 library files**, 53-instruction matrix group counts, source/library matrix synchronization, 85 validation rows, and all internal README links.
-- All seven jobs passed: Icarus simulation, Verilator lint, Yosys structural/no-latch, direct DII/Sail tandem, Sail trace replay, FPGA demo system, and Booth CSA invariant.
+This is simulation/lint/generic-structure evidence. It is **not** Quartus Analysis & Synthesis, Fitter, TimeQuest, a device utilization/Fmax report, a generated `.sof`, or physical board programming.
 
-PR #12 remains Draft and unmerged. This run is the exact-head verification record for the RTL/test and documentation/library state at `d87e47deb0d243ea67b7b41a745ac71ac28303bb`.
 
 ## Architecture baseline
 - 32-bit RV32 single-cycle SystemVerilog core.

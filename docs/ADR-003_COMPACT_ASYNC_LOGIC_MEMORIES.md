@@ -1,9 +1,9 @@
 # ADR-003 — Compact asynchronous logic memories for the Single-Cycle FPGA demonstrator
 
-- Status: Implemented in RTL; physical fit remains unverified.
+- Status: RTL and CI verified on exact head; physical fit remains unverified.
 - Date: 2026-12-07.
 - Branch: `feature/compact-async-logic-memory`.
-- Parent exact-head baseline: PR #12, SHA `566f20b06774b57029aed9800c7d31728dc83adb`, CI run #552 (7/7).
+- Parent exact-head baseline: PR #12, SHA `566f20b06774b57029aed9800c7d31728dc83adb`, CI run #552 (7/7).\n- Compact-memory exact-head verification: CI #568, SHA `3a97bb1f9a8ffc3bb017487dde41c930c82a4565`, 7/7.
 
 ## Context
 
@@ -29,7 +29,19 @@ Intel documents `logic` as implementing inferred ROM/RAM in regular logic cells:
 - Logic mapping can still exceed a target's LE/ALM budget or fail timing.
 - Yosys generic synthesis and CI simulation are not substitutes for Quartus Analysis & Synthesis, Fitter, or TimeQuest.
 
-## Verification requirements
+## Verification results\n\nGitHub Actions [run #47876573865](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47876573865) completed **7/7 success** on exact SHA `3a97bb1f9a8ffc3bb017487dde41c930c82a4565` (branch `feature/compact-memory-validation`). Jobs: Icarus simulation, FPGA demo system, direct DUT/Sail DII tandem, Yosys structural check, Verilator lint, Booth CSA invariant, and Sail RVFI trace replay.
+
+Verified on this exact head:
+- 53-instruction architecture guard: 39 selected RV32I + 8 RV32M + 6 Zicsr; FENCE excluded and MRET outside the count.
+- Full-core ALU: 190,000 checks; full-core RV32M: 100,000 checks.
+- Decoder fuzz: 10,000 random 32-bit instruction words.
+- Booth: 401,024 signedness checks.
+- Direct DUT/Sail tandem: 26,238 matching instruction events plus 2,058 EndOfTrace/reset-probe events.
+- FPGA compact demo: Icarus compile, Verilator build/run, and Yosys structural check passed. Firmware retired 18 instructions and checked word 16, final word 63 at `0x800000FC`, byte/halfword lanes, reset, and RAM retention.
+- Library guard: 11 required files, 53 instruction rows, 85 validation rows, synchronized source/library CSVs, and all README internal links resolve.
+
+This is simulation/lint/generic-structure evidence. It is **not** Quartus Analysis & Synthesis, Fitter, TimeQuest, a device utilization/Fmax report, a generated `.sof`, or physical board programming.
+\n## Verification requirements
 
 - Full core/53-instruction regressions remain green.
 - FPGA test proves word 16 and word 63 round trips, byte/halfword lanes, reset release, and RAM retention.

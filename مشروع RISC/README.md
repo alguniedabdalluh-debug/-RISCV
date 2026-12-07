@@ -2,7 +2,7 @@
 
 **تاريخ إعداد/آخر تدقيق الحزمة:** 7 ديسمبر 2026  
 **المستودع:** [alguniedabdalluh-debug/-RISCV](https://github.com/alguniedabdalluh-debug/-RISCV)  
-**فرع المكتبة:** `verification/full-core-random-arithmetic`  
+**فرع المكتبة:** `feature/compact-memory-validation`  
 **نطاق المعالج المعتمد:** RISC-V، 32-bit، Single-Cycle، SystemVerilog، وعدد 53 تعليمة محددة.
 
 ## ما الذي تحتويه المكتبة؟
@@ -22,14 +22,14 @@
 
 ## تحديث ذاكرة FPGA المصغرة
 
-الفرع `feature/compact-async-logic-memory` يضيف 64-word ROM/RAM مع `romstyle/ramstyle=logic` ويحافظ على نموذج DII ذي 64 KiB. انتظر CI exact-head قبل اعتبار هذا التغيير ناجحاً. راجع [قرار الذاكرة](08_قرار_الذاكرة_المنطقية_المضغوطة.md) و[ADR-003](../docs/ADR-003_COMPACT_ASYNC_LOGIC_MEMORIES.md).
+الفرع `feature/compact-memory-validation` يضيف 64-word ROM/RAM مع `romstyle/ramstyle=logic` ويحافظ على نموذج DII ذي 64 KiB. اجتاز التغيير CI exact-head #568 بنتيجة 7/7 على SHA `3a97bb1f9a8ffc3bb017487dde41c930c82a4565`. راجع [قرار الذاكرة](08_قرار_الذاكرة_المنطقية_المضغوطة.md) و[ADR-003](../docs/ADR-003_COMPACT_ASYNC_LOGIC_MEMORIES.md).
 
-## حالة التحقق السابقة
+## حالة التحقق الأحدث
 
 **حالة CI: ناجح 7/7**
 
-آخر تشغيل موثق وناجح هو [GitHub Actions #47869449123](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47869449123)، على SHA:
-`df7508073bdb5c285a3704c8b8209915a65ad85c`، بنتيجة **7/7**.
+آخر تشغيل موثق وناجح هو [GitHub Actions #47876573865](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47876573865)، على SHA:
+`3a97bb1f9a8ffc3bb017487dde41c930c82a4565`، بنتيجة **7/7**.
 
 نتائج الاختبارات التي ظهرت صراحة في سجل التشغيل:
 
@@ -43,7 +43,7 @@
 - 2,058 حدثًا في اختبار EndOfTrace وإعادة التهيئة.
 
 - تأكد مولّد DII/Sail آليًا من وجود ترميزات التعليمات الـ53 المختارة كلها داخل stream المقارنة، مع اختبار MRET بصورة منفصلة.
-- حارس سلامة المكتبة تحقق من الملفات العشرة، والمصفوفتين ذواتي 53 و85 صف بيانات، وروابط README الداخلية.
+- حارس سلامة المكتبة تحقق من 11 ملفاً، والمصفوفتين ذواتي 53 و85 صف بيانات، وروابط README الداخلية.
 
 نجاح هذه الاختبارات يعني نجاح الحملات المحددة فقط؛ لا يعني إثباتًا رسميًا كاملاً للمعالج أو شهادة RISC-V أو اكتمال FPGA الفيزيائي.
 

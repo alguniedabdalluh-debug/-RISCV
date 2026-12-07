@@ -91,3 +91,8 @@
 6. تقرير Quartus/Fitter/TimeQuest عند اختيار الجهاز.
 7. صور/فيديو تشغيل فعلي على اللوحة إذا كانت ضمن متطلبات الكلية.
 8. limitations واضحة: لا ACT، لا full-core formal، ولا ادعاء ISA compliance كامل.
+
+
+## 7. قرار مرحلي منفذ ومتحقق بمحاكاة CI
+
+راجع [ADR-003](../../docs/ADR-003_COMPACT_ASYNC_LOGIC_MEMORIES.md): أصبحت ذاكرة FPGA demo الافتراضية 64 × 32-bit ROM و64 × 32-bit RAM، مع `romstyle="logic"` و`ramstyle="logic"`، مع بقاء core Single-Cycle وذاكرة DII ذات 64 KiB مستقلة. اجتاز هذا التغيير CI #568 بنتيجة 7/7 على SHA `3a97bb1f9a8ffc3bb017487dde41c930c82a4565`. لا تزال Quartus/Fitter/TimeQuest والملاءمة الفيزيائية غير متحققة.

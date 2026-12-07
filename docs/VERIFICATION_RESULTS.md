@@ -136,3 +136,19 @@ Do not merge or label the processor as fully compliant, error-free, or hardware-
 - The FPGA wrapper asserts these signals for out-of-range ROM/RAM accesses. The simulation-only DII endpoint ties instruction-fetch fault low because instructions are injected directly and derives data faults from its 64 KiB aperture.
 - `tb_memory_access_faults.sv` passed five scenarios: instruction fetch fault, load fault, store fault, misalignment-versus-access-fault priority, and illegal-load-versus-access-fault priority. It checks `mcause`, `mepc`, `mtval`, destination suppression, and store suppression.
 - GitHub Actions run [#477](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47215443512), exact head `494b5bf241e9e5dc1e4039a127f4280f9bdc33e0`, passed all seven CI jobs.
+
+
+## Compact FPGA memory update — exact-head CI #568
+
+GitHub Actions [run #47876573865](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47876573865) completed **7/7 success** on exact SHA `3a97bb1f9a8ffc3bb017487dde41c930c82a4565` (branch `feature/compact-memory-validation`). Jobs: Icarus simulation, FPGA demo system, direct DUT/Sail DII tandem, Yosys structural check, Verilator lint, Booth CSA invariant, and Sail RVFI trace replay.
+
+Verified on this exact head:
+- 53-instruction architecture guard: 39 selected RV32I + 8 RV32M + 6 Zicsr; FENCE excluded and MRET outside the count.
+- Full-core ALU: 190,000 checks; full-core RV32M: 100,000 checks.
+- Decoder fuzz: 10,000 random 32-bit instruction words.
+- Booth: 401,024 signedness checks.
+- Direct DUT/Sail tandem: 26,238 matching instruction events plus 2,058 EndOfTrace/reset-probe events.
+- FPGA compact demo: Icarus compile, Verilator build/run, and Yosys structural check passed. Firmware retired 18 instructions and checked word 16, final word 63 at `0x800000FC`, byte/halfword lanes, reset, and RAM retention.
+- Library guard: 11 required files, 53 instruction rows, 85 validation rows, synchronized source/library CSVs, and all README internal links resolve.
+
+This is simulation/lint/generic-structure evidence. It is **not** Quartus Analysis & Synthesis, Fitter, TimeQuest, a device utilization/Fmax report, a generated `.sof`, or physical board programming.

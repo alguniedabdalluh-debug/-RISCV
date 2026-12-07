@@ -19,9 +19,21 @@
 
 The compact physical demo has 256 bytes of data RAM. The simulation-only DII endpoint and extended tests retain their independent 64-KiB memory model. See [ADR-003](docs/ADR-003_COMPACT_ASYNC_LOGIC_MEMORIES.md) and [ADR-002](docs/ADR-002_ASYNC_MEMORY_FPGA_FEASIBILITY.md). This reduces the memory footprint but does not prove that the full core fits any target FPGA.
 
-## Parent verification baseline
+## Latest compact-memory verification — PASS 7/7
 
-PR #12 exact head `566f20b06774b57029aed9800c7d31728dc83adb` passed all seven GitHub Actions jobs in [run #47870349539](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47870349539). This is the parent baseline before the compact-memory changes. The new branch must pass a new exact-head CI run before the compact-memory update is marked verified.
+GitHub Actions [run #47876573865](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47876573865) completed **7/7 success** on exact SHA `3a97bb1f9a8ffc3bb017487dde41c930c82a4565` (branch `feature/compact-memory-validation`). Jobs: Icarus simulation, FPGA demo system, direct DUT/Sail DII tandem, Yosys structural check, Verilator lint, Booth CSA invariant, and Sail RVFI trace replay.
+
+Verified on this exact head:
+- 53-instruction architecture guard: 39 selected RV32I + 8 RV32M + 6 Zicsr; FENCE excluded and MRET outside the count.
+- Full-core ALU: 190,000 checks; full-core RV32M: 100,000 checks.
+- Decoder fuzz: 10,000 random 32-bit instruction words.
+- Booth: 401,024 signedness checks.
+- Direct DUT/Sail tandem: 26,238 matching instruction events plus 2,058 EndOfTrace/reset-probe events.
+- FPGA compact demo: Icarus compile, Verilator build/run, and Yosys structural check passed. Firmware retired 18 instructions and checked word 16, final word 63 at `0x800000FC`, byte/halfword lanes, reset, and RAM retention.
+- Library guard: 11 required files, 53 instruction rows, 85 validation rows, synchronized source/library CSVs, and all README internal links resolve.
+
+This is simulation/lint/generic-structure evidence. It is **not** Quartus Analysis & Synthesis, Fitter, TimeQuest, a device utilization/Fmax report, a generated `.sof`, or physical board programming.
+
 
 ## Normative ISA baseline
 

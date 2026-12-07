@@ -45,3 +45,19 @@ Expected state after 18 retirements:
 This change preserves the core's Single-Cycle memory contract and reduces the default demo memory footprint. It does not claim the selected FPGA can fit or meet timing. After exact board/device selection: run Quartus Analysis & Elaboration, Analysis & Synthesis (confirm logic memory mapping), Fitter, TimeQuest, inspect utilization/warnings/critical path/slack/Fmax, assign pins/I/O/clock constraints, generate `.sof`, then program and test a physical board. No board, Quartus fit, TimeQuest, .sof, or physical test is claimed yet.
 
 See [ADR-002](ADR-002_ASYNC_MEMORY_FPGA_FEASIBILITY.md) and [ADR-003](ADR-003_COMPACT_ASYNC_LOGIC_MEMORIES.md).
+
+
+## Exact-head verification evidence
+
+GitHub Actions [run #47876573865](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47876573865) completed **7/7 success** on exact SHA `3a97bb1f9a8ffc3bb017487dde41c930c82a4565` (branch `feature/compact-memory-validation`). Jobs: Icarus simulation, FPGA demo system, direct DUT/Sail DII tandem, Yosys structural check, Verilator lint, Booth CSA invariant, and Sail RVFI trace replay.
+
+Verified on this exact head:
+- 53-instruction architecture guard: 39 selected RV32I + 8 RV32M + 6 Zicsr; FENCE excluded and MRET outside the count.
+- Full-core ALU: 190,000 checks; full-core RV32M: 100,000 checks.
+- Decoder fuzz: 10,000 random 32-bit instruction words.
+- Booth: 401,024 signedness checks.
+- Direct DUT/Sail tandem: 26,238 matching instruction events plus 2,058 EndOfTrace/reset-probe events.
+- FPGA compact demo: Icarus compile, Verilator build/run, and Yosys structural check passed. Firmware retired 18 instructions and checked word 16, final word 63 at `0x800000FC`, byte/halfword lanes, reset, and RAM retention.
+- Library guard: 11 required files, 53 instruction rows, 85 validation rows, synchronized source/library CSVs, and all README internal links resolve.
+
+This is simulation/lint/generic-structure evidence. It is **not** Quartus Analysis & Synthesis, Fitter, TimeQuest, a device utilization/Fmax report, a generated `.sof`, or physical board programming.
