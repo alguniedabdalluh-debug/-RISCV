@@ -1,4 +1,4 @@
-timescale 1ns/1ps
+`timescale 1ns/1ps
 // Board-neutral single-cycle RV32 + local RAM + memory-mapped I2C demo.
 // The CPU core remains unchanged. I2C register accesses complete combinationally
 // on the data port; the serial transaction runs in the peripheral's own FSM.
