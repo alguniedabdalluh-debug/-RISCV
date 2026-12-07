@@ -45,3 +45,21 @@ The memory read contract remains combinational and writes remain synchronous
 with four byte strobes. This can prevent inference of embedded block RAM on
 some FPGA families. The top-level contains no device, pin, I/O-standard, or
 clock-period assignment until the exact board and FPGA part are selected.
+
+
+## I2C MMIO integration — added on 2026-12-08
+
+The processor RTL remains a single-cycle core. I2C does not add a wait-state or ready/valid bus. A separate wrapper, \`rtl/rv32_mmio_i2c_demo_top.sv\`, decodes:
+- I2C MMIO: \`0x40000000 .. 0x40000020\`, word-aligned registers.
+- Local data RAM: \`0x80000000\`, 64 words (256 bytes) in this I2C demonstration wrapper.
+- Instruction ROM: \`RESET_PC=0x80000000\`, 128 words in the I2C demonstration wrapper.
+
+MMIO read data is combinational; writes are sampled through the existing data write strobes. The serial bus operation is a background FSM inside \`i2c_master_mmio\`. CPU software issues a command and polls STATUS or enables the level-sensitive peripheral interrupt. This preserves the existing core data-port timing contract.
+
+The I2C peripheral base register offsets are 0x00 CTRL, 0x04 STATUS, 0x08 TXDATA, 0x0C RXDATA, 0x10 CLKDIV, 0x14 TARGET, 0x18 CMD, 0x1C IRQ_EN, and 0x20 IRQ_STATUS. The complete bit map and command encoding are in [I2C_MMIO_INTERFACE.md](I2C_MMIO_INTERFACE.md).
+
+The wrapper ORs its peripheral IRQ with the external board IRQ before feeding the core's existing two-flop interrupt synchronizer. The I2C source is sticky/level-sensitive until the software W1C clears its enabled cause. The ISR waits for synchronization/deassertion before MRET.
+
+Electrical boundary: the RTL exports \`scl_drive_low\` and \`sda_drive_low\`; it never drives a logic high. A physical board wrapper must map these controls to bidirectional open-drain pads (sink low or high impedance), add/verify pull-ups, check I/O voltage and sensor limits, and feed resolved SCL/SDA levels back into the peripheral. The \`tri1\` testbench is an ideal digital pull-up model only.
+
+The exact-head standalone and system regressions passed in CI #626. This is not a Quartus fit or physical board/sensor test.
