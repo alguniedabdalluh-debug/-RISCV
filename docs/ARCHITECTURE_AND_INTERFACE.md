@@ -23,7 +23,7 @@
 
 ## Physical memory implementation gate
 
-The core's combinational instruction/data read contract is intentional for the current single-cycle microarchitecture. It is also a physical FPGA feasibility constraint: Intel MAX 10 M9K blocks implement fully synchronous SRAM modes and do not support asynchronous unregistered memory inputs. The demo's 16K x 32-bit asynchronous data RAM therefore cannot be assumed to infer into M9K while preserving the current core timing. See [ADR-002](ADR-002_ASYNC_MEMORY_FPGA_FEASIBILITY.md) for the open options and required Quartus proof. No target device or board is selected, so no device fit or timing result is available.
+The core's combinational instruction/data read contract is intentional for the current single-cycle microarchitecture. It is also a physical FPGA feasibility constraint: Intel MAX 10 M9K and Cyclone IV M9K blocks implement fully synchronous SRAM modes and do not support asynchronous unregistered memory inputs. The demo's 16K x 32-bit asynchronous data RAM therefore cannot be assumed to infer into M9K on either reviewed board family while preserving the current core timing. See [ADR-002](ADR-002_ASYNC_MEMORY_FPGA_FEASIBILITY.md) for the open options and required Quartus proof. No target device or board is selected, so no device fit or timing result is available.
 
 ## Limitations / open engineering gates
 - No FENCE, supervisor/user privilege, virtual memory, PMP, debug module, NMI, bus retry/ready-valid protocol, or external peripheral bus.
