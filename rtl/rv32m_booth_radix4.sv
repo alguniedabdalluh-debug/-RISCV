@@ -8,6 +8,10 @@ module rv32m_booth_radix4 (
   input  logic        signed_a,
   input  logic        signed_b,
   output logic [63:0] product
+`ifdef FORMAL
+  , output wire [17*68-1:0] formal_pp_flat,
+    output wire [2*68-1:0] formal_level6_flat
+`endif
 );
   logic signed [67:0] multiplicand;
   logic signed [67:0] partial;
@@ -37,6 +41,21 @@ module rv32m_booth_radix4 (
       compress3 = {sum_bits, carry_bits};
     end
   endfunction
+
+`ifdef FORMAL
+  // Export packed views of internal CSA rows only in the formal build.
+  // This avoids unsupported hierarchical selects of unpacked arrays in Yosys.
+  genvar formal_pp_index;
+  genvar formal_level_index;
+  generate
+    for (formal_pp_index = 0; formal_pp_index < 17; formal_pp_index = formal_pp_index + 1) begin : g_formal_pp
+      assign formal_pp_flat[formal_pp_index*68 +: 68] = pp[formal_pp_index];
+    end
+    for (formal_level_index = 0; formal_level_index < 2; formal_level_index = formal_level_index + 1) begin : g_formal_level6
+      assign formal_level6_flat[formal_level_index*68 +: 68] = level6[formal_level_index];
+    end
+  endgenerate
+`endif
 
   always @* begin
     multiplicand = signed_a
