@@ -1,12 +1,14 @@
 # RISC-V ISA baseline and conformance boundaries
 
-**Specification snapshot selected for this project:** RISC-V Ratified Specifications Library **v20260120** (as of 4 December 2026).
+**Specification snapshot selected for this project:** RISC-V Ratified Specifications Library **v20260120** (rechecked 7 December 2026; the official library homepage still identifies v20260120 as its current ratified Unprivileged and Privileged volumes).
 
 ## Normative references
 
 - Volume I — Unprivileged Architecture, release v20260120: https://docs.riscv.org/reference/isa/v20260120/unpriv/unpriv-index.html
 - Volume II — Privileged Architecture, release v20260120, Machine ISA 1.13: https://docs.riscv.org/reference/isa/v20260120/priv/priv-index.html
 - The v20260120 privileged-library preface lists Machine ISA 1.13 as ratified and records no Machine ISA semantic change relative to v20250508; the release adds the Svrsw60t59b extension. This project does not implement that or the other unrelated supervisor/hypervisor extensions.
+
+A later v20260915 Unprivileged manual is visible from third-party hosted RISC-V specification mirrors as an **Intermediate Release**, not a new ratified-library baseline. The official Ratified Specifications Library homepage continues to show v20260120 for both volumes at the 7 December 2026 recheck. Do not silently replace the pinned ratified baseline with an intermediate rendering.
 
 The exact module versions used for the active baseline are RV32I 2.1, M 2.0, and Zicsr 2.0 (ratified). The privilege baseline is Machine ISA 1.13. The selected profile is a deliberately bounded implementation, not a full implementation of every extension listed in the full manual.
 
