@@ -38,7 +38,7 @@ module i2c_master_mmio #(
   state_t state;
   logic [31:0] ctrl_reg, tx_reg, rx_reg, clkdiv_reg, target_reg, irq_en_reg;
   logic [31:0] last_cmd_reg;
-  logic [31:0] tx_shift, rx_shift;
+  logic [7:0] tx_shift, rx_shift;
   logic [3:0] bit_count;
   logic [31:0] divider_count, timeout_count;
   logic busy, done_status, nack_status, timeout_status, cmd_err_status;
@@ -205,8 +205,8 @@ module i2c_master_mmio #(
       target_reg     <= 32'b0;
       irq_en_reg     <= 32'b0;
       last_cmd_reg   <= 32'b0;
-      tx_shift       <= 32'b0;
-      rx_shift       <= 32'b0;
+      tx_shift       <= 8'b0;
+      rx_shift       <= 8'b0;
       bit_count      <= 4'b0;
       divider_count  <= 32'b0;
       timeout_count  <= 32'b0;
@@ -259,24 +259,24 @@ module i2c_master_mmio #(
                 else begin busy <= 1'b0; done_status <= 1'b1; cmd_err_status <= 1'b1; end
               end
               3'd3: begin
-                if (bus_active) begin tx_shift <= tx_reg; state <= ST_WRITE_LOW; end
+                if (bus_active) begin tx_shift <= tx_reg[7:0]; state <= ST_WRITE_LOW; end
                 else begin busy <= 1'b0; done_status <= 1'b1; cmd_err_status <= 1'b1; end
               end
               3'd4: begin
                 if (bus_active) begin
-                  rx_shift <= 32'b0;
+                  rx_shift <= 8'b0;
                   ack_after_read <= mmio_wdata[8];
                   state <= ST_READ_LOW;
                 end else begin busy <= 1'b0; done_status <= 1'b1; cmd_err_status <= 1'b1; end
               end
               3'd5: begin
                 // Send {TARGET[6:0], W=0} as the standard address byte.
-                if (bus_active) begin tx_shift <= {24'b0, target_reg[6:0], 1'b0}; state <= ST_WRITE_LOW; end
+                if (bus_active) begin tx_shift <= {target_reg[6:0], 1'b0}; state <= ST_WRITE_LOW; end
                 else begin busy <= 1'b0; done_status <= 1'b1; cmd_err_status <= 1'b1; end
               end
               3'd6: begin
                 // Send {TARGET[6:0], R=1} as the standard address byte.
-                if (bus_active) begin tx_shift <= {24'b0, target_reg[6:0], 1'b1}; state <= ST_WRITE_LOW; end
+                if (bus_active) begin tx_shift <= {target_reg[6:0], 1'b1}; state <= ST_WRITE_LOW; end
                 else begin busy <= 1'b0; done_status <= 1'b1; cmd_err_status <= 1'b1; end
               end
               default: begin busy <= 1'b0; done_status <= 1'b1; cmd_err_status <= 1'b1; end
