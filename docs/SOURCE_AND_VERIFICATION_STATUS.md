@@ -26,6 +26,10 @@ PR #12 and its prerequisite review chain remain Draft/unmerged. The current docu
 - `rtl/rv32_fpga_demo_top.sv`: board-neutral FPGA demo with 256 × 32-bit instruction ROM, 16K × 32-bit data RAM, synchronized reset release, and explicit out-of-range access-fault signaling.
 - `rtl/rv32_dii_endpoint_top.sv`: simulation-only instruction-injection endpoint used for direct DUT/Sail comparison; excluded from FPGA synthesis.
 
+## RISC project library integrity
+
+The new `مشروع RISC/` folder contains ten required files: seven Arabic engineering notes, an index README, and two standalone CSV matrices. `scripts/check_risc_library.py` is now included in the Icarus CI job; it verifies required files, exact 53-instruction counts/groups, field-for-field equality between source and library CSV matrices, the validation-row minimum, and internal links in the library index. This protects the folder against documentation/matrix drift. The new check has been added to the workflow and awaits a completed run on the latest source head.
+
 ## Project baseline
 
 - 53 counted instructions: 39 selected RV32I (FENCE excluded), 8 RV32M, 6 Zicsr.
