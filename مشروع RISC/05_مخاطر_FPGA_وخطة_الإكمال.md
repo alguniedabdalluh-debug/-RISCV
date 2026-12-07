@@ -7,11 +7,15 @@
 - Data RAM read combinational.
 - Data writes synchronous مع أربع byte strobes.
 
-في Intel MAX 10 M9K:
+في عائلة Intel MAX 10 M9K:
 - كتل M9K تدعم fully synchronous SRAM.
 - لا تدعم asynchronous/unregistered memory inputs.
 
-المصدر الرسمي: [Intel MAX 10 Embedded Memory Operation Modes](https://docs.altera.com/r/docs/683431/current/max-10-embedded-memory-user-guide/intel-max-10-embedded-memory-operation-modes?contentId=xqYpBW5UP4pS496i79iq0Q).
+والقيد نفسه موجود في Cyclone IV M9K؛ دليل Cyclone IV يذكر أن M9K لا تدعم asynchronous (unregistered) memory inputs. لذلك يشمل التعارض كلًا من DE10-Lite (MAX 10) وDE0-Nano (Cyclone IV)، ولا يُحل بمجرد اختيار DE0-Nano بدل DE10-Lite.
+
+المراجع الرسمية/الفنية:
+- [Intel MAX 10 Embedded Memory Operation Modes](https://docs.altera.com/r/docs/683431/current/max-10-embedded-memory-user-guide/intel-max-10-embedded-memory-operation-modes?contentId=xqYpBW5UP4pS496i79iq0Q).
+- [Intel Cyclone IV Device Handbook — Chapter 3](https://www.intel.com/content/www/us/en/content-details/654744/cyclone-iv-device-handbook-volume-1-chapter-3-memory-blocks.html).
 
 المعنى: لا يمكن افتراض أن RAM ذات 16K × 32-bit (512 Kib) ستتحول إلى M9K مع المحافظة على single-cycle read behavior. قد تنتهي بعض الذاكرة إلى logic/registers أو تحتاج إعادة تصميم. لم يجر Quartus fit بعد، ولذلك لا يوجد قياس موارد أو Fmax.
 
