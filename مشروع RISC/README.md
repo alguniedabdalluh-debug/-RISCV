@@ -1,13 +1,13 @@
 # مكتبة مشروع RISC
 
-## أحدث رأس للمستودع — CI #659 نجاح 7/7
+## أحدث رأس للمستودع — CI #665 نجاح 7/7
 
-الرأس الحالي: `a2d35218962a9e5f940186730335f7cb4e77843c`  
-GitHub Actions #659: https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47951668551
+الرأس الذي اجتاز الاختبار: `0a162458653dcfe7e63c076c470e2259fc22e193`  
+GitHub Actions #665: https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47952777341
 
-اكتملت الوظائف السبع على هذا الرأس. أضاف هذا التحديث كل الوثائق المرجعية التي ترتبط بها README إلى artifact المكتبة: ADR-002 وADR-003 وتقرير التدقيق العميق وسجل حالة المصدر. اجتاز حارس المكتبة 11 ملفاً مطلوباً و53 تعليمة و102 صف تحقق، مع تطابق CSV وسلامة الروابط الداخلية. كما اجتازت Icarus وI2C والتكامل CPU/الحساس، strict lint وYosys وFormal وDII/Sail وFPGA demo.
+اكتملت الوظائف السبع. سجل Icarus يؤكد حارس المكتبة: 11 ملفاً مطلوباً، 53 تعليمة (39/8/6)، 102 صف تحقق، تطابق CSV المصدر والمكتبة وسلامة الروابط. كما اجتازت I2C standalone، وتوليد Firmware من 66 تعليمة، وتكامل CPU والحساس الافتراضي والمقاطعة ISR/W1C/MRET. نجحت كذلك strict lint وYosys وFormal وFPGA demo وDII/Sail وSail RVFI-DII.
 
-آخر تغيير في RTL هو SHA `7bba5171672f4875fdb07d5ea5f517ccdcbff67a` وقد اجتاز CI #626. لم تتغير النواة أو وحدة I2C في تحديثات الوثائق والـartifact اللاحقة.
+آخر تغيير RTL هو SHA `7bba5171672f4875fdb07d5ea5f517ccdcbff67a` وقد اجتاز CI #626؛ لم يتغير RTL في تحديثات الوثائق والـartifact بعده. لا يوجد حتى الآن اختبار لوحة أو حساس مادي.
 
 
 ## آخر تحقق لرأس RTL — 8 ديسمبر 2026 — نجاح 7/7
