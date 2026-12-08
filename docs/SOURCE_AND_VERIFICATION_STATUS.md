@@ -100,3 +100,10 @@ CI #733 run `48006277764` validated exact PR head `41847b77d71e0a04d6c52cd132e2f
 ## Exact-head update — CI #735
 
 The current PR #17 head `b885156d42ad8f397b3326707949beabf37e46b0` passed all seven workflow jobs in run [48007225836](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48007225836). Icarus confirmed the fetch-fault-over-MEI regression, FENCE, UART unit, CPU/I²C sensor-BFM/IRQ/MRET integration and CPU UART polling TX/RX. The library guard passed 13 required files, 54 instructions and 109 validation rows with synchronized CSV copies. The UART polling program runs with `IRQ_EN=0`; UART ISR remains open. PR #17 remains Draft/Open/Not merged and based on `feature/mmio-i2c-controller`.
+
+
+## Exact-head refresh — 8 December 2026, CI #741
+
+The current audit branch head `b6c854d1814ca5eb5656cff1c74ec10380f51942` passed all seven GitHub Actions jobs in [CI #741](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48009461881). The Quartus project-file correction added the UART RTL source and the I²C demonstration firmware HEX asset to the nested I²C integration project. No RTL or testbench files were changed by this correction.
+
+Two board-neutral Quartus projects exist: the root project selects `rv32_fpga_demo_top`; the nested I²C project selects `rv32_mmio_i2c_demo_top`. Neither project has a selected FPGA device, pin map, I/O standards or SDC clock constraints. No Quartus Analysis & Synthesis/Fitter/TimeQuest/SOF or physical board test is claimed. Actual Questa execution is also not evidenced; CI checks DO-script paths statically only.

@@ -49,7 +49,7 @@ python3 scripts/check_questa_scripts.py
 
 - مراجعة ساكنة لمسارات الملفات واعتماديات الترجمة: أُنجزت.
 - إصلاح إنشاء مجلد `build/` وحفظ Transcript وWLF منفصل لكل اختبار: أُضيف إلى scripts.
-- فحص CI للاتساق الساكن: مضاف إلى workflow؛ ننتظر نتيجة تشغيل GitHub Actions على هذا التغيير.
+- فحص CI للاتساق الساكن: اجتاز CI #741 بنتيجة 7/7 على رأس `b6c854d1814ca5eb5656cff1c74ec10380f51942`. يظل هذا فحصًا ساكنًا ولا يعني تشغيل Questa فعليًا.
 - تشغيل Questa الفعلي: **لم يُنفّذ بعد**؛ لا توجد في جلسة العمل الحالية أداة `vsim/vlog/vlib` ولا جهاز متصل عبر SentinelX ولا Droplet متاح. لا تُعامل هذه الحزمة على أنها اجتازت Questa قبل تشغيلها فعليًا.
 
 ## فتح Quartus
@@ -69,3 +69,8 @@ CI #671 اجتاز 7/7 على commit `4cad0633ea20a1fdc9f2eab4bcb1e8b1174295c7`:
 https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47953609231
 
 هذا سجل سابق لاختبارات Icarus/Verilator/Yosys/DII وغيرها، وليس نتيجة تشغيل Questa.
+
+
+## تحديث رأس التدقيق — CI #741
+
+اكتمل [CI #741 بنتيجة 7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48009461881). كما أُصلح QSF الخاص بمشروع I²C بإضافة `../../rtl/uart_mmio.sv` و`../../firmware/i2c_mmio_demo.hex`. لم يجر تشغيل Questa أو Quartus فعليًا. لا يزال DEVICE وPIN وI/O standards وSDC غير محددة حتى اختيار اللوحة.

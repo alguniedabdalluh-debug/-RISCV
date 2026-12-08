@@ -144,3 +144,10 @@ CI #716 يثبت نجاح الوظائف السبع المذكورة، ويشم�
 ابدأ بإعادة فحص branch head وPR #17 وCI #735 لأن المستودع قد يتغير. افتح الملفات الحالية قبل أي تعديل. لا تخلط مشروع 16-bit. لا تغيّر RTL لمجرد تحديث الوثائق. الخطوة التالية هي CPU-UART polling round-trip ثم UART ISR ثم bare-metal GCC. لا تعلن اكتمال أي متطلب قبل evidence واضح.
 
 **قاعدة الدقة:** ميّز بين implemented وunit-tested وintegrated-tested وformally-proven وphysically-validated. وجود RTL لا يعني نجاح اختباره، ونجاح وحدة لا يعني اكتمال تكامل البرنامج أو الاتصال المادي.
+
+
+## Exact-head refresh — 8 December 2026, CI #741
+
+The current audit branch head `b6c854d1814ca5eb5656cff1c74ec10380f51942` passed all seven GitHub Actions jobs in [CI #741](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48009461881). The Quartus project-file correction added the UART RTL source and the I²C demonstration firmware HEX asset to the nested I²C integration project. No RTL or testbench files were changed by this correction.
+
+Two board-neutral Quartus projects exist: the root project selects `rv32_fpga_demo_top`; the nested I²C project selects `rv32_mmio_i2c_demo_top`. Neither project has a selected FPGA device, pin map, I/O standards or SDC clock constraints. No Quartus Analysis & Synthesis/Fitter/TimeQuest/SOF or physical board test is claimed. Actual Questa execution is also not evidenced; CI checks DO-script paths statically only.

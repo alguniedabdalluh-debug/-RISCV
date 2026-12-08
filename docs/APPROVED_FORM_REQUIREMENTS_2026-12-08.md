@@ -89,3 +89,12 @@
 - آخر الوضع المفتوح: UART Machine-mode ISR وتزامن مصادر المقاطعات، واجهة PC وبروتوكولها/برنامجها المضيف، وتطبيق C bare-metal مبني فعلياً عبر RISC-V GCC. اختبار CPU↔UART polling (TX `0xA5`, RX `0x3C`) لا يثبت UART ISR.
 - DE10-Lite والحساس الفعلي اختياريان ومشروطان بتوفر العتاد حسب الاستمارة؛ لا توجد نتيجة Quartus Fitter/TimeQuest أو SOF أو برمجة لوحة أو اختبار حساس مادي. كما لم يتم تشغيل Questa فعلياً؛ الموجود فحص ساكن لملفات DO.
 - PR #17 ما زال Draft/Open وغير مدمج، وقاعدته `feature/mmio-i2c-controller`، وليس `main`. لم تُجرَ أي كتابة على `main` ضمن هذا التحديث.
+
+
+## أحدث تحديث لرأس الفرع — 8 ديسمبر 2026، CI #741
+
+- رأس فرع التدقيق الحالي: `b6c854d1814ca5eb5656cff1c74ec10380f51942`.
+- اجتاز GitHub Actions [CI #741 بنتيجة 7/7](`https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48009461881`) على الرأس نفسه.
+- أُضيف `rtl/uart_mmio.sv` و`firmware/i2c_mmio_demo.hex` إلى `quartus_simulation/quartus/RISCV_I2C_Demo.qsf` لأن top-level `rv32_mmio_i2c_demo_top` يستدعي وحدة UART ويستخدم صورة I²C firmware.
+- المشروع الجذري `RISCV_FPGA_Demo.qpf/.qsf` يستهدف `rv32_fpga_demo_top` (ذاكرة ROM/RAM وLED). المشروع المتداخل `quartus_simulation/quartus/RISCV_I2C_Demo.qpf/.qsf` يستهدف `rv32_mmio_i2c_demo_top` (CPU + I²C + UART).
+- كلا المشروعين لا يحددان DEVICE أو أرجل PIN أو I/O standards أو SDC. لم يُشغّل Quartus Fitter/TimeQuest أو تُولّد SOF أو تُبرمج لوحة فعلية. النموذج الفيزيائي اختياري ومشروط بتوفر العتاد حسب الاستمارة.

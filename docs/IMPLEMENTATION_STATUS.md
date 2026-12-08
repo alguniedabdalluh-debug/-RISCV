@@ -133,3 +133,10 @@ CI #714 on head `6d1e7918096d505891ca28a9eec6d653df31282f` verified the updated 
 - The library guard passed 13 required files, 54 instruction entries and 109 validation rows with synchronized CSV copies.
 - Open gates remain UART Machine-mode ISR, simultaneous external/I²C/UART source servicing, approved PC-host protocol/client, and a real bare-metal C application built by RISC-V GCC.
 - The FPGA-demo job is an automated simulation/structural check only; no Quartus Fitter/TimeQuest/SOF or physical board evidence is claimed.
+
+
+## Exact-head refresh — 8 December 2026, CI #741
+
+The current audit branch head `b6c854d1814ca5eb5656cff1c74ec10380f51942` passed all seven GitHub Actions jobs in [CI #741](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48009461881). The Quartus project-file correction added the UART RTL source and the I²C demonstration firmware HEX asset to the nested I²C integration project. No RTL or testbench files were changed by this correction.
+
+Two board-neutral Quartus projects exist: the root project selects `rv32_fpga_demo_top`; the nested I²C project selects `rv32_mmio_i2c_demo_top`. Neither project has a selected FPGA device, pin map, I/O standards or SDC clock constraints. No Quartus Analysis & Synthesis/Fitter/TimeQuest/SOF or physical board test is claimed. Actual Questa execution is also not evidenced; CI checks DO-script paths statically only.
