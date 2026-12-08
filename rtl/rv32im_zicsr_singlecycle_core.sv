@@ -33,7 +33,7 @@ module rv32im_zicsr_singlecycle_core #(
 
  function automatic [31:0] csr_read(input logic [11:0] c);
   case(c)
-   12'h301:csr_read=32'b0; // MISA is present as a hardwired all-zero read-only WARL view.
+   12'h301:csr_read=32'b0; // misa is unimplemented; zero requires non-standard capability discovery.
    12'hF11:csr_read=32'b0;12'hF12:csr_read=32'b0;12'hF13:csr_read=32'b0;12'hF14:csr_read=32'b0;12'hF15:csr_read=32'b0; // mconfigptr: no platform configuration structure is published.
    12'h300:csr_read=mstatus;12'h304:csr_read=mie;12'h305:csr_read=mtvec;12'h340:csr_read=mscratch;
    12'h341:csr_read=mepc;12'h342:csr_read=mcause;12'h343:csr_read=mtval;12'h344:csr_read={20'b0,ext_irq_sync,11'b0};
@@ -60,7 +60,7 @@ module rv32im_zicsr_singlecycle_core #(
   regwe=0;csrwe=0;illegal=0;exc=0;branch=0;wr_intent=0;ca=insn[31:20];csr_old=csr_read(ca);csr_new=0;
   trap_cause=0;trap_value=0;trap_target={mtvec[31:2],2'b00};dmem_wdata=0;dmem_wstrb=0;strobe=0;lane=0;
   if(pc[1:0]!=0) begin exc=1;trap_cause=0;trap_value=pc;end
-  // Synchronous instruction-fetch faults take priority over asynchronous interrupts.
+  // Project policy: a coincident instruction-fetch access fault wins over accepted MEI. This cross-class tie-break is tested in tb_trap_csr.sv.
   else if(imem_access_fault) begin exc=1;trap_cause=32'd1;trap_value=pc;end
   else if(irq) begin exc=1;trap_cause=32'h8000000B;end
   else case(op)
@@ -169,7 +169,7 @@ module rv32im_zicsr_singlecycle_core #(
     pc<=npc;if(regwe&&rd!=0)x[rd]<=rdval;
     if(csrwe)case(ca)
      12'h300:mstatus<=(csr_new&32'h00000888)|32'h00001800;12'h304:mie<=csr_new&32'h00000800;
-     12'h301:; // MISA is exposed as all-zero WARL; writes are legally ignored.
+     12'h301:; // misa is unimplemented; writes leave the required zero readback unchanged.
      12'h344:; // MIP writes are legal but read-only fields, including MEIP, ignore software writes.
      12'h305:mtvec<={csr_new[31:2],(csr_new[1:0]==1)?2'b01:2'b00};
      12'h340:mscratch<=csr_new;12'h341:mepc<={csr_new[31:2],2'b00};12'h342:mcause<=csr_new;12'h343:mtval<=csr_new;default:;
