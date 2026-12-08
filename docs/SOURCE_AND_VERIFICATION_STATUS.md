@@ -1,9 +1,9 @@
 # Source and verification status — current audited snapshot
 **Updated:** 8 December 2026  
 **Branch:** `audit/engineering-audit-2026-12-08`  
-**Latest CI #719 PR merge-test commit:** `da7fb978ad7861425690f9589f5cb18b4a420bef` — 7/7 jobs PASS; PR head `79faa291f2d4cb5774931efcc48ee1665e6a0a60`  
+**Latest exact-head CI #728:** PR head `15e3f5ac80d77656c32b2e558b37bb8effb00e1c` — 7/7 jobs PASS; run ID `48003817654`  
 **Last RTL-changing commit in this PR update:** no RTL change; CI #719 validates the CPU-UART polling testbench and docs/workflow changes.  
-**Latest full CI #719:** [7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48000108577)  
+**Latest exact-head CI #728:** [7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48003817654)  
 **Previous full CI #718:** [7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47996657132)  
 **PR #17:** Draft/Open/Not merged; base `feature/mmio-i2c-controller`, not `main`.
 
@@ -36,7 +36,7 @@ Icarus log contains PASS lines for:
 - RV32 MMIO/I²C CPU firmware + sensor BFM + peripheral IRQ + ISR W1C + MRET.
 - CPU-driven UART MMIO polling: TX `0xA5`, RX `0x3C`, DATA read-to-clear, RAM PASS marker, no unexpected trap.
 
-The Icarus job also verified the then-current RISC library guard: 11 required files, 54 instructions, 103 validation rows. This is the count before the current audit documentation adds the UART manual and five validation rows; the next CI must re-check the updated count.
+The Icarus job in CI #728 verified the current RISC library guard: **13 required files, 54 instruction entries (40 RV32I including FENCE + 8 RV32M + 6 Zicsr), 109 validation rows**, synchronized source/library CSV copies and valid internal README links.
 
 ## RTL/source locations
 
@@ -87,3 +87,8 @@ UART MMIO base 0x40000100; registers DATA +0x00, STATUS +0x04, BAUD_DIV +0x08, C
 ## Historical data policy
 
 Earlier rows mentioning 39 RV32I/53 instructions, FENCE excluded, 10/11 library files, 85/102 validation rows or older CI numbers refer to the exact older commits cited with them. They are not the current baseline. Current ISA/status are maintained in `ISA_BASELINE.md`, `IMPLEMENTATION_STATUS.md`, and `PROJECT_HANDOFF_2026-12-08.md`.
+
+
+## Exact-head update — CI #728
+
+The current PR #17 head `15e3f5ac80d77656c32b2e558b37bb8effb00e1c` passed all seven workflow jobs. The Icarus log confirms CPU UART polling integration (TX 0xA5, RX 0x3C, DATA read-to-clear and RAM PASS marker; IRQ_EN=0), alongside FENCE, standalone UART and CPU/I²C sensor-BFM/IRQ/MRET integration. The current branch is still Draft/Open/Not merged and is based on `feature/mmio-i2c-controller`, not `main`.
