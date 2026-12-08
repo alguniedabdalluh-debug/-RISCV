@@ -4,11 +4,11 @@ Updated: 2026-12-08
 
 ## Latest repository and RTL states
 
-- Current repository head: `a2d35218962a9e5f940186730335f7cb4e77843c`, branch `feature/mmio-i2c-controller`.
-- Latest completed full CI: [#659](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47951668551), **7/7 successful** on the exact repository head above.
-- Last RTL-changing payload: `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`, [CI #626](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47941355536), 7/7 successful. Subsequent changes through #659 are documentation/workflow/artifact synchronization only.
-- CI #659 library guard: 11 required files, 53 instruction rows (39 selected RV32I, 8 RV32M, 6 Zicsr), 102 validation rows, source/library CSV copies synchronized, all README internal links resolve.
-- CI #659 Icarus explicitly passed standalone I2C MMIO protocol regression and CPU/MMIO/I2C/sensor BFM integration. Firmware generator emitted 66 instructions; the CPU receives 0x5A into x5, handles peripheral IRQ, W1C-clears DONE and returns by MRET.
+- Exact tested repository head: `0a162458653dcfe7e63c076c470e2259fc22e193`, branch `feature/mmio-i2c-controller`.
+- Latest full CI: [#665](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47952777341), **7/7 PASS** on that exact head.
+- Last RTL-changing payload: `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`, [CI #626](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47941355536), 7/7 PASS. Subsequent changes through #665 are docs/workflow/artifact updates only.
+- CI #665 library guard: 11 required files; 53 instruction rows (39 selected RV32I, 8 RV32M, 6 Zicsr); 102 validation rows; source/library CSV copies synchronized; all internal README links resolve.
+- Icarus log on #665 explicitly passed I2C standalone protocol and CPU/MMIO/I2C/sensor BFM integration. Firmware generator emitted 66 instructions; result 0x5A reached x5; peripheral IRQ, ISR W1C and MRET passed.
 - All seven jobs passed: Icarus, FPGA demo, strict Verilator lint, Formal Booth CSA invariant, Yosys structural, direct DUT/Sail DII tandem, Sail RVFI-DII replay.
 
 
