@@ -35,7 +35,7 @@ vsim -c -do quartus_simulation/sim/questa/run_core_smoke.do
 vsim -c -do quartus_simulation/sim/questa/run_fpga_demo.do
 ```
 
-تقوم ملفات DO بإنشاء `build/` تلقائيًا، والتحقق من وجود ملفات المصدر وملفات firmware قبل الترجمة، وحفظ Transcript منفصل وملف WLF لكل اختبار. كما تنتج بعض testbenches ملفات VCD وCSV الخاصة بها. المخرجات محلية ومضافة إلى `.gitignore`.
+تقوم ملفات DO بإنشاء `build/` تلقائيًا، والتحقق من وجود ملفات المصدر وملفات firmware قبل الترجمة، وحفظ Transcript منفصل وملف WLF لكل اختبار. بعد انتهاء كل testbench، تفحص script الـTranscript بحثًا عن Fatal/FAIL/Error وتتحقق من وجود PASS marker المحدد قبل إرجاع رمز نجاح. يشغّل `run_all.do` كل اختبار في عملية منفصلة ويتوقف إذا فشل أي اختبار. كما تنتج بعض testbenches ملفات VCD وCSV الخاصة بها. المخرجات محلية ومضافة إلى `.gitignore`.
 
 ## فحص الاتساق قبل تشغيل Questa
 
