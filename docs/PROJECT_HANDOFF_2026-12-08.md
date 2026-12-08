@@ -9,7 +9,12 @@
 
 ## 0. Latest repository head and verification snapshot
 
-The current repository branch head is `568da33fb28e27e50b1c116c1e7d768d00581a94`. CI #653 (run `47947473234`) completed 7/7 successfully on this head. This is a documentation/workflow release marker after the RTL head `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`; it does not change processor or I2C RTL. CI #653 repeated the full workflow, and Icarus re-confirmed I2C standalone and CPU/sensor integration PASS. The library guard passed with 11 required files, 53 instructions (39/8/6), 102 validation rows, synchronized CSV copies, and all README internal links resolving. CI #648 (e796bee...) is retained as the prior full documentation-sync result.
+The current branch head is `a2d35218962a9e5f940186730335f7cb4e77843c`. GitHub Actions #659 (run `47951668551`) completed **7/7 PASS** on this exact head. The commit expands the reproducible project-library snapshot to include every root-level document referenced by README, including ADR-002, ADR-003, the Arabic deep audit, and source/verification status. It does not change processor or I2C RTL.
+
+The CI #659 Icarus log explicitly confirms: (1) library integrity PASS — 11 required files, 53 instructions (39/8/6), 102 validation rows, source CSV copies synchronized, all internal README links resolve; (2) I2C standalone protocol PASS, including 16 seeded writes with seed `C0FFEE17`; and (3) CPU/MMIO/I2C/sensor integration PASS, with generated 66-instruction firmware, RXDATA result, peripheral IRQ, ISR W1C and MRET.
+
+The RTL code itself last changed at `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`, CI #626 PASS 7/7. Commits through #659 after that are documentation/workflow/artifact updates only; no RTL changes occurred after #626. Earlier exact-head documentation sync checks #648 and #653 also passed 7/7.
+
 
 ## 1. Executive status
 
