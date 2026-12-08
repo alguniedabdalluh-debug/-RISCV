@@ -25,7 +25,7 @@ vlog -sv -work work \
   rtl/rv32im_zicsr_singlecycle_core.sv \
   tb/rv32_retirement_trace_monitor.sv \
   tb/tb_top.sv
-vsim -c -wlf build/core_smoke.wlf -voptargs=+acc work.tb_top
+vsim -wlf build/core_smoke.wlf -voptargs=+acc work.tb_top
 log -r /*
 run -all
 quit -f
