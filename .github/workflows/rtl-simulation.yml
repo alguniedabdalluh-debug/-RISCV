@@ -1,5 +1,5 @@
 name: RTL Simulation and Lint
-# Documentation release snapshot: 2026-12-08, CI #659 includes all linked project audit and architecture decision documents.
+# Documentation release snapshot: 2026-12-08, CI #666 validates the fully synchronized CI665 handoff, source status, and Arabic library front page.
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
