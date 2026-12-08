@@ -1,9 +1,9 @@
 # حالة التنفيذ الهندسية — RV32IM Graduation Project
 **آخر تحديث موثق:** 8 ديسمبر 2026  
 **الفرع:** `audit/engineering-audit-2026-12-08`  
-**آخر تحقق CI كامل موثق:** CI #747 — 7/7 على الرأس المختبَر `003f9a0551d2962744909190cbbfcd57fc9661d0` (run ID `48012221992`).  
+**آخر تحقق CI كامل موثق:** CI #749 — 7/7 على الرأس `db08937aac2aa71e05133dd114a162e7bba3ad66` (run ID `48014136690`).  
 **آخر تعديل RTL وظيفي:** سياسة fetch-access-fault-over-MEI في commit `b7553ae2921cbff50ad063b47a86a230ec1375f3`؛ وتم تصحيح توقيت الاختبار في `15e3f5ac80d77656c32b2e558b37bb8effb00e1c`. تحديثات `9b7f...` و`b885...` توثيقية/تعليقات فقط ولا تغير منطق RTL التنفيذي.  
-**Latest full CI:** #747 — 7/7 jobs PASS  
+**Latest full CI:** #749 — 7/7 jobs PASS  
 **Prior UART RX recovery CI:** #712 — 7/7 jobs PASS  
 **PR:** #17 Draft / Open / Not merged
 
@@ -11,7 +11,7 @@
 
 ## 1. الخلاصة التنفيذية
 
-يوجد أساس RTL رقمي لمعالج 32-bit single-cycle RV32IM مع Zicsr وMachine-mode traps/interrupts وذاكرة محلية وMMIO I²C وUART. مصفوفة ISA تضم 54 مدخلاً (40 RV32I و8 RV32M و6 Zicsr). CI #747 نجح 7/7 على الرأس المختبَر `003f9a0551d2962744909190cbbfcd57fc9661d0`. سجل Icarus يثبت fetch-fault-over-MEI policy، وFENCE وUART unit وCPU/I²C integration وCPU-driven UART polling، واختبار UART RX ISR مع تزامن مستويات ext/I²C/UART. حارس المكتبة تحقق من 13 ملفاً، و54 مدخلاً ISA، و110 صفوف تحقق مع تزامن نسخ CSV.
+يوجد أساس RTL رقمي لمعالج 32-bit single-cycle RV32IM مع Zicsr وMachine-mode traps/interrupts وذاكرة محلية وMMIO I²C وUART. مصفوفة ISA تضم 54 مدخلاً (40 RV32I و8 RV32M و6 Zicsr). CI #749 نجح 7/7 على الرأس `db08937aac2aa71e05133dd114a162e7bba3ad66`. أعاد Icarus التحقق من mandatory machine CSRs وعمليات Zicsr الست وكتابة CSR، وmemory faults وFENCE وRV32M/ALU stress وI²C وUART polling واختبار تزامن ext/I²C/UART RX. حارس المكتبة تحقق من 13 ملفاً، و54 مدخلاً ISA، و110 صفوف تحقق مع تزامن نسخ CSV.
 
 المشروع **ليس مكتمل المطابقة بعد**؛ ثبت مسار UART RX Machine-mode ISR واختبار تزامن مصادر ext/I²C/UART ذات المستوى المستمر. لم تُختبر بعد مقاطعات UART TX_DONE والأخطاء، ولا التقاط النبضات الخارجية القصيرة. كما لم يعتمد PC-host protocol/client، ولم يثبت تطبيق C bare-metal مبني فعلياً عبر RISC-V GCC. لا يوجد إثبات تشغيل فعلي على FPGA أو حساس مادي، وهذا المسار اختياري وفق استمارة التسجيل.
 
@@ -22,12 +22,12 @@
 | RV32 single-cycle core | نواة 32-bit مع register file وALU وdecoder وbranch/load/store/CSR/trap | Icarus regressions وVerilator lint وYosys structural check وSail/DII subsets | منفذ؛ تحقق رقمي واسع وليس شهادة ISA رسمية |
 | RV32I | 40 صفاً في ISA matrix: 40 base operations وتشمل FENCE وECALL وEBREAK | CI log: ISA matrix 54 unique instructions؛ PASS FENCE | فجوة FENCE مغلقة على الرأس الحالي؛ يلزم استمرار regression |
 | RV32M | MUL/MULH/MULHSU/MULHU/DIV/DIVU/REM/REMU مع Booth radix-4 multiplier | 100,000 full-core checks (12,500 operand pairs × 8 operations) في سجل سابق موثق، واختبارات unit/differential إضافية | منفذ ومختبر ضمن حدود المتجهات المحددة |
-| ISA capability discovery | `misa` returns zero by explicit implementation contract; `mconfigptr=0` and no platform configuration structure is published | `tb_mandatory_machine_csrs.sv` verifies zero reads and ignored MISA write; official privileged spec requires a separate non-standard discovery mechanism when `misa=0` | Open platform/software contract; define and test a machine-readable feature manifest, ROM descriptor or other agreed mechanism |
+| ISA capability discovery | `misa` returns zero by explicit implementation contract; `mconfigptr=0` and no platform configuration structure is published | `tb_mandatory_machine_csrs.sv` passes on CI #749 for zero reads and ignored MISA write; no alternate feature manifest is implemented | Open platform/software contract; define and test a machine-readable feature manifest, ROM descriptor or other agreed mechanism |
 | Zicsr | CSRRW/CSRRS/CSRRC/CSRRWI/CSRRSI/CSRRCI | CSR access/permission/counter/interrupt regressions وDII/Sail | منفذ ومختبر ضمن التغطية الحالية |
-| Machine traps/interrupts | CSR وmtvec/mepc/mcause/mtval/mstatus/mie/mip ومسار MRET؛ ext_irq متزامن | trap/interrupt regressions، CPU/I²C integration، واختبار CI #747 لتزامن ext+I²C+UART RX | UART RX ISR ومستويات المصادر المتزامنة مثبتة؛ TX_DONE/error ISR والنبضات الخارجية القصيرة لم تثبت |
+| Machine traps/interrupts | CSR وmtvec/mepc/mcause/mtval/mstatus/mie/mip ومسار MRET؛ ext_irq متزامن | trap/interrupt regressions، CPU/I²C integration، واختبار تزامن ext+I²C+UART RX المعاد في CI #749 | UART RX ISR ومستويات المصادر المستمرة مثبتة؛ TX_DONE/error ISR والنبضات الخارجية القصيرة لم تثبت |
 | I²C controller | MMIO controller مع START/Repeated START/STOP، ACK/NACK، clock stretching، timeout، IRQ/W1C | Standalone I²C BFM + CPU sensor integration؛ القيمة 0x5A وصلت إلى x5 | ناجح في المحاكاة الرقمية مع Sensor BFM |
 | UART peripheral | 8N1 TX/RX، LSB-first، baud divider، status، error flags، IRQ/W1C، RX synchronizer/recovery | `tb/tb_uart_mmio.sv` وPASS UART في CI #712 | ناجح كاختبار وحدة |
-| CPU ↔ UART MMIO | برنامج RV32I polling TX/RX واختبار UART RX ISR منفصل ضمن top الكامل | `tb_cpu_uart_mmio.sv` و`tb_irq_source_concurrency.sv`؛ CI #747 | polling TX/RX وRX ISR وتزامن مستويات المصادر مثبتة؛ TX_DONE/error ISR ما زالت مفتوحة |
+| CPU ↔ UART MMIO | برنامج RV32I polling TX/RX واختبار UART RX ISR منفصل ضمن top الكامل | `tb_cpu_uart_mmio.sv` و`tb_irq_source_concurrency.sv`؛ CI #749 | polling TX/RX وRX ISR وتزامن مستويات المصادر مثبتة؛ TX_DONE/error ISR ما زالت مفتوحة |
 | PC host interface | لم يعتمد بروتوكول/صياغة الواجهة بعد | لا يوجد PC client أو رسالة/تسلسل طلب/استجابة معتمد | غير مكتمل |
 | C bare-metal/GCC | صورة I²C demo ذات 66 كلمة مولدة بأداة تعليمات خاصة | لا يوجد بناء C بواسطة RISC-V GCC مثبت في المستودع الحالي | غير مكتمل |
 | waveforms | توجد VCDs لاختبارات مختارة؛ CI يحفظ أدلة سجلات/محاكاة | testbenches وCI؛ يجب تنظيم artifact catalog موحد | جزئي / يحتاج فهرسة تسليم نهائية |
@@ -159,3 +159,14 @@ Two board-neutral Quartus projects exist: the root project selects `rv32_fpga_de
 The current RTL deliberately returns zero from `misa` and the mandatory-machine-CSR regression checks that readback and the ignored write. This is not, by itself, an invalid `misa` behavior: the RISC-V Privileged Architecture permits zero to indicate that `misa` is unimplemented. However, the same specification requires the execution environment to provide a separate non-standard mechanism through which software can determine the supported ISA capabilities. The current repository documents `mconfigptr=0` and no published platform configuration structure; no alternative discovery register, ROM manifest or firmware ABI has yet been specified. Therefore this is an **open platform/software contract**, not a reason to replace `misa=0` with `0x40001100` without a design decision.
 
 Acceptance options should be evaluated with the project supervisor: a fixed documented build-time ISA contract for a non-discovering bare-metal image may be adequate for a closed demo, while reusable runtime software needs an explicit machine-readable capability descriptor and a test that cross-checks it against implemented RV32I/RV32M/Zicsr behavior.
+
+
+## Exact-head verification refresh — CI #749 (8 December 2026)
+
+- Exact branch head: `db08937aac2aa71e05133dd114a162e7bba3ad66`.
+- [GitHub Actions CI #749](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48014136690) completed all 7/7 jobs successfully: Icarus, Verilator, Yosys, Formal CSA, DII tandem, Sail RVFI-DII and FPGA demo-system.
+- The Icarus job completed all 60 steps successfully. It reran mandatory machine CSR tests (including zero-valued MISA and read-only mconfigptr), all six Zicsr operations, CSR write-intent cases, memory access faults, FENCE, RV32M/ALU stress, I²C CPU/sensor integration, UART polling and simultaneous external/I²C/UART-RX interrupt service.
+- The library guard passed 13 required files, 54 instruction entries, 110 validation rows, identical source/library CSV copies and valid internal README links.
+- CI #749 is a verification rerun on a documentation-only head; commits `f5e5f39a5efe41b51da34705a8f4cdbac53243b1` and `db08937aac2aa71e05133dd114a162e7bba3ad66` changed documentation/matrix records, not RTL behavior.
+- `misa=0` remains the deliberate RTL behavior. Its read/write behavior passed, but software ISA-capability discovery remains an open platform contract because no alternate machine-readable descriptor has been defined.
+- PR #17 remains Draft/Open/Not merged, based on `feature/mmio-i2c-controller`, not `main`.

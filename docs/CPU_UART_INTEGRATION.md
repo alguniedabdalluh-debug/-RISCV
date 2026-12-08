@@ -39,7 +39,7 @@ Waveform: `build/cpu_uart_mmio.vcd`. Key signals include CPU PC/retirement, data
 
 ## Evidence boundary
 
-The regression exercises CPU-driven UART polling and bidirectional digital serial traffic against a host BFM. It does **not** yet prove UART interrupt-service firmware, simultaneous IRQ-source arbitration, a PC application/protocol, physical UART cabling, or bare-metal C/GCC. Those remain separate acceptance items.
+The polling regression itself exercises CPU-driven TX/RX and does not prove ISR behavior. A separate full-system test, `tb_irq_source_concurrency.sv`, proves the UART RX Machine-mode ISR path while external IRQ and I²C DONE are simultaneously pending. Neither test proves TX_DONE/error ISR causes, a PC application/protocol, physical UART cabling, or bare-metal C/GCC.
 
 ## Verified CI evidence
 
@@ -87,3 +87,8 @@ CI #747 passed 7/7 jobs on tested code head `003f9a0551d2962744909190cbbfcd57fc9
 `PASS: simultaneous external, I2C DONE and UART RX Machine-mode interrupt service; STATUS/DATA, W1C/read-clear, MRET, no level loss or retrap`
 
 This proves the UART RX interrupt-service path and simultaneous persistent level assertions on the existing OR-combined MEIP. It does not prove TX_DONE/error ISR causes, edge-event queuing or capture of short external pulses, an approved PC protocol/client, physical UART cabling, or a GCC-built C application.
+
+
+## Latest exact-head rerun — CI #749
+
+The UART polling and simultaneous IRQ-source regressions were rerun successfully on exact audit head `db08937aac2aa71e05133dd114a162e7bba3ad66` in [CI #749](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48014136690), which completed all seven workflow jobs. Icarus completed the firmware regeneration checks, compilation and run steps for `tb_cpu_uart_mmio` and `tb_irq_source_concurrency`. UART ISR evidence remains RX-only; TX_DONE/error ISR, PC host protocol and physical UART remain open.

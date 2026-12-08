@@ -3,7 +3,7 @@
 **RTL:** `rtl/uart_mmio.sv`  
 **Unit test:** `tb/tb_uart_mmio.sv`  
 **Top integration:** `rtl/rv32_mmio_i2c_demo_top.sv`  
-**Latest full-system checkpoint:** CI #747, tested SHA `003f9a0551d2962744909190cbbfcd57fc9661d0` (run `48012221992`, 7/7 PASS).
+**Latest full-system checkpoint:** CI #749, tested SHA `db08937aac2aa71e05133dd114a162e7bba3ad66` (run `48014136690`, 7/7 PASS).
 
 ## 1. Scope and verified boundary
 
@@ -176,3 +176,8 @@ On tested code head `003f9a0551d2962744909190cbbfcd57fc9661d0`, [CI #747](https:
 - returns to interrupted PC without re-trap.
 
 The test proves UART **RX ISR only** plus persistent simultaneous levels on the existing combined MEIP input. TX_DONE/error ISR cases, short external pulses/event FIFO and host protocol remain unverified. Waveform: `build/irq_source_concurrency.vcd`.
+
+
+## 11. Latest exact-head rerun — CI #749
+
+CI #749 passed all seven jobs on `db08937aac2aa71e05133dd114a162e7bba3ad66`. Its Icarus job reran CPU UART polling and the simultaneous external/I²C/UART RX ISR regression successfully. The functional RX ISR design evidence was first introduced and independently recorded in CI #747; this later run confirms it remains passing on the current documentation/architecture-audit head. TX_DONE/error ISR coverage remains open.

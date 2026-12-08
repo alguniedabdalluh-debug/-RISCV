@@ -1,15 +1,15 @@
 # Engineering Handoff — RISC-V RV32IM Graduation Project
 **Snapshot date:** 8 December 2026  
-**Latest exact-head CI verification:** `b885156d42ad8f397b3326707949beabf37e46b0` (CI #735, 7/7)  
+**Latest exact-head CI verification:** `db08937aac2aa71e05133dd114a162e7bba3ad66` (CI #749, 7/7)  
 **Last RTL behavior change:** `b7553ae2921cbff50ad063b47a86a230ec1375f3` (fetch-fault-over-MEI project policy); race-free testbench correction `15e3f5ac80d77656c32b2e558b37bb8effb00e1c`  
 **Branch:** `audit/engineering-audit-2026-12-08`  
-**Latest CI:** #735 — 7/7 success — run ID `48007225836`  
+**Latest CI:** #749 — 7/7 success — run ID `48014136690`  
 **Preceding RTL fix CI:** #712 — 7/7 success — run ID `47983125982`  
 **PR:** #17, Draft/Open/Not merged; base `feature/mmio-i2c-controller`, not `main`.
 
-> **Current controlling update — 8 December 2026:** Current audit branch head `b885156d42ad8f397b3326707949beabf37e46b0` passed [GitHub Actions run #735, 7/7](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48007225836). PR #17 remains Draft/Open/Not merged and is based on `feature/mmio-i2c-controller`, not `main`. Icarus confirms fetch-fault-over-MEI priority, FENCE, standalone UART, CPU/I²C/sensor-BFM/interrupt/MRET integration, and CPU UART polling round-trip (TX 0xA5, RX 0x3C, read-to-clear, RAM PASS marker; IRQ_EN=0). The library guard passed 13 required files, 54 instructions (40 RV32I including FENCE + 8 RV32M + 6 Zicsr), 109 validation rows, synchronized CSVs and README links. This supersedes older snapshots in this handoff that stop at CI #714/#716/#728/#733.
+> **Current controlling update — 8 December 2026:** Current audit branch head `db08937aac2aa71e05133dd114a162e7bba3ad66` passed [GitHub Actions run #749, 7/7](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48014136690). PR #17 remains Draft/Open/Not merged and is based on `feature/mmio-i2c-controller`, not `main`. Icarus reran mandatory machine CSR behavior (including zero MISA/mconfigptr), six Zicsr operations, CSR write-intent, access-fault and FENCE regressions, RV32M/ALU stress, I²C CPU/sensor integration, CPU UART polling, and the external/I²C/UART-RX concurrent interrupt test. UART RX ISR and persistent simultaneous MEIP levels are proven; UART TX_DONE/error ISR remain open. The library guard passed 13 required files, 54 instructions, 110 validation rows, synchronized CSVs and README links.
 
-Still open: UART Machine-mode ISR and simultaneous external/I²C/UART interrupt service; PC-host interface meaning/protocol and client; a real bare-metal C application built using RISC-V GCC; final waveform/evidence catalog. The DE10-Lite FPGA prototype and physical sensor remain optional/conditional. There is no Quartus Fitter/TimeQuest/SOF/board result, actual Questa run, TestRIG vengine or ACT certification claimed.
+Still open: UART TX_DONE/error ISR coverage; capture/queuing of short external interrupt pulses; ISA capability discovery for the deliberate `misa=0` behavior; PC-host interface meaning/protocol and client; a real bare-metal C application built using RISC-V GCC; final waveform/evidence catalog. The DE10-Lite FPGA prototype and physical sensor remain optional/conditional. There is no Quartus Fitter/TimeQuest/SOF/board result, actual Questa run, TestRIG vengine or ACT certification claimed.
 
 > Use this handoff as the entry point for the next engineering session. It describes the graduation RISC-V project only. The separate 16-bit CPU with 14 instructions is an independent project; do not mix its code, ISA, tests, file paths or evidence with this RV32IM project.
 
@@ -172,14 +172,21 @@ If selected and available: resolve async-read memory versus synchronous M9K feas
 
 ## 10. Immediate continuation checklist
 
-1. Commit and run CI for the documentation/matrix/library synchronization update described in this handoff.
-2. Verify next CI run's exact SHA and all 7 job conclusions; read Icarus logs, especially matrix/library integrity and UART/FENCE/I²C PASS lines.
-3. Add a self-checking CPU-to-UART firmware test and UART interrupt test.
-4. Add simultaneous IRQ source test and agree a source-identification policy.
-5. Confirm PC interface meaning with supervisor; document protocol before coding client logic.
-6. Add GCC build pipeline and run a real bare-metal C firmware binary.
-7. Refresh this handoff on each meaningful new SHA; never claim PR merge or main integration until GitHub confirms it.
+1. Resolve the platform/software ISA-capability discovery contract required by the deliberate `misa=0` behavior; implement and test a machine-readable descriptor only after the format is agreed.
+2. Extend UART ISR coverage to TX_DONE and error causes; keep the existing RX ISR regression as the baseline.
+3. Decide whether short external interrupt pulses must be captured; if required, design and verify a synchronizer/event latch or pending-bit mechanism rather than assuming the current level OR captures pulses.
+4. Confirm the PC interface meaning with the supervisor; document an approved protocol before implementing the client/parser.
+5. Add a RISC-V GCC RV32IM/ILP32 build pipeline, startup/linker script and run a real C bare-metal binary on the CPU model.
+6. Create a stable waveform/evidence index with exact commands, parameters, PASS lines, SHA and CI artifact links.
+7. Keep the FPGA prototype optional unless project acceptance changes; do not claim Quartus fit, timing, SOF or board testing without evidence.
 
 ## 11. Project separation rule
 
 No 16-bit/14-instruction project files or results belong in this RISC-V repository. Keep the two designs, specifications, software, testbenches, matrices, waveforms and reports entirely separate.
+
+
+## 12. Latest exact-head verification — CI #749
+
+The current audit branch head `db08937aac2aa71e05133dd114a162e7bba3ad66` passed [CI #749](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48014136690) with all seven jobs successful. Icarus completed all 60 workflow steps, including library/ISA guards, CSR/Zicsr/memory/FENCE tests, arithmetic stress, I²C integration, UART polling and the simultaneous external/I²C/UART RX interrupt regression. The guard reported 13 required files, 54 instruction entries, 110 validation rows, synchronized source/library CSVs and valid README links.
+
+The CSR regression confirms the current zero-valued `misa` and read-only `mconfigptr` behavior. It does not close the separate architectural requirement to publish a non-standard ISA capability-discovery mechanism when `misa=0`. That remains an explicit open contract.

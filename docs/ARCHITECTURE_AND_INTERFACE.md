@@ -66,7 +66,7 @@ The exact-head standalone and system regressions passed in CI #626. This is not 
 
 ## UART MMIO integration
 
-The separate MMIO wrapper instantiates `uart_mmio` at `0x40000100..0x40000114`, with `uart_rx` and `uart_tx` top-level ports and `uart_irq_debug`. The unit supports 8N1 TX/RX, LSB-first, programmable BAUD_DIV (minimum 8), status/error flags, RX read-to-clear, sticky W1C causes and IRQ enable. It is independently tested in CI #712. The current CPU/I²C system test leaves UART RX idle and does not perform CPU-generated UART MMIO transactions or UART ISR service; that integration remains open. See [UART MMIO interface](UART_MMIO_INTERFACE.md).
+The separate MMIO wrapper instantiates `uart_mmio` at `0x40000100..0x40000114`, with `uart_rx` and `uart_tx` top-level ports and `uart_irq_debug`. The unit supports 8N1 TX/RX, LSB-first, programmable BAUD_DIV (minimum 8), status/error flags, RX read-to-clear, sticky W1C causes and IRQ enable. It is independently tested in CI #712. The original CPU/I²C-only regression leaves UART RX idle; the separate `tb_cpu_uart_mmio.sv` polling test and `tb_irq_source_concurrency.sv` RX-ISR/concurrent-source test now provide CPU-driven UART system evidence (see [CPU-to-UART integration](CPU_UART_INTEGRATION.md) and [UART MMIO interface](UART_MMIO_INTERFACE.md)).
 
 ## Bare-metal C requirement
 

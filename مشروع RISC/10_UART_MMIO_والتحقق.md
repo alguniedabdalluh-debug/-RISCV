@@ -3,7 +3,7 @@
 **RTL:** `rtl/uart_mmio.sv`  
 **اختبار الوحدة:** `tb/tb_uart_mmio.sv`  
 **تكامل النظام:** `rtl/rv32_mmio_i2c_demo_top.sv`  
-**آخر دليل:** CI #747، 7/7 jobs، الرأس المختبَر `003f9a0551d2962744909190cbbfcd57fc9661d0`، run `48012221992`.
+**آخر دليل:** CI #749، 7/7 jobs، الرأس المختبَر `db08937aac2aa71e05133dd114a162e7bba3ad66`، run `48014136690`.
 
 ## 1. حدود التنفيذ المثبت
 
@@ -184,3 +184,8 @@ The test also checks UART configuration, CPU registers, sticky error flags, IRQ 
 الموجة: `build/irq_source_concurrency.vcd` ضمن artifact `iverilog-simulation-log`.
 
 **حدود الإثبات:** هذا يغلق UART RX ISR فقط؛ لا يغلق TX_DONE أو error ISR. كما يثبت تزامن مستويات مستمرة على مدخل MEIP واحد مجمع، ولا يثبت التقاط النبضات الخارجية القصيرة أو event FIFO أو بروتوكول PC. لا يثبت برنامج C مترجم بـGCC أو اتصال UART مادي.
+
+
+## 11. إعادة التحقق على الرأس الحالي — CI #749
+
+أعاد Icarus ضمن [CI #749](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48014136690) تشغيل UART polling واختبار ISR المتزامن بنجاح على الرأس `db08937aac2aa71e05133dd114a162e7bba3ad66`. اكتملت الوظائف السبع كلها. يبقى نطاق المقاطعة مثبتاً لمسار RX فقط؛ مقاطعات TX_DONE والأخطاء لم تدخل بعد في Firmware ISR regression.
