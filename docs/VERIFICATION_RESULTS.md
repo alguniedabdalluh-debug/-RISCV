@@ -1,6 +1,6 @@
 # Historical verification results — snapshot through 4 December 2026
 
-> **Historical archive — not the current project status.** This file records evidence at the older commits listed below. It predates FENCE inclusion, standalone UART, and the latest I²C/UART top-level audit. Current status: 54 ISA matrix entries (40 RV32I including FENCE + 8 RV32M + 6 Zicsr), standalone UART unit PASS, CPU/I²C integration PASS, and CI #712 7/7 on SHA `285795d3a08d552b491615224ece41e24faffa61`. See [current implementation status](IMPLEMENTATION_STATUS.md), [ISA baseline](ISA_BASELINE.md), and [handoff](PROJECT_HANDOFF_2026-12-08.md).
+> **Historical archive — not the current project status.** This file preserves older CI evidence and remains historical. Current controlling status is 54 instruction entries (40 RV32I including FENCE + 8 RV32M + 6 Zicsr), CPU/I²C sensor-BFM/IRQ/MRET integration PASS, standalone UART PASS, and CPU UART polling TX/RX PASS (0xA5/0x3C; IRQ_EN=0). Exact PR #17 head `15e3f5ac80d77656c32b2e558b37bb8effb00e1c` passed CI #728 7/7. UART ISR, PC-host protocol, GCC bare-metal C, physical FPGA/sensor and official ACT remain open/unclaimed. See [current implementation status](IMPLEMENTATION_STATUS.md), [ISA baseline](ISA_BASELINE.md), and [handoff](PROJECT_HANDOFF_2026-12-08.md).
 
 # Previous verification results — 4 December 2026
 
