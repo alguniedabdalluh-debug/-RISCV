@@ -29,10 +29,10 @@ vsim -c -do quartus_simulation/sim/questa/run_all.do
 يمكن تشغيل اختبار منفرد:
 
 ```bash
-vsim -c -do quartus_simulation/sim/questa/run_i2c.do
-vsim -c -do quartus_simulation/sim/questa/run_integration.do
-vsim -c -do quartus_simulation/sim/questa/run_core_smoke.do
-vsim -c -do quartus_simulation/sim/questa/run_fpga_demo.do
+vsim -c -onfinish final -do quartus_simulation/sim/questa/run_i2c.do
+vsim -c -onfinish final -do quartus_simulation/sim/questa/run_integration.do
+vsim -c -onfinish final -do quartus_simulation/sim/questa/run_core_smoke.do
+vsim -c -onfinish final -do quartus_simulation/sim/questa/run_fpga_demo.do
 ```
 
 تقوم ملفات DO بإنشاء `build/` تلقائيًا، والتحقق من وجود ملفات المصدر وملفات firmware قبل الترجمة، وحفظ Transcript منفصل وملف WLF لكل اختبار. كما تنتج بعض testbenches ملفات VCD وCSV الخاصة بها. المخرجات محلية ومضافة إلى `.gitignore`.
