@@ -77,33 +77,41 @@ module tb_irq_source_concurrency;
 
     wait ((dut.u_uart.ctrl_reg === 2'b10) &&
           (dut.u_uart.irq_en_reg[0] === 1'b1));
-    host_send_rx(8'hC9);
+    // Run the host serial frame and interrupt monitor concurrently. The
+    // monitor must catch RX IRQ as soon as RX_VALID rises, before firmware
+    // finishes polling, enables MIE and enters the handler.
+    fork
+      host_send_rx(8'hC9);
+      begin
+        wait ((ext_irq === 1'b1) &&
+              (i2c_irq_debug === 1'b1) &&
+              (uart_irq_debug === 1'b1) &&
+              (dut.u_core.ext_irq_sync === 1'b1));
+        #1;
+        if (dut.u_core.mstatus[3] !== 1'b0)
+          $fatal(1, "Global MIE enabled before all three interrupt sources were pending");
 
-    wait ((ext_irq === 1'b1) &&
-          (i2c_irq_debug === 1'b1) &&
-          (uart_irq_debug === 1'b1) &&
-          (dut.u_core.ext_irq_sync === 1'b1));
-    #1;
-    if (dut.u_core.mstatus[3] !== 1'b0)
-      $fatal(1, "Global MIE enabled before all three interrupt sources were pending");
+        wait (trap_debug === 1'b1);
+        @(posedge clk);
+        #1;
+        ext_irq = 1'b0;
 
-    wait (trap_debug === 1'b1);
-    @(posedge clk);
-    #1;
-    ext_irq = 1'b0;
+        wait (pc_debug === ISR_PC);
+        // Clear I2C DONE first; UART RX must remain pending.
+        wait (i2c_irq_debug === 1'b0);
+        #1;
+        if (uart_irq_debug !== 1'b1 || core_irq_debug !== 1'b1)
+          $fatal(1, "Clearing I2C DONE incorrectly removed pending UART RX IRQ");
 
-    wait (pc_debug === ISR_PC);
-    wait (i2c_irq_debug === 1'b0);
-    #1;
-    if (uart_irq_debug !== 1'b1 || core_irq_debug !== 1'b1)
-      $fatal(1, "Clearing I2C DONE incorrectly removed pending UART RX IRQ");
+        // DATA is read after STATUS, and clears RX_VALID.
+        wait (uart_irq_debug === 1'b0);
+        #1;
+        if (core_irq_debug !== 1'b0)
+          $fatal(1, "Combined MEIP level stayed asserted after both peripheral sources cleared");
 
-    wait (uart_irq_debug === 1'b0);
-    #1;
-    if (core_irq_debug !== 1'b0)
-      $fatal(1, "Combined MEIP level stayed asserted after both peripheral sources cleared");
-
-    wait (pc_debug === RESUME_PC);
+        wait (pc_debug === RESUME_PC);
+      end
+    join
     repeat (12) @(posedge clk);
     #1;
 
