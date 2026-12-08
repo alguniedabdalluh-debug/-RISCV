@@ -60,8 +60,9 @@ module rv32im_zicsr_singlecycle_core #(
   regwe=0;csrwe=0;illegal=0;exc=0;branch=0;wr_intent=0;ca=insn[31:20];csr_old=csr_read(ca);csr_new=0;
   trap_cause=0;trap_value=0;trap_target={mtvec[31:2],2'b00};dmem_wdata=0;dmem_wstrb=0;strobe=0;lane=0;
   if(pc[1:0]!=0) begin exc=1;trap_cause=0;trap_value=pc;end
-  else if(irq) begin exc=1;trap_cause=32'h8000000B;end
+  // Synchronous instruction-fetch faults take priority over asynchronous interrupts.
   else if(imem_access_fault) begin exc=1;trap_cause=32'd1;trap_value=pc;end
+  else if(irq) begin exc=1;trap_cause=32'h8000000B;end
   else case(op)
    7'b0110011:begin
     regwe=1;
