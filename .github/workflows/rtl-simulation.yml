@@ -199,6 +199,7 @@ jobs:
             docs/IMPLEMENTATION_STATUS.md
             docs/ARCHITECTURE_AND_INTERFACE.md
             docs/I2C_MMIO_INTERFACE.md
+            docs/ENGINEERING_CHANGELOG_2026-12-08_I2C.md
             docs/PROJECT_HANDOFF_2026-12-08.md
             docs/ADR-002_ASYNC_MEMORY_FPGA_FEASIBILITY.md
             docs/ADR-003_COMPACT_ASYNC_LOGIC_MEMORIES.md
