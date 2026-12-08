@@ -1,4 +1,6 @@
-# FPGA demo system
+> This file describes `rv32_fpga_demo_top.sv`, the compact 64-word ROM/64-word RAM FPGA demonstrator. It is not the separate `rv32_mmio_i2c_demo_top.sv` wrapper, whose current defaults are 128 ROM words (66 initialized for I²C firmware) and 64 data RAM words. The demo/physical FPGA path is optional under the registration form; no Quartus fit or physical test is implied.
+
+# FPGA demo system — compact RTL demonstrator
 
 ## Purpose
 
@@ -47,17 +49,17 @@ This change preserves the core's Single-Cycle memory contract and reduces the de
 See [ADR-002](ADR-002_ASYNC_MEMORY_FPGA_FEASIBILITY.md) and [ADR-003](ADR-003_COMPACT_ASYNC_LOGIC_MEMORIES.md).
 
 
-## Exact-head verification evidence
+## Historical exact-head verification evidence (CI #568)
 
 GitHub Actions [run #47876573865](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47876573865) completed **7/7 success** on exact SHA `3a97bb1f9a8ffc3bb017487dde41c930c82a4565` (branch `feature/compact-memory-validation`). Jobs: Icarus simulation, FPGA demo system, direct DUT/Sail DII tandem, Yosys structural check, Verilator lint, Booth CSA invariant, and Sail RVFI trace replay.
 
 Verified on this exact head:
-- 53-instruction architecture guard: 39 selected RV32I + 8 RV32M + 6 Zicsr; FENCE excluded and MRET outside the count.
+- Historical CI #568 instruction guard: 53 entries (39 selected RV32I + 8 RV32M + 6 Zicsr) before FENCE was added. The current repository ISA matrix is 54 entries (40 RV32I including FENCE + 8 RV32M + 6 Zicsr); MRET remains outside the count.
 - Full-core ALU: 190,000 checks; full-core RV32M: 100,000 checks.
 - Decoder fuzz: 10,000 random 32-bit instruction words.
 - Booth: 401,024 signedness checks.
 - Direct DUT/Sail tandem: 26,238 matching instruction events plus 2,058 EndOfTrace/reset-probe events.
 - FPGA compact demo: Icarus compile, Verilator build/run, and Yosys structural check passed. Firmware retired 18 instructions and checked word 16, final word 63 at `0x800000FC`, byte/halfword lanes, reset, and RAM retention.
-- Library guard: 11 required files, 53 instruction rows, 85 validation rows, synchronized source/library CSVs, and all README internal links resolve.
+- Historical CI #568 library guard: 11 required files and 85 validation rows at that older commit. These counts are not current; see the current validation matrix and RISC library guard.
 
 This is simulation/lint/generic-structure evidence. It is **not** Quartus Analysis & Synthesis, Fitter, TimeQuest, a device utilization/Fmax report, a generated `.sof`, or physical board programming.

@@ -2,6 +2,8 @@
 
 - Status: RTL and CI verified on exact head; physical fit remains unverified.
 - Date: 2026-12-07.
+- Record type: historical compact-memory decision; remains applicable to the compact `rv32_fpga_demo_top` wrapper only.
+- Current RISC-V ISA status: 54 matrix entries (40 RV32I including FENCE + 8 RV32M + 6 Zicsr); see `docs/ISA_BASELINE.md`.
 - Branch: `feature/compact-async-logic-memory`.
 - Parent exact-head baseline: PR #12, SHA `566f20b06774b57029aed9800c7d31728dc83adb`, CI run #552 (7/7).
 - Compact-memory exact-head verification: CI #568, SHA `3a97bb1f9a8ffc3bb017487dde41c930c82a4565`, 7/7.
@@ -23,7 +25,7 @@ Intel documents `logic` as implementing inferred ROM/RAM in regular logic cells:
 
 ## Consequences
 
-- CPU ISA, 53-instruction scope, and Single-Cycle core contract are unchanged.
+- This memory decision did not change the core's Single-Cycle memory contract. The then-current 53-entry ISA count was historical; FENCE was subsequently added, and the current matrix has 54 entries.
 - Physical demo data memory is 256 bytes, not 64 KiB. Addresses at or above `0x80000100` fault.
 - ROM is 256 bytes; the current 19-word firmware fits.
 - Combined ROM/RAM capacity falls from 532,480 bits to 4,096 bits. This excludes register file, CSR, ALU, multiplier, divider, and control logic.
@@ -33,18 +35,18 @@ Intel documents `logic` as implementing inferred ROM/RAM in regular logic cells:
 ## Verification results\n\nGitHub Actions [run #47876573865](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47876573865) completed **7/7 success** on exact SHA `3a97bb1f9a8ffc3bb017487dde41c930c82a4565` (branch `feature/compact-memory-validation`). Jobs: Icarus simulation, FPGA demo system, direct DUT/Sail DII tandem, Yosys structural check, Verilator lint, Booth CSA invariant, and Sail RVFI trace replay.
 
 Verified on this exact head:
-- 53-instruction architecture guard: 39 selected RV32I + 8 RV32M + 6 Zicsr; FENCE excluded and MRET outside the count.
+- Historical CI #568 guard: 53 entries (39 selected RV32I + 8 RV32M + 6 Zicsr) before FENCE was implemented. This is not the current ISA matrix; current total is 54 (40 RV32I including FENCE + 8 RV32M + 6 Zicsr).
 - Full-core ALU: 190,000 checks; full-core RV32M: 100,000 checks.
 - Decoder fuzz: 10,000 random 32-bit instruction words.
 - Booth: 401,024 signedness checks.
 - Direct DUT/Sail tandem: 26,238 matching instruction events plus 2,058 EndOfTrace/reset-probe events.
 - FPGA compact demo: Icarus compile, Verilator build/run, and Yosys structural check passed. Firmware retired 18 instructions and checked word 16, final word 63 at `0x800000FC`, byte/halfword lanes, reset, and RAM retention.
-- Library guard: 11 required files, 53 instruction rows, 85 validation rows, synchronized source/library CSVs, and all README internal links resolve.
+- Historical CI #568 library guard: 11 required files and the then-current 53-entry/85-row snapshot. Current library inventory and matrix counts are checked by the refreshed guard and later CI.
 
 This is simulation/lint/generic-structure evidence. It is **not** Quartus Analysis & Synthesis, Fitter, TimeQuest, a device utilization/Fmax report, a generated `.sof`, or physical board programming.
 \n## Verification requirements
 
-- Full core/53-instruction regressions remain green.
+- Full core regression must use the current 54-entry baseline; historical CI #568 tested its then-current 53-entry state.
 - FPGA test proves word 16 and word 63 round trips, byte/halfword lanes, reset release, and RAM retention.
 - CI must pass on the exact new commit.
 - Quartus must later confirm implementation, utilization, fit, timing, and warnings on the exact selected device.

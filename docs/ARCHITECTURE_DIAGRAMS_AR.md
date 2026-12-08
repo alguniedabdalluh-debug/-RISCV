@@ -2,15 +2,15 @@
 
 > المخططات التالية تصورية على مستوى الوحدات، وليست netlist أو pinout فعليًا.
 
-## Top-level architecture
+## Top-level architecture — conceptual current digital system
 ```mermaid
 flowchart LR
   ROM[Instruction ROM] --> CPU[RV32 Single-Cycle Core]
   CPU <--> RAM[Data RAM]
   CPU <--> DEC[MMIO Decode]
-  DEC <--> I2C[I2C Master]
+  DEC <--> I2C[I2C Master]\n  DEC <--> UART[UART MMIO]\n  UART --> IRQ[Combined IRQ]
   I2C <--> BFM[Sensor BFM]
-  I2C --> IRQ[External IRQ]
+  I2C --> IRQ
   IRQ --> CSR[Machine CSR / Trap]
   CSR --> CPU
 ```
@@ -92,4 +92,4 @@ sequenceDiagram
 Base address: `0x40000000`. Sensor BFM: address `0x50`, register `0x02` returns `0x5A`.
 
 ## Limits
-53 selected ISA instructions (39 RV32I + 8 RV32M + 6 Zicsr), FENCE excluded, MRET additional. Not RISC-V ACT certified. Diagrams are conceptual; no board pinout, Quartus Fitter, TimeQuest, or physical I2C measurement is included.
+54 matrix entries (40 RV32I including FENCE + 8 RV32M + 6 Zicsr); MRET additional, FENCE.I unsupported. Not RISC-V ACT certified. UART unit passes, but CPU-driven UART firmware/ISR and PC host protocol remain open. Diagrams are conceptual; no board pinout, Quartus Fitter, TimeQuest, or physical I2C measurement is included. Diagrams are conceptual; no board pinout, Quartus Fitter, TimeQuest, or physical I2C measurement is included.

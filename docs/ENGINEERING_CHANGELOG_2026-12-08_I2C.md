@@ -1,3 +1,5 @@
+> **سجل تاريخي لتغيير I²C في 8 ديسمبر 2026.** أرقام CI #700/#701 في هذا الملف تخص مراحل سابقة من PR #17. بعد ذلك أضيفت UART إلى wrapper، وأصلح framing recovery بعد فشل CI #711. أحدث RTL evidence هو CI #712 (7/7) على SHA `285795d3a08d552b491615224ece41e24faffa61`. راجع `docs/IMPLEMENTATION_STATUS.md` و`docs/PROJECT_HANDOFF_2026-12-08.md` للحالة الحالية؛ لا تخلط بين I²C changelog التاريخي والملحق UART الحالي.
+
 # Engineering change log — I2C timing and regression hardening
 Date: 2026-12-08
 

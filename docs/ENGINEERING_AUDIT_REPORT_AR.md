@@ -1,3 +1,5 @@
+> **تقرير تأسيسي تاريخي:** هذا التدقيق أُنجز في مرحلة أقدم قبل تحديث مصفوفة التعليمات إلى 54 وتعزيز I²C/UART. أي حديث هنا عن قائمة 53 أو عدد 39 RV32I أو عدم تشغيل الأدوات يجب فهمه وفق تاريخ التقرير وSHA الخاص به، لا كحالة حالية. الحالة الأحدث موثقة في `IMPLEMENTATION_STATUS.md` و`ISA_BASELINE.md` و`PROJECT_HANDOFF_2026-12-08.md` (CI #712، 54 تعليمات، UART unit PASS، I²C integration PASS). لا تزال GCC/PC host/CPU-UART software integration gates مفتوحة.
+
 # التقرير الهندسي المرحلي — RISC-V 32-bit مع I2C MMIO
 
 **تاريخ التدقيق:** 8 ديسمبر 2026  

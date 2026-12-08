@@ -1,3 +1,5 @@
+> **Historical ACT/architectural trace audit snapshot.** The early ACT applicability assessment below was written while the selected matrix contained 39 RV32I instructions and excluded FENCE. FENCE has since been added and the current matrix contains 40 RV32I + 8 RV32M + 6 Zicsr = 54 entries. This later addition does not create ACT certification or complete formal compliance. Refer to [current ISA baseline](ISA_BASELINE.md), [implementation status](IMPLEMENTATION_STATUS.md), and [latest handoff](PROJECT_HANDOFF_2026-12-08.md). The trace events and CI runs in this file remain historical evidence for their exact dated commits.
+
 # Architectural retirement trace and ACT applicability audit
 
 ## Retirement event monitor (first integration stage)
@@ -34,8 +36,7 @@ The core has a Harvard combinational-memory testbench contract rather than a sta
 
 The upstream `riscv-arch-test` project currently documents ACT4 as a profile-oriented certification flow. It requires a UDB DUT configuration, DUT-specific `rvmodel_macros.h`, a linker script, and execution of generated ELF tests on the user's own DUT/testbench. The framework uses Sail to derive expected results. ACTs are explicitly not a replacement for additional processor verification.
 
-The project's selected instruction profile is **not an existing complete certification profile**:
-- It contains 39 selected RV32I instructions but excludes FENCE. Therefore it must not be configured or advertised as full RV32I.
+The project's selected instruction profile is **not an existing complete certification profile**. At the time of this archived audit it contained 39 selected RV32I instructions and excluded FENCE. FENCE has since been implemented and the current matrix is 54 entries; this does not create an ACT certification profile or resolve the restricted privileged/environmental requirements.
 - It includes all eight RV32M arithmetic instructions.
 - It includes six Zicsr register/immediate operations, but only a restricted machine-mode CSR/trap implementation.
 - It does not implement the broader extensions and platform/privileged requirements of the published RVI20 or MC100 profile summaries.
@@ -43,7 +44,7 @@ The project's selected instruction profile is **not an existing complete certifi
 Consequently:
 1. Do not claim ACT certification, a complete ACT profile run, or full RV32I/RV32IM compliance.
 2. A future **non-certification, exploratory** ACT4 run may select individual unprivileged test files whose `TEST_CONFIG` requirements are met, beginning with RV32M and the implemented non-FENCE RV32I instructions. Every candidate file must be checked for prerequisites and environment assumptions before compilation.
-3. Do not claim the full RV32I suite is applicable while FENCE is absent. Do not run the full privileged suite as if the core implemented the complete machine-mode architecture; CSR masks, counters, interrupt behavior, and trap environment require per-test review.
+3. Do not claim the full RV32I suite or ACT certification based only on the current FENCE addition; review the exact profile, privilege, environment and test prerequisites before considering ACT files. Do not run the full privileged suite as if the core implemented the complete machine-mode architecture; CSR masks, counters, interrupt behavior, and trap environment require per-test review.
 4. ACT4 setup is substantial (toolchain, Python/Ruby/UDB, Sail, UDB configuration, macros, linker script, and a test execution adapter). It should be a separate gated task after trace and memory-map contracts are stable.
 5. Passing a selected ACT test subset is only supplementary evidence; it is not certification.
 

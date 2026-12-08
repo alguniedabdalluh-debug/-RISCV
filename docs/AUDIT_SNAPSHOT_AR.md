@@ -1,3 +1,7 @@
+# ملخص التدقيق الهندسي — لقطة تاريخية بتاريخ 8 ديسمبر 2026
+
+> **تنبيه:** هذه الوثيقة تسجل لقطة قديمة لفرع `feature/mmio-i2c-controller` ونتيجة CI #671. لم تعد مرجع الحالة الحالي. في اللقطة الحالية لفرع التدقيق أصبحت مصفوفة ISA 54 مدخلاً (40 RV32I تشمل FENCE + 8 RV32M + 6 Zicsr)، وأضيفت وحدة UART واختبارها ودمج top. المرجع الحالي هو `docs/IMPLEMENTATION_STATUS.md` و`docs/ISA_BASELINE.md` و`docs/PROJECT_HANDOFF_2026-12-08.md`. آخر RTL CI هو #712، 7/7 على SHA `285795d3a08d552b491615224ece41e24faffa61`. PR #17 ما زال Draft وغير مدمج.
+
 # ملخص التدقيق الهندسي — 8 ديسمبر 2026
 
 - RTL branch: `feature/mmio-i2c-controller`

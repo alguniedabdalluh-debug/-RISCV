@@ -1,3 +1,5 @@
+> **تحديث لاحق / مرجع الحالة:** هذا التقرير الهندسي أُنشئ قبل اكتمال إضافة FENCE ووحدة UART والتكامل top-level. الأرقام والنتائج الواردة فيه (مثل ISA 53 وCI #671) هي لقطات تاريخية على SHA المذكور داخل التقرير ولا تصف الوضع الحالي. الحالة المعتمدة الآن: 54 مدخلاً (40 RV32I incl. FENCE + 8 RV32M + 6 Zicsr)، UART unit PASS، I²C CPU integration PASS، CI #712 7/7 على `285795d3a08d552b491615224ece41e24faffa61`. راجع `IMPLEMENTATION_STATUS.md` و`ISA_BASELINE.md` و`PROJECT_HANDOFF_2026-12-08.md`.
+
 # تقرير التدقيق الهندسي المرحلي — مشروع RISC-V
 **التاريخ:** 8 ديسمبر 2026  
 **المستودع:** https://github.com/alguniedabdalluh-debug/-RISCV  

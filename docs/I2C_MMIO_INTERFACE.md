@@ -3,7 +3,7 @@ Date: 2026-12-08
 Base implementation branch: `feature/mmio-i2c-controller` @ `4cad0633ea20a1fdc9f2eab4bcb1e8b1174295c7`  
 Hardening candidate: `audit/engineering-audit-2026-12-08` @ `4a1315b6e971838289a1d282456fe4ad5accf5f4`  
 PR #17 CI: [#700 — PASS 7/7](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47971177199)
-Documentation synchronization was then verified by [CI #701 — 7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47971708245) on head `803fe1ef42c3f422219e9619517edf2aa17ab82f`.
+Documentation synchronization for the earlier snapshot was then verified by [CI #701 — 7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47971708245) on head `803fe1ef42c3f422219e9619517edf2aa17ab82f`. The latest audited repository checkpoint is CI #712 on `285795d3a08d552b491615224ece41e24faffa61`; see the current handoff for the updated combined I²C/UART top.
 
 > The divider/ROM/timeout hardening is tested on the PR merge candidate and remains in Draft PR #17. It is not yet merged into the base branch or `main`.
 
@@ -21,7 +21,7 @@ Files:
 - \`firmware/i2c_mmio_demo.S.md\`: human-readable firmware listing and expected bus transaction.
 - \`scripts/make_i2c_mmio_demo.py\`: deterministic, small explicit instruction encoder for this demonstration only; it is not a general RISC-V assembler.
 
-The CPU core source remains unchanged by this peripheral integration. The fixed ISA baseline remains 53 selected instructions (39 selected RV32I, eight RV32M, six Zicsr); FENCE remains excluded and MRET remains additional machine-control behavior outside the count.
+The I²C peripheral integration itself preserves the CPU core's single-cycle data-port timing contract. The current ISA matrix is 54 entries (40 RV32I including FENCE, eight RV32M, six Zicsr); MRET remains additional and outside the matrix count. FENCE.I is not supported. The 53-entry/39-RV32I wording in earlier reports describes a superseded pre-FENCE snapshot.
 
 ## 2. MMIO address map
 
@@ -189,3 +189,8 @@ The existing CPU memory interface has no wait/ready/stall signal. The peripheral
 - [NXP UM10204 I2C-bus specification and user manual, Rev. 7.0 (1 October 2021)](https://community.nxp.com/pwmxy87654/attachments/pwmxy87654/other/18306/1/UM10204_I2CSpec.pdf?inline=true). It defines START/STOP, seven-bit address plus R/W bit, wired-AND/open-drain operation, and the applicability of arbitration/synchronization versus clock stretching. In a single-controller configuration, arbitration and multi-controller clock synchronization are not applicable; clock stretching is optional. The present implementation supports stretching but does not implement multi-controller arbitration.
 - [OpenTitan I2C IP documentation](https://opentitan.org/book/hw/ip/i2c/index.html). Used as a comparative architecture reference for richer FIFO-based operation and differentiated interrupt causes. It is not an implementation target and no compatibility claim is made.
 - [RISC-V Ratified Specifications Library](https://docs.riscv.org/). At the time of this update, the official site lists v20260120 for the unprivileged and privileged ISA libraries. The project continues to pin the documented selected RV32I/M/Zicsr and Machine ISA baseline; the I2C peripheral does not change the instruction matrix.
+
+
+## 12. Later UART top-level integration (8 December 2026)
+
+A separate UART MMIO peripheral was subsequently added to `rv32_mmio_i2c_demo_top.sv` at `0x40000100..0x40000114`. The wrapper combines external, I²C and UART interrupt levels before the core interrupt synchronizer. UART unit verification and top-level elaboration pass in CI #712, but the system-level I²C test holds UART RX idle; CPU firmware-driven UART transactions/ISR and PC-host communication are still open. See [UART MMIO interface](UART_MMIO_INTERFACE.md) and [current implementation status](IMPLEMENTATION_STATUS.md).

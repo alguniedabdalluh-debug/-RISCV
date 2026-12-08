@@ -1,4 +1,8 @@
-# Verification results — 2026-12-04
+# Historical verification results — snapshot through 4 December 2026
+
+> **Historical archive — not the current project status.** This file records evidence at the older commits listed below. It predates FENCE inclusion, standalone UART, and the latest I²C/UART top-level audit. Current status: 54 ISA matrix entries (40 RV32I including FENCE + 8 RV32M + 6 Zicsr), standalone UART unit PASS, CPU/I²C integration PASS, and CI #712 7/7 on SHA `285795d3a08d552b491615224ece41e24faffa61`. See [current implementation status](IMPLEMENTATION_STATUS.md), [ISA baseline](ISA_BASELINE.md), and [handoff](PROJECT_HANDOFF_2026-12-08.md).
+
+# Previous verification results — 4 December 2026
 
 ## Latest verified branch head
 - Commit `494b5bf241e9e5dc1e4039a127f4280f9bdc33e0` passed GitHub Actions run [#477](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47215443512): all seven jobs completed successfully (Icarus, Verilator lint, Yosys structural/synthesis, Booth CSA formal invariant, FPGA demo system, direct DII/Sail tandem, and Sail RVFI-DII reference).

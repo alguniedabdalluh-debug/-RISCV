@@ -1,60 +1,87 @@
-# Source and verification status
+# Source and verification status — current audited snapshot
+**Updated:** 8 December 2026  
+**Branch:** `audit/engineering-audit-2026-12-08`  
+**Latest RTL-verified SHA:** `285795d3a08d552b491615224ece41e24faffa61`  
+**CI #712:** [7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47983125982)  
+**PR #17:** Draft/Open/Not merged; base `feature/mmio-i2c-controller`, not `main`.
 
-Updated: 2026-12-08
+> This file supersedes older status snapshots below. The independent 16-bit CPU with 14 instructions is not this project and must not be combined with its source or verification evidence.
 
-## Latest repository and RTL states
+## Current status at a glance
 
-- Exact tested repository head: `4cad0633ea20a1fdc9f2eab4bcb1e8b1174295c7`, branch `feature/mmio-i2c-controller`.
-- Latest full CI: [#671](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47953609231), **7/7 PASS** on that exact head.
-- Last RTL-changing payload: `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`, [CI #626](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47941355536), 7/7 PASS. No RTL changes occurred after that payload through CI #671.
-- CI #671 confirms: 11 required library files, 53 instruction rows (39 selected RV32I, 8 RV32M, 6 Zicsr), 102 validation rows, synchronized CSV copies and valid internal links.
-- The I2C branch contains `rtl/i2c_master_mmio.sv`, `rtl/rv32_mmio_i2c_demo_top.sv`, standalone and CPU integration testbenches, a 66-instruction demonstration firmware image and a deterministic image generator.
-- Icarus standalone I2C and CPU/sensor-BFM end-to-end regressions passed; strict Verilator, Yosys, FPGA-demo, Formal CSA and both Sail/DII jobs also passed.
-- Development branch is unmerged. `main` remains at a separate earlier head and does not include the I2C integration.
+- Core: 32-bit single-cycle SystemVerilog RTL, RV32I + RV32M + Zicsr, Machine-mode trap/interrupt paths.
+- Current instruction matrix: 54 entries = 40 RV32I (including FENCE) + 8 RV32M + 6 Zicsr. MRET additional/outside the count; FENCE.I unsupported.
+- I²C: CPU↔MMIO↔I²C↔sensor-BFM transaction and IRQ/W1C/MRET integration pass in digital simulation.
+- UART: standalone 8N1 peripheral test passes; UART is instantiated and decoded in MMIO top; CPU firmware-driven UART MMIO and UART ISR test remain open.
+- PC host interface: not implemented; meaning/protocol must be clarified with supervisor.
+- Bare-metal C/RISC-V GCC application: not implemented; the 66-word I²C hex image is purpose-built and not GCC-generated C.
+- FPGA board/physical sensor: optional per registration form; no Quartus fit, TimeQuest, SOF or physical board/sensor test claimed.
 
-## Active RTL
+## Exact latest CI evidence
 
-- `rtl/rv32im_zicsr_singlecycle_core.sv`: 32-bit single-cycle core, selected RV32I, RV32M, Zicsr, Machine-mode traps/interrupts, counters, and MRET.
-- `rtl/rv32m_booth_radix4.sv`: combinational modified radix-4 Booth multiplier for MUL/MULH/MULHSU/MULHU.
-- `rtl/rv32_fpga_demo_top.sv`: board-neutral FPGA demo with 256 × 32-bit instruction ROM, 16K × 32-bit data RAM, synchronized reset release, and explicit access-fault signaling.
-- `rtl/rv32_dii_endpoint_top.sv`: simulation-only instruction-injection endpoint, excluded from FPGA synthesis.
+Run #712 on exact head `285795d3a08d552b491615224ece41e24faffa61` succeeded 7/7:
+1. `yosys-structural-check`
+2. `verilator-lint`
+3. `dii-tandem-reference`
+4. `fpga-demo-system`
+5. `iverilog-simulation`
+6. `formal-csa-invariant`
+7. `sail-rvfi-dii-reference`
 
-## Project baseline
+Icarus log contains PASS lines for:
+- FENCE global ordering point/FENCE.TSO/reserved encodings/FENCE.I illegal.
+- UART MMIO 8N1 TX/RX/LSB-first/read-to-clear/overrun/framing/glitch/TX busy/BAUD/IRQ/W1C.
+- RV32 MMIO/I²C CPU firmware + sensor BFM + peripheral IRQ + ISR W1C + MRET.
 
-- 53 counted instructions: 39 selected RV32I (FENCE excluded), 8 RV32M, 6 Zicsr.
-- MRET is additional Machine control, outside the 53.
-- SystemVerilog; Intel Quartus is the intended FPGA tool.
-- Board/device is not selected.
-- The core currently requires combinational instruction/data read ports and synchronous byte-strobe writes.
+The Icarus job also verified the then-current RISC library guard: 11 required files, 54 instructions, 103 validation rows. This is the count before the current audit documentation adds the UART manual and five validation rows; the next CI must re-check the updated count.
 
-## Direct DUT/Sail differential limits
+## RTL/source locations
 
-The repository DII endpoint sends each injected instruction to the DUT and Sail 0.13.1 and compares execution packets. The current bounded campaign includes 26,238 matching events, randomized branch/memory/ALU coverage and synchronous trap/MRET cases. The endpoint leaves its asynchronous interrupt flag at zero; external interrupt behavior is covered by separate local tests for synchronizer, MEIE/global-MIE masking, trap stacking, MRET and deassertion/no retrigger.
+- `rtl/rv32im_zicsr_singlecycle_core.sv`: 32-bit CPU core.
+- `rtl/rv32m_booth_radix4.sv`: Booth radix-4 multiplier and CSA compressor.
+- `rtl/i2c_master_mmio.sv`: I²C MMIO controller.
+- `rtl/uart_mmio.sv`: UART MMIO peripheral.
+- `rtl/rv32_mmio_i2c_demo_top.sv`: CPU + ROM/RAM + I²C/UART MMIO top.
+- `rtl/rv32_fpga_demo_top.sv`: separate compact FPGA demonstrator (64-word ROM and 64-word RAM).
+- `rtl/rv32_dii_endpoint_top.sv`: simulation-only DII injection endpoint, not the FPGA top.
+- `tb/tb_uart_mmio.sv`, `tb/tb_fence.sv`, `tb/tb_rv32_mmio_i2c_demo_top.sv`: key added regressions.
+- `firmware/i2c_mmio_demo.hex`: 66-word demonstration image, not compiled C.
+- `docs/INSTRUCTION_MATRIX_54.csv`, `docs/VALIDATION_TEST_MATRIX.csv`: current verification matrices.
 
-The endpoint is a repository-owned simulation adapter, not the upstream TestRIG vengine. These are bounded deterministic tests, not exhaustive state-space proof or official RISC-V ACT certification.
+## Memory-wrapper distinction
 
-## FPGA physical implementation blocker
+Do not conflate the different memory configurations:
+- Compact `rv32_fpga_demo_top` defaults to 64 × 32-bit instruction ROM and 64 × 32-bit data RAM (256 bytes each) under ADR-003.
+- `rv32_mmio_i2c_demo_top` defaults to 128 instruction ROM words, of which 66 are initialized in the I²C demo image, and 64 data RAM words.
+- DII and extended verification models use independent larger memory models for directed coverage.
+All are separate wrappers/models. The numerical base addresses may overlap because instruction and data memories are Harvard-separated.
 
-The demo uses 16,384 × 32-bit data RAM (524,288 bits / 512 Kib) plus a 256 × 32-bit ROM (8,192 bits). Intel MAX 10 M9K and Cyclone IV M9K memories are synchronous and do not support asynchronous/unregistered memory inputs. Both reviewed candidate families therefore share a memory-latency mismatch with the current single-cycle combinational read interface.
+## I²C integration boundary
 
-See [ADR-002](ADR-002_ASYNC_MEMORY_FPGA_FEASIBILITY.md) and [Issue #13](https://github.com/alguniedabdalluh-debug/-RISCV/issues/13). No Quartus Analysis & Synthesis, Fitter, TimeQuest, utilization/timing closure, .sof generation or physical board programming has been performed. DE0-Nano is currently listed out of stock with estimated availability 2027-01-15; DE10-Lite has a vendor-listed USD 140 base price before shipping. Yemen shipping remains unverified and the all-in USD 140 budget is not proven for either board.
+The CPU firmware uses I²C target address 0x50, register pointer 0x02, repeated START and read; sensor BFM returns 0x5A to x5. The test checks machine external interrupt cause 0x8000000B, W1C, MRET/MIE restoration and bus release. This is digital simulation, not physical sensor validation.
 
-## Remaining verification boundaries
+## UART integration boundary
 
-- Bounded simulation is not exhaustive across all 32-bit encodings/operand combinations.
-- No full-core formal equivalence or full-core formal ISA proof exists.
-- The formal proof remains limited to Booth CSA sum-preservation.
-- No official RISC-V ACT certification or upstream TestRIG vengine run is claimed.
-- No asynchronous interrupt injection in direct DII; local directed interrupt tests cover the single external MEIP input.
-- No Quartus compile, Fitter, TimeQuest, programming file, or physical FPGA demonstration.
-- No supervisor/user mode, PMP, MMU, cache, debug module, NMI, bus wait/ready-valid, timer/software interrupt controller, or external MMIO fabric is implemented.
-- Multiplier and divider are combinational; target-device critical path and Fmax remain unknown.
+UART MMIO base 0x40000100; registers DATA +0x00, STATUS +0x04, BAUD_DIV +0x08, CTRL +0x0C, IRQ_EN +0x10, IRQ_STATUS +0x14. 8N1, LSB first, min divider 8, default 50 MHz/115200 gives divider 434. Unit test passes; top-level wiring passes structural/simulation checks, but the top test leaves UART RX idle. No CPU serial firmware or PC host is yet validated. RX_RECOVER fixed CI #711's phantom 0xFF after a bad frame; corrected CI #712 passed.
 
-## Review chain
+## Differential and formal boundaries
 
-- PR #8: CSR/MIP/counter/mandatory-CSR hardening.
-- PR #10: direct Sail memory payload testing.
-- PR #11: MEIE/global-MIE masking coverage.
-- PR #12: full-core ALU/RV32M stress, decoder fuzz, DII expansion, and project library.
+- Sail/DII runs compare bounded traces, not the entire ISA/state space.
+- The formal CSA proof is only the modular sum-preservation invariant of the Booth compression tree, not a complete Booth or CPU proof.
+- No RISC-V ACT certification or full-core formal equivalence.
+- Yosys structural checks are generic and are not Quartus Fitter.
+- Questa DO scripts received static validation; actual Questa vlog/vsim execution is not claimed.
+- No Quartus Analysis & Synthesis/Fitter/TimeQuest/SOF/physical FPGA or real sensor evidence.
 
-All remain Draft/unmerged pending explicit review and acceptance.
+## Remaining tasks
+
+1. Add a CPU firmware UART MMIO test with serial BFM for TX/RX/status/read-to-clear.
+2. Add UART Machine-mode ISR/W1C/MRET and simultaneous external/I²C/UART interrupt tests.
+3. Agree exact meaning and protocol of PC control interface with supervisor; only then implement host protocol/client.
+4. Set up RISC-V GCC (RV32IM, ABI ILP32; confirm CSR ISA option as needed), startup/linker/interrupt vector, C application, HEX build/load and simulation.
+5. Build a waveform/artifact index with exact commands, parameters, files, PASS criteria and SHA.
+6. Preserve optional FPGA gates separately; resolve memory latency/device constraints only if hardware path proceeds.
+
+## Historical data policy
+
+Earlier rows mentioning 39 RV32I/53 instructions, FENCE excluded, 10/11 library files, 85/102 validation rows or older CI numbers refer to the exact older commits cited with them. They are not the current baseline. Current ISA/status are maintained in `ISA_BASELINE.md`, `IMPLEMENTATION_STATUS.md`, and `PROJECT_HANDOFF_2026-12-08.md`.

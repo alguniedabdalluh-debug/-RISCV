@@ -1,7 +1,9 @@
-# الدليل الدراسي والهندسي الشامل
-# تصميم معالج RISC-V RV32IM + Zicsr أحادي الدورة — 53 تعليمة
+> **تنبيه تحديث إلزامي:** كُتب هذا الدليل عندما كانت مصفوفة المشروع 53 مدخلاً وتستبعد FENCE. أضيفت FENCE لاحقاً إلى النواة ومصفوفة القبول واختبار `tb_fence.sv`. الحالة الحالية هي 54 تعليمة (40 RV32I تشمل FENCE + 8 RV32M + 6 Zicsr)، مع MRET خارج العد وFENCE.I غير مدعومة. هذا الدليل يحتفظ بشرح الأساسيات؛ عند أي تعارض في النطاق أو الحالة أو الملف المرجعي، تُقدّم `docs/IMPLEMENTATION_STATUS.md` و`docs/ISA_BASELINE.md` و`docs/PROJECT_HANDOFF_2026-12-08.md`. كذلك لغة البرمجة C يجب تمييزها عن امتداد RISC-V C المضغوط: تطبيق C bare-metal عبر GCC ما زال مطلوباً ولم يثبت بعد.
 
-**نسخة عمل أساسية مستقلة عن لوحة التطوير | 1 ديسمبر 2026**
+# الدليل الدراسي والهندسي الشامل
+# تصميم معالج RISC-V RV32IM + Zicsr أحادي الدورة — 54 مدخلاً في مصفوفة ISA
+
+**مرجع تأسيسي تعليمي | 1 ديسمبر 2026 | خضع تحديث ISA لاحق في 8 ديسمبر 2026**
 
 > هذا الدليل هو مرجع تصميم وتعليم وتنفيذ. لا يفترض أي لوحة أو FPGA أو pinout. جميع الواجهات الخارجية والذاكرة الفيزيائية مؤجلة. الهدف هو بناء RTL صحيح ومحاكاته والتحقق منه أولاً.
 
@@ -31,7 +33,7 @@
 
 **RV32I-selected(39) + RV32M(8) + Zicsr(6), machine-mode trap/interrupt support as specified, Single-Cycle implementation.**
 
-المجموع 53 تعليمة مدعومة. لا يعني هذا الامتثال الكامل لكل RV32I أو RV32IM؛ مجموعة RV32I الكاملة تشمل FENCE التي نستبعدها من القائمة الحالية. `FENCE.I` امتداد منفصل (Zifencei) وليس جزءاً من قائمة 39. `MRET` تعليمة privileged خارج عدد 53، وتحتاجها العودة من trap إذا اعتمدنا مسار الاستثناء/المقاطعة. يجب أن نذكر هذه الحدود في التقرير الأكاديمي دون تضخيم.
+المصفوفة الحالية 54 مدخلاً: 40 RV32I (تشمل FENCE) + 8 RV32M + 6 Zicsr. `FENCE.I` امتداد منفصل (Zifencei) ولا يدعمه المشروع. `MRET` تعليمة privileged خارج عدد 54 وتستخدم للعودة من trap/interrupt. لا يعني العدد شهادة RISC-V ACT أو امتثالاً شاملاً لكل privileged/platform features.
 
 ### 1.1 قائمة التعليمات
 
@@ -49,7 +51,7 @@
 
 **Zicsr (6):** CSRRW, CSRRS, CSRRC, CSRRWI, CSRRSI, CSRRCI.
 
-`MRET` خارج العدد 53. FENCE وFENCE.I غير مدعومتين في النطاق الحالي.
+`MRET` خارج العدد 54. FENCE مدعومة؛ FENCE.I غير مدعومة لأنها من Zifencei.
 
 ## 2. أساسيات المعمارية وISA
 
@@ -233,7 +235,7 @@ Test values include 0, 1, -1, 0x80000000, 0x7fffffff, 0xffffffff, and mixed sign
 
 ### 9.4 MRET
 
-MRET خارج عدد 53. وظيفته restore privilege/status state والانتقال إلى mepc وفق privileged architecture. لا تخلط MRET مع Zicsr الست.
+MRET خارج عدد 54. وظيفته restore privilege/status state والانتقال إلى mepc وفق privileged architecture. لا تخلط MRET مع Zicsr الست.
 
 ## 10. التنظيم المقترح للـRTL
 
@@ -337,7 +339,7 @@ A no-error compile only states the HDL passed a specific stage. It does not prov
 
 ## 14. نظام الاختبارات
 
-لكل واحدة من الـ53 تعليمة unit/instruction test. بعد ذلك edge tests, integration, random differential and coverage.
+لكل واحدة من تعليمات المصفوفة الحالية (54 مدخلاً) unit/instruction coverage ضمن حدود الاختبارات الموثقة. بعد ذلك edge tests, integration, random differential and coverage.
 
 Mandatory edge cases:
 - x0 never changes.
@@ -365,21 +367,21 @@ Use them to compare every retired instruction to a golden reference. They may be
 
 ## 15. مراحل التنفيذ وبوابات القبول
 
-1. Freeze 53-instruction list and trap/CSR contract.
+1. Freeze 54-entry instruction matrix and trap/CSR contract.
 2. Architecture diagrams, datapath and control/next-PC truth tables.
 3. Golden model and instruction encoders.
 4. Build RF/ALU/ImmGen/decoder and small core skeleton.
 5. Add RV32I loads/stores/branches/jumps/U/system.
 6. Add combinational M extension; timing estimate after synthesis.
 7. Add CSR/traps/MRET/external IRQ.
-8. Full 53 test suite and randomized differential simulation.
+8. Full 54-entry test suite and randomized differential simulation.
 9. Quartus generic analysis/synthesis, warnings disposition.
 10. Freeze Single-Cycle v1 with logs, source hashes, test evidence.
 11. Board evaluation and technology mapping.
 12. Optional pipeline fork only if time remains.
 
 ### Gate criteria before saying complete
-- every one of 53 instruction encodings and behavior is documented and tested.
+- كل مدخل من الـ54 في مصفوفة ISA له encoding/behavior موثق وتغطية اختبار مناسبة، دون ادعاء exhaustive formal proof.
 - all tests pass on RTL simulator and logs are stored.
 - no unintended latch/X/control uncertainty.
 - no unknown/unresolved warnings that could affect behavior.
@@ -401,13 +403,13 @@ After Single-Cycle v1 accepted:
 - implement precise exceptions/interrupts and retirement ordering.
 - compare CPI/IPC, cycle time, Fmax, area and verification complexity versus baseline.
 
-Pipeline is optional; no work on it should jeopardize the accepted 53-instruction Single-Cycle core.
+Pipeline is optional; no work on it should jeopardize the accepted 54-entry Single-Cycle core.
 
 ## 17. دليل استخدام ملفات المكتبة
 
 - `SOURCE_REGISTER_192_FILES.csv`: لكل عنصر في archive، ما هو، وعلاقته بالمشروع، وما الذي لا يجوز نسخه.
 - `PROJECT_DEEP_AUDIT_AR.md`: نتائج فحص المكتبة والكود والمراجع.
-- `INSTRUCTION_MATRIX_53.csv`: authoritative instruction list for the project.
+- `docs/INSTRUCTION_MATRIX_54.csv`: authoritative instruction list for the current project.
 - `VALIDATION_TEST_MATRIX.csv`: verification and coverage matrix.
 - `ADR-001`: architecture decision.
 - old `RV32IM_Student_Integrated_Core_v1` archive: multi-cycle study/reference only.
