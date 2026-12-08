@@ -113,10 +113,14 @@ module tb_uart_mmio;
     read_reg(8'h04,value);
     if(value[3]!==1'b0) $fatal(1,"RX_OVERRUN W1C failed");
 
-    // A low stop bit must set the sticky framing-error status.
+    // A low stop bit must set the sticky framing-error status. The
+    // receiver must wait for the line to return high and must not treat the
+    // remaining low part of the malformed frame as a fresh start bit.
     host_send(8'hC3,1'b0);
+    repeat(12*CLKS_PER_BIT) @(negedge clk);
     read_reg(8'h04,value);
     if(!value[4] || !irq) $fatal(1,"Framing error was not detected");
+    if(value[2]) $fatal(1,"Malformed stop bit generated a phantom RX byte");
     write_reg(8'h14,32'h00000008);
 
     // A short start glitch must not create RX_VALID.

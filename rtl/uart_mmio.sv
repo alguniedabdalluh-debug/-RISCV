@@ -32,7 +32,7 @@ module uart_mmio #(
       ? DEFAULT_CLKS_PER_BIT[15:0] : 16'd434;
 
   typedef enum logic [1:0] {TX_IDLE, TX_START, TX_DATA, TX_STOP} tx_state_t;
-  typedef enum logic [1:0] {RX_IDLE, RX_START, RX_DATA, RX_STOP} rx_state_t;
+  typedef enum logic [2:0] {RX_IDLE, RX_START, RX_DATA, RX_STOP, RX_RECOVER} rx_state_t;
 
   tx_state_t tx_state;
   rx_state_t rx_state;
@@ -269,19 +269,26 @@ module uart_mmio #(
           RX_STOP: begin
             if (rx_count != 0) begin
               rx_count <= rx_count - 1'b1;
-            end else begin
-              if (rx_sync) begin
-                if (rx_valid && !mmio_read_data) begin
-                  rx_overrun_sticky <= 1'b1;
-                end else begin
-                  rx_data_reg <= rx_shift;
-                  rx_valid <= 1'b1;
-                end
+            end else if (rx_sync) begin
+              if (rx_valid && !mmio_read_data) begin
+                rx_overrun_sticky <= 1'b1;
               end else begin
-                frame_error_sticky <= 1'b1;
+                rx_data_reg <= rx_shift;
+                rx_valid <= 1'b1;
               end
               rx_state <= RX_IDLE;
+            end else begin
+              // A low stop bit terminates this frame but may still be low
+              // when RX_STOP is sampled. Do not interpret the remainder of
+              // that same malformed frame as a new start bit. Wait for the
+              // line to return high before re-arming the falling-edge detector.
+              frame_error_sticky <= 1'b1;
+              rx_state <= RX_RECOVER;
             end
+          end
+          RX_RECOVER: begin
+            if (rx_sync)
+              rx_state <= RX_IDLE;
           end
           default: begin
             rx_state <= RX_IDLE;
