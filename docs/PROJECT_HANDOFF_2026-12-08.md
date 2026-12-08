@@ -1,19 +1,26 @@
 # MASTER HANDOFF — RISC-V Graduation Project
 **Last synchronized:** 2026-12-08  
 **Repository:** https://github.com/alguniedabdalluh-debug/-RISCV  
-**Active development branch:** \`feature/mmio-i2c-controller\`  
-**Exact verified head:** \`7bba5171672f4875fdb07d5ea5f517ccdcbff67a\`  
-**Latest exact-head CI:** [#626 — PASS 7/7](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47941355536)
+**Active development branch:** `feature/mmio-i2c-controller`  
+**Latest exact repository head tested:** `0a162458653dcfe7e63c076c470e2259fc22e193`  
+**Latest CI:** [#665 — PASS 7/7](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47952777341)  
+**Last RTL-changing payload:** `7bba5171672f4875fdb07d5ea5f517ccdcbff67a` — [CI #626 PASS 7/7](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47941355536)
 
-> Read this file first when continuing the project in a new conversation. Treat the exact head SHA and CI evidence below as the state boundary. Do not assume that unmerged draft pull requests are part of the default branch. Do not claim physical FPGA completion.
+> Read this file first when continuing the project in a new conversation. Do not assume unmerged Draft PRs are part of main. Do not claim physical FPGA completion.
 
-## 0. Latest repository head and verification snapshot
+## 0. Latest repository and verification snapshot
 
-The current branch head is `a2d35218962a9e5f940186730335f7cb4e77843c`. GitHub Actions #659 (run `47951668551`) completed **7/7 PASS** on this exact head. The commit expands the reproducible project-library snapshot to include every root-level document referenced by README, including ADR-002, ADR-003, the Arabic deep audit, and source/verification status. It does not change processor or I2C RTL.
+GitHub Actions #665 (run `47952777341`) completed **7/7 PASS** on exact branch head `0a162458653dcfe7e63c076c470e2259fc22e193`.
 
-The CI #659 Icarus log explicitly confirms: (1) library integrity PASS — 11 required files, 53 instructions (39/8/6), 102 validation rows, source CSV copies synchronized, all internal README links resolve; (2) I2C standalone protocol PASS, including 16 seeded writes with seed `C0FFEE17`; and (3) CPU/MMIO/I2C/sensor integration PASS, with generated 66-instruction firmware, RXDATA result, peripheral IRQ, ISR W1C and MRET.
+The Icarus log explicitly confirms:
+- Project-library guard: 11 required files, 53 instruction rows (39 RV32I + 8 RV32M + 6 Zicsr), 102 validation rows, exact source/library CSV synchronization, all internal README links resolve.
+- Standalone I2C protocol regression PASS: register masks/strobes, START/repeated START/STOP, seven-bit address W/R, byte scoreboard, 16 seeded writes (`C0FFEE17`), ACK/NACK, clock stretching, timeout, IRQ W1C and mid-byte reset.
+- Firmware generator wrote 66 instructions and CI verified the image.
+- CPU/MMIO/I2C/sensor BFM integration PASS: sensor register value 0x5A reaches x5, peripheral IRQ is serviced, ISR clears DONE with W1C, MRET returns correctly.
 
-The RTL code itself last changed at `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`, CI #626 PASS 7/7. Commits through #659 after that are documentation/workflow/artifact updates only; no RTL changes occurred after #626. Earlier exact-head documentation sync checks #648 and #653 also passed 7/7.
+All seven jobs passed: Icarus simulation, FPGA demo, strict Verilator lint, Formal Booth CSA invariant, Yosys structural check, direct DUT/Sail DII tandem, and Sail RVFI-DII replay. The CI #665 artifact contains the current repository snapshot, Icarus wave/log archive, Yosys reports, FPGA demo artifacts, DII logs and Sail logs.
+
+The RTL itself last changed at `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`, verified by CI #626 (7/7). Commits #648, #653, #658, #659 and #665 after it are documentation/workflow/artifact synchronization only; no processor or I2C RTL changed after #626.
 
 
 ## 1. Executive status
