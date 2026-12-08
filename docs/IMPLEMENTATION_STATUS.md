@@ -1,14 +1,14 @@
 # Implementation status — 2026-12-08
 
-## Latest repository head — CI #659 PASS 7/7
+## Latest repository head — CI #665 PASS 7/7
 
-- Exact repository head: `a2d35218962a9e5f940186730335f7cb4e77843c`
-- GitHub Actions #659 / run `47951668551`: [7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47951668551).
-- The change expands the reproducible project-library artifact to include all root-level documents referenced by README: ADR-002, ADR-003, the Arabic deep audit, and source/verification status.
-- Icarus re-ran core regressions, standalone I2C protocol tests, and CPU/MMIO/sensor integration.
-- Library guard: 11 required files, 53 instructions (39/8/6), 102 validation rows, synchronized CSV copies and all internal README links resolve.
-- Other successful jobs: strict Verilator lint, Formal CSA, Yosys structural check, compact FPGA demo, direct DUT/Sail DII, Sail RVFI-DII.
-- Last RTL-changing payload: `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`, CI #626 PASS 7/7. No RTL changed in #648, #653, #658 or #659.
+- Exact tested branch head: `0a162458653dcfe7e63c076c470e2259fc22e193`
+- GitHub Actions #665 / run `47952777341`: [7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47952777341).
+- The latest commit updates project handoff, source status and Arabic library start page; no RTL changed after the last RTL payload below.
+- Last RTL-changing payload: `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`, CI #626 PASS 7/7.
+- CI #665 Icarus log explicitly confirms: library guard (11 files, 53 instructions, 102 validation rows, synchronized CSVs, README links valid); I2C standalone PASS; 66-instruction firmware generation; CPU/I2C/sensor integration PASS including peripheral IRQ, ISR W1C and MRET.
+- Other jobs all succeeded: strict Verilator lint, Formal CSA invariant, Yosys structural, compact FPGA demo, direct DUT/Sail DII, Sail RVFI-DII.
+- Physical FPGA/sensor tests remain unrun; no Quartus Fitter/TimeQuest/SOF or Fmax claim.
 
 
 ## Latest RTL verified payload — 2026-12-08 — PASS 7/7
