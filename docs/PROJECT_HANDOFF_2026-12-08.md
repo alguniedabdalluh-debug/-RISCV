@@ -1,13 +1,13 @@
 # Engineering Handoff — RISC-V RV32IM Graduation Project
 **Snapshot date:** 8 December 2026  
-**Latest exact-head CI verification:** `41847b77d71e0a04d6c52cd132e2f2460dd10551` (CI #733, 7/7)  
+**Latest exact-head CI verification:** `b885156d42ad8f397b3326707949beabf37e46b0` (CI #735, 7/7)  
 **Last RTL behavior change:** `b7553ae2921cbff50ad063b47a86a230ec1375f3` (fetch-fault-over-MEI project policy); race-free testbench correction `15e3f5ac80d77656c32b2e558b37bb8effb00e1c`  
 **Branch:** `audit/engineering-audit-2026-12-08`  
-**Latest CI:** #733 — 7/7 success — run ID `48006277764`  
+**Latest CI:** #735 — 7/7 success — run ID `48007225836`  
 **Preceding RTL fix CI:** #712 — 7/7 success — run ID `47983125982`  
 **PR:** #17, Draft/Open/Not merged; base `feature/mmio-i2c-controller`, not `main`.
 
-> **Current controlling update — 8 December 2026:** Current audit branch head `41847b77d71e0a04d6c52cd132e2f2460dd10551` passed [GitHub Actions run #733, 7/7](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48006277764). PR #17 remains Draft/Open/Not merged and is based on `feature/mmio-i2c-controller`, not `main`. Icarus confirms fetch-fault-over-MEI priority, FENCE, standalone UART, CPU/I²C/sensor-BFM/interrupt/MRET integration, and CPU UART polling round-trip (TX 0xA5, RX 0x3C, read-to-clear, RAM PASS marker; IRQ_EN=0). The library guard passed 13 required files, 54 instructions (40 RV32I including FENCE + 8 RV32M + 6 Zicsr), 109 validation rows, synchronized CSVs and README links. This supersedes older snapshots in this handoff that stop at CI #714/#716/#728.
+> **Current controlling update — 8 December 2026:** Current audit branch head `b885156d42ad8f397b3326707949beabf37e46b0` passed [GitHub Actions run #735, 7/7](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48007225836). PR #17 remains Draft/Open/Not merged and is based on `feature/mmio-i2c-controller`, not `main`. Icarus confirms fetch-fault-over-MEI priority, FENCE, standalone UART, CPU/I²C/sensor-BFM/interrupt/MRET integration, and CPU UART polling round-trip (TX 0xA5, RX 0x3C, read-to-clear, RAM PASS marker; IRQ_EN=0). The library guard passed 13 required files, 54 instructions (40 RV32I including FENCE + 8 RV32M + 6 Zicsr), 109 validation rows, synchronized CSVs and README links. This supersedes older snapshots in this handoff that stop at CI #714/#716/#728/#733.
 
 Still open: UART Machine-mode ISR and simultaneous external/I²C/UART interrupt service; PC-host interface meaning/protocol and client; a real bare-metal C application built using RISC-V GCC; final waveform/evidence catalog. The DE10-Lite FPGA prototype and physical sensor remain optional/conditional. There is no Quartus Fitter/TimeQuest/SOF/board result, actual Questa run, TestRIG vengine or ACT certification claimed.
 

@@ -1,10 +1,10 @@
 # الملخص الهندسي الشامل ونقطة استئناف العمل — مشروع التخرج RISC-V RV32IM
 **التاريخ:** 8 ديسمبر 2026 | **الفرع:** `audit/engineering-audit-2026-12-08`  
-**آخر رأس اجتاز CI كاملاً:** `41847b77d71e0a04d6c52cd132e2f2460dd10551` — CI #733، 7/7 PASS.  
+**آخر رأس اجتاز CI كاملاً:** `b885156d42ad8f397b3326707949beabf37e46b0` — CI #735، 7/7 PASS.  
 **آخر تغيير RTL وظيفي:** `b7553ae2921cbff50ad063b47a86a230ec1375f3` (سياسة fetch-fault-over-MEI)؛ وإصلاح توقيت testbench في `15e3f5ac80d77656c32b2e558b37bb8effb00e1c`.  
 **PR #17:** Draft/Open/Not merged؛ base `feature/mmio-i2c-controller` وليس `main`.
 
-> **تحديث حاكم — 8 ديسمبر 2026، CI #733:** رأس فرع التدقيق `41847b77d71e0a04d6c52cd132e2f2460dd10551` اجتاز GitHub Actions [run #733 بنتيجة 7/7](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48006277764). PR #17 ما زال Draft/Open/Not merged وقاعدته `feature/mmio-i2c-controller`؛ لم يتم الدمج إلى `main`. حارس المكتبة اجتاز 13 ملفاً، و54 مدخلاً ISA (40 RV32I تشمل FENCE + 8 RV32M + 6 Zicsr)، و109 صفوف تحقق، مع تطابق CSV. اجتاز اختبار `tb_trap_csr.sv` أولوية fetch-fault-over-MEI؛ وأظهر retirement monitor عدد 264 حدثاً (239 retired و25 traps). اختبار CPU↔UART polling ناجح: TX=0xA5 وRX=0x3C وDATA read-to-clear وRAM PASS marker؛ IRQ_EN=0، ولذلك لا يثبت UART ISR.
+> **تحديث حاكم — 8 ديسمبر 2026، CI #735:** رأس فرع التدقيق `b885156d42ad8f397b3326707949beabf37e46b0` اجتاز GitHub Actions [run #735 بنتيجة 7/7](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48007225836). PR #17 ما زال Draft/Open/Not merged وقاعدته `feature/mmio-i2c-controller`؛ لم يتم الدمج إلى `main`. حارس المكتبة اجتاز 13 ملفاً، و54 مدخلاً ISA (40 RV32I تشمل FENCE + 8 RV32M + 6 Zicsr)، و109 صفوف تحقق، مع تطابق CSV. اجتاز اختبار `tb_trap_csr.sv` أولوية fetch-fault-over-MEI؛ وأظهر retirement monitor عدد 264 حدثاً (239 retired و25 traps). اختبار CPU↔UART polling ناجح: TX=0xA5 وRX=0x3C وDATA read-to-clear وRAM PASS marker؛ IRQ_EN=0، ولذلك لا يثبت UART ISR.
 >
 > **المتبقي الأساسي:** UART Machine-mode ISR وتزامن مصادر المقاطعة، اعتماد معنى وبروتوكول واجهة PC مع المشرف ثم تنفيذ PC client، تطبيق C bare-metal حقيقي مبني بواسطة RISC-V GCC، وفهرس موجات قبول نهائي. DE10-Lite والحساس المادي مسار اختياري ومشروط بالعتاد. لا يوجد حتى الآن إثبات Quartus Fitter/TimeQuest/SOF أو اختبار لوحة أو حساس فعلي أو تشغيل Questa الفعلي أو شهادة ACT.
 
@@ -141,6 +141,6 @@ CI #716 يثبت نجاح الوظائف السبع المذكورة، ويشم�
 `docs/APPROVED_FORM_REQUIREMENTS_2026-12-08.md`، `docs/IMPLEMENTATION_STATUS.md`، `docs/ISA_BASELINE.md`، `docs/PROJECT_HANDOFF_2026-12-08.md`، `docs/SOURCE_AND_VERIFICATION_STATUS.md`، `docs/VALIDATION_TEST_MATRIX.csv`، `docs/UART_MMIO_INTERFACE.md`، `مشروع RISC/README.md`، `مشروع RISC/09_I2C_MMIO_والتكامل_والحدود.md`، `مشروع RISC/10_UART_MMIO_والتحقق.md`.
 
 ## 13. تعليمات المحادثة الجديدة
-ابدأ بإعادة فحص branch head وPR #17 وCI #733 لأن المستودع قد يتغير. افتح الملفات الحالية قبل أي تعديل. لا تخلط مشروع 16-bit. لا تغيّر RTL لمجرد تحديث الوثائق. الخطوة التالية هي CPU-UART polling round-trip ثم UART ISR ثم bare-metal GCC. لا تعلن اكتمال أي متطلب قبل evidence واضح.
+ابدأ بإعادة فحص branch head وPR #17 وCI #735 لأن المستودع قد يتغير. افتح الملفات الحالية قبل أي تعديل. لا تخلط مشروع 16-bit. لا تغيّر RTL لمجرد تحديث الوثائق. الخطوة التالية هي CPU-UART polling round-trip ثم UART ISR ثم bare-metal GCC. لا تعلن اكتمال أي متطلب قبل evidence واضح.
 
 **قاعدة الدقة:** ميّز بين implemented وunit-tested وintegrated-tested وformally-proven وphysically-validated. وجود RTL لا يعني نجاح اختباره، ونجاح وحدة لا يعني اكتمال تكامل البرنامج أو الاتصال المادي.

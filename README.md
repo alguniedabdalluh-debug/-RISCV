@@ -7,8 +7,8 @@ This repository branch contains the 32-bit graduation-project RTL, verification 
 ## Current verified snapshot — 8 December 2026
 
 - Audit branch: `audit/engineering-audit-2026-12-08`
-- Exact PR head: `41847b77d71e0a04d6c52cd132e2f2460dd10551`.
-- Latest exact-head GitHub Actions run: [#733 — 7/7 jobs PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48006277764).
+- Exact PR head: `b885156d42ad8f397b3326707949beabf37e46b0`.
+- Latest exact-head GitHub Actions run: [#735 — 7/7 jobs PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48007225836).
 - PR #17 remains [Draft / Open / Not merged](https://github.com/alguniedabdalluh-debug/-RISCV/pull/17); its base is `feature/mmio-i2c-controller`, not `main`.
 - The run's library guard passed: 13 required library files, 54 instruction entries (40 RV32I including FENCE + 8 RV32M + 6 Zicsr), 109 validation rows, synchronized CSV copies and valid internal README links.
 - Icarus passed the fetch-fault-over-MEI priority regression, FENCE, UART unit, I²C CPU/sensor-BFM/IRQ/MRET integration, and CPU-driven UART polling TX/RX (`0xA5` transmitted, `0x3C` received). The CPU UART polling test keeps `IRQ_EN=0`; it does not verify a UART ISR.
@@ -32,4 +32,4 @@ Still open: UART Machine-mode ISR and simultaneous external/I²C/UART interrupt 
 
 ## Important evidence boundaries
 
-CI #733 validates the exact PR head listed above. These results belong to the draft audit branch, not to `main`. It is not a RISC-V ACT certification, complete formal proof of the core, physical sensor test, Intel Quartus Fitter/TimeQuest result, UART ISR test, or PC-host protocol test. Do not report the audit branch as merged into `main`.
+CI #735 validates the exact PR head listed above. These results belong to the draft audit branch, not to `main`. It is not a RISC-V ACT certification, complete formal proof of the core, physical sensor test, Intel Quartus Fitter/TimeQuest result, UART ISR test, or PC-host protocol test. Do not report the audit branch as merged into `main`.
