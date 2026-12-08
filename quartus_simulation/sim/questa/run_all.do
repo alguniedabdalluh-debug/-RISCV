@@ -43,25 +43,25 @@ vlog -sv -work work \
   tb/tb_rv32_mmio_i2c_demo_top.sv
 
 puts "=== 1/4 I2C standalone ==="
-vsim -c -wlf build/i2c_standalone.wlf -voptargs=+acc work.tb_i2c_master_mmio
+vsim -wlf build/i2c_standalone.wlf -voptargs=+acc work.tb_i2c_master_mmio
 log -r /*
 run -all
 quit -sim
 
 puts "=== 2/4 CPU + I2C + sensor integration ==="
-vsim -c -wlf build/rv32_i2c_integration.wlf -voptargs=+acc work.tb_rv32_mmio_i2c_demo_top
+vsim -wlf build/rv32_i2c_integration.wlf -voptargs=+acc work.tb_rv32_mmio_i2c_demo_top
 log -r /*
 run -all
 quit -sim
 
 puts "=== 3/4 core smoke / retirement trace ==="
-vsim -c -wlf build/core_smoke.wlf -voptargs=+acc work.tb_top
+vsim -wlf build/core_smoke.wlf -voptargs=+acc work.tb_top
 log -r /*
 run -all
 quit -sim
 
 puts "=== 4/4 compact FPGA demo ==="
-vsim -c -wlf build/fpga_demo.wlf -voptargs=+acc work.tb_fpga_demo_top
+vsim -wlf build/fpga_demo.wlf -voptargs=+acc work.tb_fpga_demo_top
 log -r /*
 run -all
 quit -sim
