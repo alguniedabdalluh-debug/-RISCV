@@ -149,9 +149,10 @@ module tb_trap_csr;
     @(negedge clk);
     dut.mstatus=32'h00000008;
     dut.mie=32'h00000800;
+    // Assert both conditions before the synchronized IRQ can be sampled.
+    imem_access_fault=1;
     ext_irq=1;
     wait(dut.ext_irq_sync===1'b1);
-    #1 imem_access_fault=1;
     #1;
     ck(dut.exc===1'b1,"fetch fault asserted with pending external interrupt");
     ck(dut.trap_cause===32'd1,"instruction access fault priority over interrupt");
