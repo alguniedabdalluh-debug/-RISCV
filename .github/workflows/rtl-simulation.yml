@@ -149,6 +149,12 @@ jobs:
           set -o pipefail
           vvp build/i2c_mmio_sim | tee build/i2c_mmio.log
 
+      - name: Compile and run I2C default-divider rounding regression
+        run: |
+          iverilog -g2012 -Wall -s tb_i2c_default_divider -o build/i2c_divider_sim rtl/i2c_master_mmio.sv tb/tb_i2c_default_divider.sv
+          set -o pipefail
+          vvp build/i2c_divider_sim | tee build/i2c-divider.log
+
       - name: Regenerate and verify CPU I2C demo firmware
         run: |
           python3 scripts/make_i2c_mmio_demo.py
@@ -179,6 +185,7 @@ jobs:
             build/rv32_mmio_i2c_demo.vcd
             build/rv32_mmio_i2c_demo.log
             tb/tb_i2c_master_mmio.sv
+            tb/tb_i2c_default_divider.sv
             tb/tb_rv32_mmio_i2c_demo_top.sv
           if-no-files-found: ignore
 
