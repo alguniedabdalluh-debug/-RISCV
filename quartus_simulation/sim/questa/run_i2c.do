@@ -16,7 +16,7 @@ foreach path [list rtl/i2c_master_mmio.sv tb/tb_i2c_master_mmio.sv] {
 }
 if {![file exists work]} {vlib work}
 vlog -sv -work work rtl/i2c_master_mmio.sv tb/tb_i2c_master_mmio.sv
-vsim -c -wlf build/i2c_master_mmio.wlf -voptargs=+acc work.tb_i2c_master_mmio
+vsim -wlf build/i2c_master_mmio.wlf -voptargs=+acc work.tb_i2c_master_mmio
 log -r /*
 run -all
 quit -f
