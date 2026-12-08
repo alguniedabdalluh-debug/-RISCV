@@ -459,6 +459,39 @@ module tb_i2c_master_mmio;
     if (irq)
       $fatal(1, "IRQ did not deassert after clearing all sticky causes");
 
+    // Timeout during an active address-byte high phase must abort the
+    // transaction, release the controller's open-drain outputs, clear BUS_ACTIVE,
+    // and permit a clean new START/STOP after the target releases SCL.
+    issue_command(32'd1);
+    wait_done();
+    issue_command(32'd5);
+    wait (dut.state == 5'd12); // ST_WRITE_HIGH: controller has released SCL.
+    slave_scl_drive_low = 1'b1;
+    wait (dut.timeout_status === 1'b1);
+    #1;
+    if (dut.busy !== 1'b0 || dut.bus_active !== 1'b0 ||
+        dut.scl_drive_low !== 1'b0 || dut.sda_drive_low !== 1'b0)
+      $fatal(1, "Active-byte timeout did not abort and release the master outputs");
+    if (dut.done_status !== 1'b1 || !irq)
+      $fatal(1, "Active-byte timeout did not latch DONE/TIMEOUT interrupt");
+    slave_scl_drive_low = 1'b0;
+    repeat (3) @(posedge clk);
+    if (scl !== 1'b1 || sda !== 1'b1)
+      $fatal(1, "Bus did not return high after timed-out target released SCL");
+    mmio_read(8'h04, status_value);
+    if (!status_value[3] || status_value[0] || status_value[5])
+      $fatal(1, "Active-byte timeout status/BUSY/BUS_ACTIVE incorrect: %h", status_value);
+    mmio_write(8'h20, 32'h0000000A); // W1C: DONE + TIMEOUT
+    if (irq)
+      $fatal(1, "Timeout/DONE IRQ did not clear after W1C");
+    issue_command(32'd1);
+    wait_done();
+    issue_command(32'd2);
+    wait_done();
+    mmio_write(8'h20, 32'h00000002); // Clear STOP completion.
+    if (irq)
+      $fatal(1, "Completion IRQ remained asserted after recovery STOP/W1C");
+
     // Reset during an active byte must asynchronously release both open-drain
     // outputs and clear all peripheral state without a forced STOP sequence.
     issue_command(32'd1);
@@ -478,7 +511,7 @@ module tb_i2c_master_mmio;
     if (status_value !== 32'b0 || irq)
       $fatal(1, "Reset during transfer did not clear status/IRQ, STATUS=%h", status_value);
 
-    $display("PASS I2C MMIO master: masks/strobes, START/repeated START/STOP, 7-bit address W/R, byte scoreboard, 16 seeded writes, ACK/NACK, clock stretching, timeout, IRQ W1C and mid-byte reset");
+    $display("PASS I2C MMIO master: masks/strobes, START/repeated START/STOP, 7-bit address W/R, byte scoreboard, 16 seeded writes, ACK/NACK, clock stretching, idle and active-byte timeout recovery, IRQ W1C and mid-byte reset");
     $finish;
   end
 
