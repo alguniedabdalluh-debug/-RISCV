@@ -5,6 +5,9 @@
 module rv32_mmio_i2c_demo_top #(
   parameter logic [31:0] RESET_PC = 32'h80000000,
   parameter integer IMEM_WORDS = 128,
+  // Number of initialized words in IMEM_INIT_FILE. Keep this distinct from
+  // ROM capacity so short firmware images do not trigger $readmemh warnings.
+  parameter integer IMEM_INIT_WORDS = 66,
   parameter integer DMEM_WORDS = 64,
   parameter integer CLK_HZ = 50_000_000,
   parameter integer I2C_HZ = 100_000,
@@ -74,7 +77,7 @@ module rv32_mmio_i2c_demo_top #(
       imem[init_index] = NOP;
     for (init_index = 0; init_index < DMEM_WORDS; init_index = init_index + 1)
       dmem[init_index] = 32'b0;
-    $readmemh(IMEM_INIT_FILE, imem);
+    $readmemh(IMEM_INIT_FILE, imem, 0, IMEM_INIT_WORDS - 1);
   end
 
   assign imem_access_fault = !((imem_addr >= RESET_PC) &&
