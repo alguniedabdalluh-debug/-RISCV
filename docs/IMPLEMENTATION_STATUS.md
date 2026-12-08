@@ -1,15 +1,15 @@
 # Implementation status — 2026-12-08
 
-## Latest repository head — CI #653 PASS 7/7
+## Latest repository head — CI #659 PASS 7/7
 
-- Exact repository head: `568da33fb28e27e50b1c116c1e7d768d00581a94`
-- GitHub Actions #653 / run `47947473234`: [7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47947473234).
-- This commit is a documentation/workflow release marker after the RTL payload; no RTL changed.
-- Last RTL-changing payload remains `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`, CI #626 PASS 7/7.
-- CI #653 repeated Icarus full regressions, standalone I2C protocol tests and CPU/MMIO/sensor integration, and all six other workflow jobs.
-- Library guard explicitly reports: 11 files, 53 instructions (39/8/6), 102 validation rows, synchronized CSV copies, and all README internal links resolve.
-- I2C standalone tests include masks/strobes, START/repeated START/STOP, address W/R, ACK/NACK, stretching, timeout, IRQ W1C, BUSY-write reject, 16 seeded bytes (C0FFEE17), and mid-byte reset.
-- CPU integration reads 0x5A from sensor BFM register 0x02 into x5, handles machine external IRQ, W1C, and MRET.
+- Exact repository head: `a2d35218962a9e5f940186730335f7cb4e77843c`
+- GitHub Actions #659 / run `47951668551`: [7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47951668551).
+- The change expands the reproducible project-library artifact to include all root-level documents referenced by README: ADR-002, ADR-003, the Arabic deep audit, and source/verification status.
+- Icarus re-ran core regressions, standalone I2C protocol tests, and CPU/MMIO/sensor integration.
+- Library guard: 11 required files, 53 instructions (39/8/6), 102 validation rows, synchronized CSV copies and all internal README links resolve.
+- Other successful jobs: strict Verilator lint, Formal CSA, Yosys structural check, compact FPGA demo, direct DUT/Sail DII, Sail RVFI-DII.
+- Last RTL-changing payload: `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`, CI #626 PASS 7/7. No RTL changed in #648, #653, #658 or #659.
+
 
 ## Latest RTL verified payload — 2026-12-08 — PASS 7/7
 
