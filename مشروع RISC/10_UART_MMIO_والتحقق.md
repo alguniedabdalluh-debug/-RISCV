@@ -3,17 +3,17 @@
 **RTL:** `rtl/uart_mmio.sv`  
 **اختبار الوحدة:** `tb/tb_uart_mmio.sv`  
 **تكامل النظام:** `rtl/rv32_mmio_i2c_demo_top.sv`  
-**آخر دليل:** CI #712 على SHA `285795d3a08d552b491615224ece41e24faffa61`.
+**آخر دليل:** CI #719، 7/7 jobs، PR merge-test commit `da7fb978ad7861425690f9589f5cb18b4a420bef`.
 
 ## 1. حدود التنفيذ المثبت
 
 تم تنفيذ وحدة UART قابلة للتوليف، تعمل عبر MMIO، للإرسال والاستقبال الكاملين بصيغة 8N1. أُنشئت لها حالة اختبار ذاتية التحقق، وأُدرجت في top الخاص بنظام RV32 مع خطوط RX/TX وفك عناوين MMIO ومخرج مقاطعة.
 
 لكن هناك فرق مهم:
-- **المثبت:** اختبار UART المستقل، وربط الوحدة في top وفحوص lint/البنية، وعدم إفساد اختبار النظام الحالي الذي يترك RX في حالة idle.
-- **غير المثبت بعد:** أن ينفذ المعالج نفسه تعليمات قراءة/كتابة لسجلات UART، أو أن يعالج ISR خاصاً بـUART، أو أن يتواصل برنامج PC حقيقي مع المعالج والحساس.
+- **المثبت:** اختبار UART المستقل، وربط الوحدة في top، واختبار CPU firmware polling end-to-end لإرسال `0xA5` واستقبال `0x3C` عبر BFM، مع DATA read-to-clear وRAM PASS marker.
+- **غير المثبت بعد:** UART Machine-mode ISR، وتزامن IRQ من ext/I²C/UART، وبرنامج PC حقيقي أو بروتوكول PC معتمد.
 
-لذلك الوصف الصحيح الآن: **UART منفذة ومختبرة على مستوى الوحدة ومربوطة في top؛ تكامل CPU البرمجي وواجهة PC ما زالا مفتوحين.**
+الوصف الصحيح: **UART منفذة، واختبار الوحدة وتكامل CPU polling TX/RX ناجحان؛ ISR وPC interface ما زالا مفتوحين.**
 
 ## 2. منافذ الوحدة والنظام
 
@@ -103,7 +103,7 @@ assign core_irq = ext_irq | i2c_irq | uart_irq;
 
 ## 6. ما اجتاز الاختبار
 
-رسالة PASS في سجل Icarus لـCI #712 تؤكد:
+رسالة PASS في سجل Icarus لـCI #719 تؤكد اختبار الوحدة، كما تؤكد CI #719 اختبار CPU polling TX/RX؛ وتؤكد CI #712 وما بعدها استمرار اختبارات التعافي. وتشمل أدلة الوحدة:
 - إرسال واستقبال 8N1.
 - ترتيب البتات LSB-first.
 - مسح RX_VALID بقراءة DATA.
@@ -148,3 +148,12 @@ The generated 26-word RV32I firmware (`scripts/make_uart_mmio_demo.py`, `firmwar
 The test also checks UART configuration, CPU registers, sticky error flags, IRQ inactivity while IRQ_EN is zero, and absence of unexpected traps. Reproduction commands and the VCD signal list are in `docs/CPU_UART_INTEGRATION.md`.
 
 **Status at this commit:** test, firmware and CI workflow step added; waiting for the first exact-head CI result. This does not yet cover Machine-mode UART ISR or simultaneous interrupt sources.
+
+### CPU ↔ UART polling integration
+
+في CI #719، شغّل CPU برنامج RV32I الذي يهيئ BAUD_DIV=16 وCTRL=3، يرسل `0xA5`، ويستقبل `0x3C` من host BFM عبر RX، ثم يقرأ DATA ويمسح RX_VALID ويخزن PASS في RAM. سجل Icarus:
+
+`PASS CPU UART MMIO: firmware configured BAUD/CTRL, transmitted A5, received 3C through DATA polling, verified RX read-to-clear and stored the result in RAM`
+
+هذا الاختبار لا يفعّل IRQ_EN؛ لا يُعد دليلاً على ISR.
+
