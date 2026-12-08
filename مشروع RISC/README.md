@@ -108,7 +108,7 @@ GitHub Actions: [التشغيل #626](https://github.com/alguniedabdalluh-debug/
 - [FPGA demo top](../rtl/rv32_fpga_demo_top.sv)
 - [حارس قائمة التعليمات الـ53](../scripts/check_instruction_matrix.py)
 - [حارس سلامة مكتبة مشروع RISC وتزامن مصفوفتَي CSV](../scripts/check_risc_library.py)
-- [مصفوفة التعليمات الأصلية](../docs/INSTRUCTION_MATRIX_53.csv)
+- [مصفوفة التعليمات الأصلية](../docs/INSTRUCTION_MATRIX_54.csv)
 - [مصفوفة التحقق الأصلية](../docs/VALIDATION_TEST_MATRIX.csv)
 - [ADR-002: توافق الذاكرة مع FPGA](../docs/ADR-002_ASYNC_MEMORY_FPGA_FEASIBILITY.md)
 
