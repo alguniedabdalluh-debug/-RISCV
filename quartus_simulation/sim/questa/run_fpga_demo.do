@@ -26,7 +26,7 @@ vlog -sv -work work \
   rtl/rv32im_zicsr_singlecycle_core.sv \
   rtl/rv32_fpga_demo_top.sv \
   tb/tb_fpga_demo_top.sv
-vsim -c -wlf build/fpga_demo.wlf -voptargs=+acc work.tb_fpga_demo_top
+vsim -wlf build/fpga_demo.wlf -voptargs=+acc work.tb_fpga_demo_top
 log -r /*
 run -all
 quit -f
