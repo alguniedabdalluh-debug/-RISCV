@@ -1,8 +1,11 @@
 # I2C MMIO controller — interface, timing, integration and limits
-Date: 2026-12-08
-Verified RTL branch: \`feature/mmio-i2c-controller\`
-Verified exact head (CI #626): \`7bba5171672f4875fdb07d5ea5f517ccdcbff67a\`
-CI: https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47941355536
+Date: 2026-12-08  
+Base implementation branch: `feature/mmio-i2c-controller` @ `4cad0633ea20a1fdc9f2eab4bcb1e8b1174295c7`  
+Hardening candidate: `audit/engineering-audit-2026-12-08` @ `4a1315b6e971838289a1d282456fe4ad5accf5f4`  
+PR #17 CI: [#700 — PASS 7/7](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47971177199)
+
+> The divider/ROM/timeout hardening is tested on the PR merge candidate and remains in Draft PR #17. It is not yet merged into the base branch or `main`.
+
 
 ## 1. What this implementation is
 

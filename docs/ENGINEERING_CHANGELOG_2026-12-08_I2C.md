@@ -39,11 +39,19 @@ Only the initialized image range is passed to `$readmemh`; the rest of ROM remai
 - Extended `tb/tb_i2c_master_mmio.sv` to hold SCL low during an active address-byte high phase, verify timeout aborts the in-flight operation and releases the master's open-drain outputs, clear sticky IRQ causes using W1C, and verify a new START/STOP succeeds after the target releases SCL.
 - Added both checks to GitHub Actions and included the new divider testbench in the CI library snapshot.
 
-## Evidence state
+## Verification evidence — completed
 
-The branch's previous PR verification #694 passed 7/7 before these changes. A new PR workflow run is required for the current change set. Until that run finishes, these modifications are implemented but not yet declared verified.
+GitHub Actions [PR run #700](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47971177199) completed **7/7 PASS** on audit branch head `4a1315b6e971838289a1d282456fe4ad5accf5f4` as part of the PR #17 merge candidate targeting `feature/mmio-i2c-controller`.
 
-The passing testbenches provide bounded digital evidence. They do not replace Questa execution, Quartus Analysis & Synthesis/Fitter/TimeQuest, board-specific pin and electrical integration, SOF generation, or a physical sensor test.
+- Icarus simulation passed all existing core regressions, the expanded I2C protocol test, the new divider regression, firmware regeneration, and CPU/MMIO/I2C/sensor-BFM/IRQ/MRET integration.
+- Verilator strict lint passed.
+- Yosys structural checks passed with zero reported structural problems. These are generic Yosys checks, not Intel device fitting.
+- Formal Booth CSA invariant passed.
+- Direct DUT/Sail DII and Sail RVFI-DII reference jobs passed.
+- FPGA demo simulation passed.
+- The integration log no longer contains the prior short-image `$readmemh` warning.
+
+The evidence is bounded RTL simulation/lint/generic synthesis structure. It does not replace Questa execution, Quartus Analysis & Synthesis/Fitter/TimeQuest, board-specific pin and electrical integration, SOF generation, or a physical sensor test. The code remains in a Draft PR and is not merged.
 
 ## Files changed
 

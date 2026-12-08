@@ -11,6 +11,23 @@ GitHub Actions #671: https://github.com/alguniedabdalluh-debug/-RISCV/actions/ru
 
 التقرير العربي الكامل: [ENGINEERING_AUDIT_2026-12-08_AR.md](../docs/ENGINEERING_AUDIT_2026-12-08_AR.md).
 
+## أحدث تحقق لفرع التدقيق — PR #17 / CI #700 نجاح 7/7
+
+الرأس المختبر: `4a1315b6e971838289a1d282456fe4ad5accf5f4` على `audit/engineering-audit-2026-12-08`  
+GitHub Actions #700: https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47971177199  
+الطلب: [PR #17 — Draft](https://github.com/alguniedabdalluh-debug/-RISCV/pull/17)، والهدف `feature/mmio-i2c-controller`، وليس `main`.
+
+الإصلاحات الجديدة:
+- حساب المقسّم الافتراضي بالتقريب للأعلى لمنع زيادة تردد SCL عن الهدف في نسب الساعة غير الصحيحة.
+- فصل عدد كلمات Firmware المحمّلة (66) عن سعة ROM (128)، وإزالة تحذير ملف $readmemh القصير مع إبقاء بقية الكلمات NOP.
+- اختبار timeout أثناء نقل عنوان نشط، والتحقق من تحرير الخطوط، W1C، واستعادة START/STOP.
+- إضافة اختبار نسب CLK_HZ/I2C_HZ: 50MHz/400kHz و50MHz/100kHz و1MHz/100kHz.
+
+CI اجتاز 7/7 وظائف: Icarus، Verilator، Yosys، FPGA demo simulation، Formal CSA، Direct DII/Sail، وSail RVFI-DII. لا تزال هذه أدلة رقمية محدودة، وليست تحقق Questa أو Quartus Fitter/TimeQuest أو SOF أو لوحة/حساس فعلي.
+
+التفاصيل: [سجل إصلاحات I2C](../docs/ENGINEERING_CHANGELOG_2026-12-08_I2C.md)، [واجهة I2C](../docs/I2C_MMIO_INTERFACE.md)، [التسليم الرئيسي](../docs/PROJECT_HANDOFF_2026-12-08.md).
+
+
 ## آخر تحقق لرأس RTL — 8 ديسمبر 2026 — نجاح 7/7
 
 الفرع: `feature/mmio-i2c-controller`  

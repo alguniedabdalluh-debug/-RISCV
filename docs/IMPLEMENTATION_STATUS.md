@@ -1,5 +1,20 @@
 # Implementation status — 2026-12-08
 
+## Latest verified hardening candidate — PR #17 / CI #700 PASS 7/7
+
+- Tested audit-branch head: `4a1315b6e971838289a1d282456fe4ad5accf5f4` on `audit/engineering-audit-2026-12-08`.
+- GitHub Actions #700: [7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47971177199) on the PR #17 merge candidate targeting `feature/mmio-i2c-controller`.
+- All seven jobs succeeded: Icarus simulation, Verilator strict lint, Yosys structural check, FPGA demo system, Formal Booth CSA invariant, direct DUT/Sail DII, and Sail RVFI-DII reference.
+- Icarus retained the existing CPU/CSR/memory/decoder/Booth regressions and passed the expanded I2C protocol regression, including active-byte timeout recovery and a new divider-ceiling regression.
+- Divider checks: 50 MHz/400 kHz → 62; 50 MHz/100 kHz → 249; 1 MHz/100 kHz → 4.
+- The I2C firmware image is 66 words; `IMEM_INIT_WORDS` now separates initialized content from the 128-word ROM capacity. The prior short-image `$readmemh` warning is absent from the integration log.
+- Integration still passes CPU → MMIO → I2C → sensor BFM → RXDATA → IRQ → ISR/W1C → MRET.
+- The change remains in Draft PR #17. It is not merged into `feature/mmio-i2c-controller` or `main`.
+- Questa execution, Quartus Analysis & Synthesis/Fitter/TimeQuest, SOF generation, board pin/electrical validation and physical sensor testing remain outstanding.
+
+See [I2C hardening change log](ENGINEERING_CHANGELOG_2026-12-08_I2C.md) and [CI #700](`https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47971177199`).
+
+
 ## Latest repository head — CI #671 PASS 7/7
 
 - Exact tested branch head: `4cad0633ea20a1fdc9f2eab4bcb1e8b1174295c7` on `feature/mmio-i2c-controller`.

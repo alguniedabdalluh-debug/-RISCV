@@ -1,10 +1,18 @@
-## Latest repository verification — 2026-12-08 — PASS 7/7
+## Latest PR verification — 2026-12-08 — PASS 7/7
 
-GitHub Actions [run #47953609231](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47953609231) completed **7/7 success** on exact branch head `4cad0633ea20a1fdc9f2eab4bcb1e8b1174295c7` in `feature/mmio-i2c-controller`.
+GitHub Actions [run #700]( https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47971177199 ) completed **7/7 PASS** for PR #17 on the exact audit-branch head `4a1315b6e971838289a1d282456fe4ad5accf5f4`. The run used GitHub's pull-request merge candidate with base `feature/mmio-i2c-controller`; it did not merge the change into `main`.
 
-This exact-head run passed Icarus simulation, strict Verilator lint, Yosys structural checks, FPGA demo simulation, formal Booth CSA invariant, direct DUT/Sail DII tandem, and Sail RVFI-DII replay. The Icarus log also passed the 53-instruction and 102-row library guards, standalone I2C protocol regression, 66-instruction firmware regeneration check, and CPU/MMIO/I2C/sensor-BFM integration.
+The successful jobs were Icarus simulation, strict Verilator lint, Yosys structural checks, FPGA demo simulation, Formal Booth CSA invariant, direct DUT/Sail DII tandem, and Sail RVFI-DII replay.
 
-The latest RTL-changing payload remains `7bba5171672f4875fdb07d5ea5f517ccdcbff67a` (CI #626, 7/7); commits after it are documentation/workflow/artifact synchronization only. The I2C implementation is present on the development branch but **not merged into `main`**. See the [Arabic engineering audit](https://github.com/alguniedabdalluh-debug/-RISCV/blob/audit/engineering-audit-2026-12-08/docs/ENGINEERING_AUDIT_2026-12-08_AR.md) and [master handoff](docs/PROJECT_HANDOFF_2026-12-08.md).
+New Icarus evidence in this change set:
+- Standalone I2C regression passed, including a timeout during an active address-byte high phase, output release, W1C status clearing, and START/STOP recovery after SCL release.
+- Default-divider regression passed: 50 MHz/400 kHz = divider 62; 50 MHz/100 kHz = 249; 1 MHz/100 kHz = 4.
+- CPU/MMIO/I2C/sensor-BFM integration passed, including RXDATA, peripheral IRQ, ISR W1C and MRET.
+- Firmware image remains 66 words in a 128-word ROM; `IMEM_INIT_WORDS` limits $readmemh to the initialized image range, and the previous short-image warning no longer appears in the integration transcript.
+
+The RTL hardening is in the Draft PR branch only. No claim is made that it has been merged into `feature/mmio-i2c-controller` or `main`. Questa has not been run; its scripts are statically checked only. No Quartus Fitter/TimeQuest, SOF, physical FPGA or real-sensor test is claimed.
+
+See the [I2C hardening change log](docs/ENGINEERING_CHANGELOG_2026-12-08_I2C.md), [I2C interface](docs/I2C_MMIO_INTERFACE.md), and [master handoff](docs/PROJECT_HANDOFF_2026-12-08.md).
 
 ## Latest RTL exact-head verification — 2026-12-08 — PASS 7/7
 

@@ -1,10 +1,11 @@
 # MASTER HANDOFF — RISC-V Graduation Project
 **Last synchronized:** 2026-12-08  
 **Repository:** https://github.com/alguniedabdalluh-debug/-RISCV  
-**Active development branch:** `feature/mmio-i2c-controller`  
-**Latest exact repository head tested:** `4cad0633ea20a1fdc9f2eab4bcb1e8b1174295c7`  
-**Latest CI:** [#671 — PASS 7/7](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47953609231)  
-**Last RTL-changing payload:** `7bba5171672f4875fdb07d5ea5f517ccdcbff67a` — [CI #626 PASS 7/7](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47941355536)
+**Base development branch:** `feature/mmio-i2c-controller` at `4cad0633ea20a1fdc9f2eab4bcb1e8b1174295c7`  
+**Active hardening branch:** `audit/engineering-audit-2026-12-08` at `4a1315b6e971838289a1d282456fe4ad5accf5f4`  
+**PR:** [#17 — Draft, targets feature/mmio-i2c-controller](https://github.com/alguniedabdalluh-debug/-RISCV/pull/17)  
+**Latest PR candidate CI:** [#700 — PASS 7/7](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47971177199)  
+
 
 > Read this file first when continuing the project in a new conversation. Do not assume unmerged Draft PRs are part of main. Do not claim physical FPGA completion.
 
@@ -22,6 +23,19 @@ The seven successful jobs were Icarus simulation, strict Verilator lint, FPGA de
 Last RTL-changing payload: `7bba5171672f4875fdb07d5ea5f517ccdcbff67a` (CI #626, 7/7). Subsequent commits through CI #671 changed documentation/workflow/artifact synchronization only. The I2C implementation is on this development branch, not in `main`.
 
 The CI results establish bounded digital verification only. They do not establish Quartus fitting, timing closure, board pin/electrical integration, a generated `.sof`, or physical FPGA/sensor operation. See [the Arabic engineering audit](ENGINEERING_AUDIT_2026-12-08_AR.md).
+
+## 0A. Latest engineering hardening — PR #17 / CI #700
+
+The audit branch adds three verified engineering corrections without modifying the CPU core, its ISA, CSR logic or Booth datapath:
+
+1. **I2C default divider uses ceiling arithmetic.** The FSM uses `CLKDIV + 1` system-clock cycles per SCL half-period. The reset default now rounds the ideal half-period upward, preventing SCL from exceeding the requested nominal frequency when the ratio is fractional. Regression values: 50 MHz/400 kHz → divider 62; 50 MHz/100 kHz → 249; 1 MHz/100 kHz → 4.
+2. **Firmware ROM initialization length is explicit.** `IMEM_WORDS` remains 128 for the ROM aperture; `IMEM_INIT_WORDS` defaults to 66 for the generated firmware image. ROM is NOP-filled before loading only the initialized range. The non-fatal “Not enough words” warning is no longer present in the integration log.
+3. **Active-byte timeout and recovery are tested.** The standalone I2C regression stretches SCL during the address-byte high phase, checks abort/output release/BUS_ACTIVE clearing/sticky TIMEOUT and DONE, clears IRQ status using W1C, then verifies a fresh START/STOP can proceed after SCL is released.
+
+CI #700 passed all seven jobs on the PR #17 merge candidate. Its Icarus job passed existing core regressions, 401,024 Booth signedness comparisons, standalone I2C protocol checks, the new divider test, firmware regeneration, and end-to-end CPU/MMIO/I2C/Sensor BFM/IRQ/MRET integration. Verilator, Yosys, formal CSA, FPGA demo and both Sail/DII checks also passed.
+
+This verifies a bounded digital candidate in a Draft PR. It does **not** certify that the audit-branch source is in `main`, and does not establish Questa execution, device-specific Quartus fitting/timing, SOF generation, or physical board/sensor behavior. Keep PR #17 Draft until reviewed and merged deliberately.
+
 
 ## 1. Executive status
 
