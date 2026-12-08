@@ -28,7 +28,7 @@ vlog -sv -work work \
   rtl/i2c_master_mmio.sv \
   rtl/rv32_mmio_i2c_demo_top.sv \
   tb/tb_rv32_mmio_i2c_demo_top.sv
-vsim -c -wlf build/rv32_i2c_integration.wlf -voptargs=+acc work.tb_rv32_mmio_i2c_demo_top
+vsim -wlf build/rv32_i2c_integration.wlf -voptargs=+acc work.tb_rv32_mmio_i2c_demo_top
 log -r /*
 run -all
 quit -f
