@@ -79,7 +79,7 @@ for name in SCRIPTS:
             if token.endswith((".sv", ".v")) and not (ROOT / token).is_file():
                 fail(f"{name}: vlog source does not exist: {token}")
 
-    for referenced in re.findall(r"(?<![A-Za-z0-9_])(?:rtl|tb|firmware)/[A-Za-z0-9_./-]+\\.(?:sv|hex)", source):
+    for referenced in re.findall(r"(?<![A-Za-z0-9_])(?:rtl|tb|firmware)/[A-Za-z0-9_./-]+\.(?:sv|hex)", source):
         if not (ROOT / referenced).is_file():
             fail(f"{name}: referenced project file does not exist: {referenced}")
 
@@ -88,7 +88,7 @@ for name, (top, tb_path) in EXPECTED_TOPS.items():
     if f"work.{top}" not in source:
         fail(f"{name}: expected elaborated top work.{top} not found")
     tb_source = ROOT / tb_path
-    if not tb_source.is_file() or not re.search(rf"\\bmodule\\s+{re.escape(top)}\\b", tb_source.read_text(encoding="utf-8")):
+    if not tb_source.is_file() or not re.search(rf"\bmodule\s+{re.escape(top)}\b", tb_source.read_text(encoding="utf-8")):
         fail(f"{name}: expected testbench module {top} missing from {tb_path}")
 
 run_all = (SCRIPT_DIR / "run_all.do").read_text(encoding="utf-8") if (SCRIPT_DIR / "run_all.do").is_file() else ""
