@@ -5,6 +5,7 @@
 **Active hardening branch:** `audit/engineering-audit-2026-12-08` at `4a1315b6e971838289a1d282456fe4ad5accf5f4`  
 **PR:** [#17 — Draft, targets feature/mmio-i2c-controller](https://github.com/alguniedabdalluh-debug/-RISCV/pull/17)  
 **Latest PR candidate CI:** [#700 — PASS 7/7](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47971177199)  
+**Documentation sync CI:** [#701 — PASS 7/7](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47971708245) on head `803fe1ef42c3f422219e9619517edf2aa17ab82f`  
 
 
 > Read this file first when continuing the project in a new conversation. Do not assume unmerged Draft PRs are part of main. Do not claim physical FPGA completion.

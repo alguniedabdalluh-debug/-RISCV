@@ -2,6 +2,8 @@
 
 ## Latest verified hardening candidate — PR #17 / CI #700 PASS 7/7
 
+The subsequent documentation-synchronized branch head `803fe1ef42c3f422219e9619517edf2aa17ab82f` passed PR run [CI #701 — 7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47971708245). CI #700 remains the exact RTL-hardening run; #701 verifies the later synchronized repository/documentation head.
+
 - Tested audit-branch head: `4a1315b6e971838289a1d282456fe4ad5accf5f4` on `audit/engineering-audit-2026-12-08`.
 - GitHub Actions #700: [7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47971177199) on the PR #17 merge candidate targeting `feature/mmio-i2c-controller`.
 - All seven jobs succeeded: Icarus simulation, Verilator strict lint, Yosys structural check, FPGA demo system, Formal Booth CSA invariant, direct DUT/Sail DII, and Sail RVFI-DII reference.

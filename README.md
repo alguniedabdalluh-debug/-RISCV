@@ -2,6 +2,9 @@
 
 GitHub Actions [run #700]( https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47971177199 ) completed **7/7 PASS** for PR #17 on the exact audit-branch head `4a1315b6e971838289a1d282456fe4ad5accf5f4`. The run used GitHub's pull-request merge candidate with base `feature/mmio-i2c-controller`; it did not merge the change into `main`.
 
+
+Documentation synchronization was subsequently verified on current branch head `803fe1ef42c3f422219e9619517edf2aa17ab82f` by PR run [CI #701 — 7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47971708245). This later run covers the same RTL candidate with the synchronized README/status/handoff/library documentation; CI #700 above is the exact RTL-hardening validation run.
+
 The successful jobs were Icarus simulation, strict Verilator lint, Yosys structural checks, FPGA demo simulation, Formal Booth CSA invariant, direct DUT/Sail DII tandem, and Sail RVFI-DII replay.
 
 New Icarus evidence in this change set:

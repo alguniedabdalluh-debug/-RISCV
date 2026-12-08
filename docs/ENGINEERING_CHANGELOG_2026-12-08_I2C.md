@@ -43,6 +43,8 @@ Only the initialized image range is passed to `$readmemh`; the rest of ROM remai
 
 GitHub Actions [PR run #700](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47971177199) completed **7/7 PASS** on audit branch head `4a1315b6e971838289a1d282456fe4ad5accf5f4` as part of the PR #17 merge candidate targeting `feature/mmio-i2c-controller`.
 
+The later documentation-only synchronization head `803fe1ef42c3f422219e9619517edf2aa17ab82f` also passed [PR CI #701 — 7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47971708245). This was a follow-up documentation/branch integrity run, not a new RTL modification.
+
 - Icarus simulation passed all existing core regressions, the expanded I2C protocol test, the new divider regression, firmware regeneration, and CPU/MMIO/I2C/sensor-BFM/IRQ/MRET integration.
 - Verilator strict lint passed.
 - Yosys structural checks passed with zero reported structural problems. These are generic Yosys checks, not Intel device fitting.
