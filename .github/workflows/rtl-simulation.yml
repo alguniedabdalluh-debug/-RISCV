@@ -258,7 +258,7 @@ jobs:
             rtl/rv32_fpga_demo_top.sv
             rtl/i2c_master_mmio.sv
             rtl/uart_mmio.sv
-            rtl/uart_mmio.sv rtl/rv32_mmio_i2c_demo_top.sv
+            rtl/rv32_mmio_i2c_demo_top.sv
             firmware/demo.hex
             firmware/i2c_mmio_demo.hex
             firmware/i2c_mmio_demo.S.md
