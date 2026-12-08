@@ -3,7 +3,7 @@
 // Register offsets:
 //   0x00 DATA       write=TX byte; read=RX byte (read clears RX_VALID)
 //   0x04 STATUS     RO: busy, ready, rx_valid, sticky error/done bits
-//   0x08 BAUD_DIV   RW: system-clock cycles per bit (minimum 4)
+//   0x08 BAUD_DIV   RW: system-clock cycles per bit (minimum 8)
 //   0x0C CTRL       RW: bit0 TX enable, bit1 RX enable
 //   0x10 IRQ_EN     RW: bit0 RX, bit1 TX done, bit2 errors/overrun
 //   0x14 IRQ_STATUS RX_VALID is level-cleared by DATA read; other causes W1C
@@ -28,7 +28,7 @@ module uart_mmio #(
   localparam integer DEFAULT_CLKS_PER_BIT =
       (CLK_HZ + (SAFE_BAUD / 2)) / SAFE_BAUD;
   localparam logic [15:0] RESET_BAUD_DIV =
-      (DEFAULT_CLKS_PER_BIT >= 4 && DEFAULT_CLKS_PER_BIT <= 65535)
+      (DEFAULT_CLKS_PER_BIT >= 8 && DEFAULT_CLKS_PER_BIT <= 65535)
       ? DEFAULT_CLKS_PER_BIT[15:0] : 16'd434;
 
   typedef enum logic [1:0] {TX_IDLE, TX_START, TX_DATA, TX_STOP} tx_state_t;
@@ -150,7 +150,7 @@ module uart_mmio #(
           8'h08: begin
             if (!tx_busy && (rx_state == RX_IDLE) &&
                 (mmio_wstrb[1:0] != 2'b00)) begin
-              if (baud_write_value >= 16'd4)
+              if (baud_write_value >= 16'd8)
                 baud_div_reg <= baud_write_value;
               else
                 config_error_sticky <= 1'b1;
@@ -235,7 +235,10 @@ module uart_mmio #(
         case (rx_state)
           RX_IDLE: begin
             if (!rx_sync) begin
-              rx_count <= baud_value >> 1;
+              // Account for the two-flop RX synchronizer and the state
+              // machine's detection edge. The minimum divider is eight
+              // clocks, so the midpoint offset remains non-negative.
+              rx_count <= (baud_value >> 1) - 3;
               rx_state <= RX_START;
             end
           end

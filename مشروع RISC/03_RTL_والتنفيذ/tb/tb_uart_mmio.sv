@@ -28,19 +28,23 @@ module tb_uart_mmio;
     end
   endtask
 
-  task automatic host_send(input [7:0] data,input bit good_stop);
+  task automatic host_send_div(input [7:0] data,input bit good_stop,input integer cycles);
     begin
       @(negedge clk); uart_rx=1'b0;
-      repeat(CLKS_PER_BIT) @(negedge clk);
+      repeat(cycles) @(negedge clk);
       for(integer b=0;b<8;b=b+1) begin
         uart_rx=data[b];
-        repeat(CLKS_PER_BIT) @(negedge clk);
+        repeat(cycles) @(negedge clk);
       end
       uart_rx=good_stop ? 1'b1 : 1'b0;
-      repeat(CLKS_PER_BIT) @(negedge clk);
+      repeat(cycles) @(negedge clk);
       uart_rx=1'b1;
-      repeat(CLKS_PER_BIT) @(negedge clk);
+      repeat(cycles) @(negedge clk);
     end
+  endtask
+
+  task automatic host_send(input [7:0] data,input bit good_stop);
+    host_send_div(data,good_stop,CLKS_PER_BIT);
   endtask
 
   task automatic host_receive(output [7:0] data);
@@ -149,8 +153,17 @@ module tb_uart_mmio;
     if(!value[6]) $fatal(1,"Selected non-zero reserved byte lane was not flagged");
     write_reg(8'h14,32'h00000010);
 
+    // Minimum supported divider is eight system clocks per bit. Exercise
+    // the receiver at the low end to validate synchronizer phase compensation.
+    write_reg(8'h08,32'd8);
+    host_send_div(8'hC9,1'b1,8);
+    read_reg(8'h04,value);
+    if(!value[2]) $fatal(1,"RX_VALID missing at minimum baud divider");
+    read_reg(8'h00,value);
+    if(value[7:0]!==8'hC9) $fatal(1,"Minimum-divider RX mismatch: %02h",value[7:0]);
+
     // Invalid (too small) divisor is rejected and leaves config error sticky.
-    write_reg(8'h08,32'd3);
+    write_reg(8'h08,32'd7);
     read_reg(8'h04,value);
     if(!value[6]) $fatal(1,"Invalid BAUD_DIV was not rejected");
     write_reg(8'h14,32'h00000010);

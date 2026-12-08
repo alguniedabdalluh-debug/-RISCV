@@ -174,7 +174,7 @@ jobs:
           git diff --exit-code -- firmware/i2c_mmio_demo.hex
       - name: Compile RV32 MMIO I2C system integration test
         run: |
-          iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_rv32_mmio_i2c_demo_top             -o build/rv32_mmio_i2c_demo_sim             rtl/rv32m_booth_radix4.sv             rtl/rv32im_zicsr_singlecycle_core.sv             rtl/i2c_master_mmio.sv             rtl/rv32_mmio_i2c_demo_top.sv             tb/tb_rv32_mmio_i2c_demo_top.sv
+          iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_rv32_mmio_i2c_demo_top             -o build/rv32_mmio_i2c_demo_sim             rtl/rv32m_booth_radix4.sv             rtl/rv32im_zicsr_singlecycle_core.sv             rtl/i2c_master_mmio.sv             rtl/uart_mmio.sv rtl/rv32_mmio_i2c_demo_top.sv             tb/tb_rv32_mmio_i2c_demo_top.sv
       - name: Run CPU firmware, sensor model, IRQ and MRET integration
         run: |
           set -o pipefail
@@ -232,7 +232,7 @@ jobs:
             rtl/rv32_fpga_demo_top.sv
             rtl/i2c_master_mmio.sv
             rtl/uart_mmio.sv
-            rtl/rv32_mmio_i2c_demo_top.sv
+            rtl/uart_mmio.sv rtl/rv32_mmio_i2c_demo_top.sv
             firmware/demo.hex
             firmware/i2c_mmio_demo.hex
             firmware/i2c_mmio_demo.S.md
@@ -342,7 +342,7 @@ jobs:
       - name: Lint standalone I2C MMIO controller
         run: verilator --lint-only --timing -Wall --top-module i2c_master_mmio rtl/i2c_master_mmio.sv
       - name: Lint RV32 MMIO I2C integration top
-        run: verilator --lint-only --timing -Wall --top-module rv32_mmio_i2c_demo_top rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv rtl/i2c_master_mmio.sv rtl/rv32_mmio_i2c_demo_top.sv
+        run: verilator --lint-only --timing -Wall --top-module rv32_mmio_i2c_demo_top rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv rtl/i2c_master_mmio.sv rtl/uart_mmio.sv rtl/rv32_mmio_i2c_demo_top.sv
       - name: Build Booth multiplier testbench with Verilator
         run: |
           mkdir -p build
@@ -369,7 +369,7 @@ jobs:
           yosys -Q -p 'read_verilog -sv rtl/uart_mmio.sv; hierarchy -check -top uart_mmio; proc; opt; check -assert; select -assert-none t:$dlatch; stat' | tee build-uart-structural.log
           yosys -Q -p 'read_verilog -sv rtl/i2c_master_mmio.sv; hierarchy -check -top i2c_master_mmio; proc; opt; check -assert; select -assert-none t:$dlatch; stat' | tee build-i2c-structural.log
           yosys -Q -p 'read_verilog -sv rtl/i2c_master_mmio.sv; synth -top i2c_master_mmio; check -assert; select -assert-none t:$dlatch; stat' | tee build-i2c-synth.log
-          yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv rtl/i2c_master_mmio.sv rtl/rv32_mmio_i2c_demo_top.sv; hierarchy -check -top rv32_mmio_i2c_demo_top; proc; opt; check -assert; select -assert-none t:$dlatch; stat' | tee build-i2c-system-structural.log
+          yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv rtl/i2c_master_mmio.sv rtl/uart_mmio.sv rtl/rv32_mmio_i2c_demo_top.sv; hierarchy -check -top rv32_mmio_i2c_demo_top; proc; opt; check -assert; select -assert-none t:$dlatch; stat' | tee build-i2c-system-structural.log
       - name: Upload Yosys synthesis reports
         if: always()
         uses: actions/upload-artifact@v4

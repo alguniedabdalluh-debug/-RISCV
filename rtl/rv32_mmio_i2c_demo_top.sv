@@ -1,7 +1,6 @@
 `timescale 1ns/1ps
-// Board-neutral single-cycle RV32 + local RAM + memory-mapped I2C demo.
-// The CPU core remains unchanged. I2C register accesses complete combinationally
-// on the data port; the serial transaction runs in the peripheral's own FSM.
+// Board-neutral single-cycle RV32 + local RAM + MMIO I2C/UART peripherals.
+// The CPU core remains unchanged; both serial engines run in independent FSMs.
 module rv32_mmio_i2c_demo_top #(
   parameter logic [31:0] RESET_PC = 32'h80000000,
   parameter integer IMEM_WORDS = 128,
@@ -12,6 +11,7 @@ module rv32_mmio_i2c_demo_top #(
   parameter integer CLK_HZ = 50_000_000,
   parameter integer I2C_HZ = 100_000,
   parameter integer I2C_TIMEOUT_CYCLES = 100_000,
+  parameter integer UART_BAUD_RATE = 115_200,
   parameter IMEM_INIT_FILE = "firmware/i2c_mmio_demo.hex"
 ) (
   input  logic        clk,
@@ -19,6 +19,8 @@ module rv32_mmio_i2c_demo_top #(
   input  logic        ext_irq,
   input  logic        scl_in,
   input  logic        sda_in,
+  input  logic        uart_rx,
+  output logic        uart_tx,
   output logic        scl_drive_low,
   output logic        sda_drive_low,
   output logic [7:0]  led,
@@ -26,10 +28,13 @@ module rv32_mmio_i2c_demo_top #(
   output logic [31:0] retired_count_debug,
   output logic        trap_debug,
   output logic        i2c_irq_debug,
+  output logic        uart_irq_debug,
   output logic        core_irq_debug
 );
   localparam logic [31:0] I2C_BASE = 32'h40000000;
   localparam logic [31:0] I2C_LAST_WORD_BASE = 32'h40000020;
+  localparam logic [31:0] UART_BASE = 32'h40000100;
+  localparam logic [31:0] UART_LAST_WORD_BASE = 32'h40000114;
   localparam logic [31:0] RAM_BASE = 32'h80000000;
   localparam logic [31:0] NOP = 32'h00000013;
 
@@ -41,9 +46,9 @@ module rv32_mmio_i2c_demo_top #(
   logic [31:0] dmem_addr, dmem_wdata, dmem_rdata;
   logic [3:0] dmem_wstrb;
   logic dmem_access_fault;
-  logic ram_select, i2c_select;
-  logic [31:0] i2c_rdata;
-  logic i2c_irq, core_irq;
+  logic ram_select, i2c_select, uart_select;
+  logic [31:0] i2c_rdata, uart_rdata;
+  logic i2c_irq, uart_irq, core_irq;
   logic trap_taken;
   logic [1:0] reset_release_sync;
   logic core_reset_n;
@@ -56,6 +61,7 @@ module rv32_mmio_i2c_demo_top #(
   assign retired_count_debug = retire_count_internal;
   assign trap_debug = trap_taken;
   assign i2c_irq_debug = i2c_irq;
+  assign uart_irq_debug = uart_irq;
   assign core_irq_debug = core_irq;
   assign led = {retire_count_internal[3:0], pc_debug_internal[5:2]};
 
@@ -90,11 +96,15 @@ module rv32_mmio_i2c_demo_top #(
   assign i2c_select = (dmem_addr >= I2C_BASE) &&
                       (dmem_addr <= I2C_LAST_WORD_BASE) &&
                       (dmem_addr[1:0] == 2'b00);
+  assign uart_select = (dmem_addr >= UART_BASE) &&
+                       (dmem_addr <= UART_LAST_WORD_BASE) &&
+                       (dmem_addr[1:0] == 2'b00);
   assign ram_select = (dmem_addr >= RAM_BASE) &&
                       ((dmem_addr - RAM_BASE) < (DMEM_WORDS * 4)) &&
                       (dmem_addr[1:0] == 2'b00);
-  assign dmem_access_fault = !(i2c_select || ram_select);
+  assign dmem_access_fault = !(i2c_select || uart_select || ram_select);
   assign dmem_rdata = i2c_select ? i2c_rdata :
+                      uart_select ? uart_rdata :
                       ram_select ? dmem[(dmem_addr - RAM_BASE) >> 2] : 32'b0;
 
   always_ff @(posedge clk) begin
@@ -106,9 +116,9 @@ module rv32_mmio_i2c_demo_top #(
     end
   end
 
-  // Peripheral IRQ is level/sticky. OR it with the board IRQ before the
-  // core's existing two-flop external-interrupt synchronizer.
-  assign core_irq = ext_irq | i2c_irq;
+  // Peripheral IRQs are level/sticky. Combine them with the board IRQ before
+  // the core's existing two-flop external-interrupt synchronizer.
+  assign core_irq = ext_irq | i2c_irq | uart_irq;
 
   i2c_master_mmio #(
     .CLK_HZ(CLK_HZ),
@@ -128,6 +138,23 @@ module rv32_mmio_i2c_demo_top #(
     .scl_drive_low(scl_drive_low),
     .sda_drive_low(sda_drive_low),
     .irq(i2c_irq)
+  );
+
+  uart_mmio #(
+    .CLK_HZ(CLK_HZ),
+    .BAUD_RATE(UART_BAUD_RATE)
+  ) u_uart (
+    .clk(clk),
+    .reset_n(core_reset_n),
+    .mmio_sel(uart_select),
+    .mmio_we(|dmem_wstrb),
+    .mmio_addr(dmem_addr[7:0]),
+    .mmio_wdata(dmem_wdata),
+    .mmio_wstrb(dmem_wstrb),
+    .mmio_rdata(uart_rdata),
+    .uart_rx(uart_rx),
+    .uart_tx(uart_tx),
+    .irq(uart_irq)
   );
 
   rv32im_zicsr_singlecycle_core #(.RESET_PC(RESET_PC)) u_core (

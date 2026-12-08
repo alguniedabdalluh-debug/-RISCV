@@ -118,7 +118,9 @@ module tb_rv32_mmio_i2c_demo_top;
   logic scl_drive_low, sda_drive_low;
   logic [7:0] led;
   logic [31:0] pc_debug, retired_count_debug;
-  logic trap_debug, i2c_irq_debug, core_irq_debug;
+  logic trap_debug, i2c_irq_debug, uart_irq_debug, core_irq_debug;
+  logic uart_rx = 1'b1;
+  wire uart_tx;
   wire sensor_sda_drive_low;
   logic sensor_done;
   tri1 scl;
@@ -140,10 +142,11 @@ module tb_rv32_mmio_i2c_demo_top;
     .IMEM_INIT_FILE("firmware/i2c_mmio_demo.hex")
   ) dut (
     .clk(clk), .reset_n(reset_n), .ext_irq(ext_irq),
-    .scl_in(scl), .sda_in(sda),
+    .scl_in(scl), .sda_in(sda), .uart_rx(uart_rx), .uart_tx(uart_tx),
     .scl_drive_low(scl_drive_low), .sda_drive_low(sda_drive_low),
     .led(led), .pc_debug(pc_debug), .retired_count_debug(retired_count_debug),
-    .trap_debug(trap_debug), .i2c_irq_debug(i2c_irq_debug), .core_irq_debug(core_irq_debug)
+    .trap_debug(trap_debug), .i2c_irq_debug(i2c_irq_debug),
+    .uart_irq_debug(uart_irq_debug), .core_irq_debug(core_irq_debug)
   );
 
   i2c_sensor_register_bfm u_sensor (
@@ -168,7 +171,7 @@ module tb_rv32_mmio_i2c_demo_top;
       $fatal(1, "MRET did not restore global MIE");
     if (dut.u_core.ext_irq_sync !== 1'b0)
       $fatal(1, "Core synchronized IRQ input did not deassert after W1C");
-    if (i2c_irq_debug !== 1'b0 || core_irq_debug !== 1'b0)
+    if (i2c_irq_debug !== 1'b0 || uart_irq_debug !== 1'b0 || core_irq_debug !== 1'b0)
       $fatal(1, "Sticky peripheral IRQ was not cleared by the ISR");
     if (trap_count != 1)
       $fatal(1, "Expected exactly one peripheral interrupt, observed %0d", trap_count);
@@ -176,6 +179,8 @@ module tb_rv32_mmio_i2c_demo_top;
       $fatal(1, "I2C bus remained active after firmware STOP");
     if (scl !== 1'b1 || sda !== 1'b1)
       $fatal(1, "Open-drain bus was not released after STOP");
+    if (uart_tx !== 1'b1)
+      $fatal(1, "Unused UART TX output did not remain at idle-high");
 
     $display("PASS RV32 MMIO/I2C integration: CPU firmware, 7-bit sensor address, register pointer, repeated START, RXDATA, peripheral IRQ, ISR W1C and MRET");
     $finish;
