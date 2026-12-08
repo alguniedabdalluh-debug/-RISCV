@@ -56,12 +56,7 @@ Machine ISA 1.13 يذكر أن misa يجب أن يكون قابلًا للقرا
 
 ## 5. حدود ISA المطابقة
 
-التصميم يطبق subset محددًا من تعليمات RV32I مع RV32M وZicsr؛ FENCE مستثناة، وMRET إضافة privileged خارج العدد 53. لذا لا يصح وصفه بأنه:
-- RV32I كامل غير مقيد.
-- RV32IM complete compliance.
-- Zicntr complete compliance.
-- Full privileged architecture.
-- RISC-V ACT certified.
+المصفوفة الحالية للمشروع تحتوي 54 مدخلاً: 40 من RV32I (وتشمل FENCE)، و8 من RV32M، و6 من Zicsr. MRET إضافة privileged للعودة من Machine trap/interrupt وهي خارج العدد 54. FENCE.I غير مدعومة لأنها من Zifencei خارج النطاق. لا يصح وصف المشروع بأنه حاصل على RISC-V ACT certification أو بأنه تنفيذ كامل لكل privileged architecture/optional CSR features أو لكل متطلبات بيئة التنفيذ؛ نجاح المصفوفة والاختبارات لا يساوي شهادة امتثال رسمية.
 
 ## 6. سياسة مراجعة أي اختلاف معياري
 

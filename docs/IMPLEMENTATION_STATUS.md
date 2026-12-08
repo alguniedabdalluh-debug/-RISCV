@@ -1,8 +1,10 @@
 # حالة التنفيذ الهندسية — RV32IM Graduation Project
 **آخر تحديث موثق:** 8 ديسمبر 2026  
 **الفرع:** `audit/engineering-audit-2026-12-08`  
-**رأس التحقق:** `285795d3a08d552b491615224ece41e24faffa61`  
-**CI:** #712 — 7/7 jobs PASS  
+**آخر رأس اجتاز CI الكامل (RTL + توثيق):** `6d1e7918096d505891ca28a9eec6d653df31282f` — CI #714، 7/7  
+**آخر commit غيّر RTL:** `285795d3a08d552b491615224ece41e24faffa61`، وأعيد اختبار RTL دون تغيير في #714  
+**Latest full CI:** #714 — 7/7 jobs PASS  
+**Prior UART RX recovery CI:** #712 — 7/7 jobs PASS  
 **PR:** #17 Draft / Open / Not merged
 
 > هذا المستند مرجع الحالة الحالية. أي فقرة تاريخية في ملفات أقدم لا تتقدم على الحالة هنا. هذا المشروع هو RV32IM 32-bit، وليس مشروع المعالج 16-bit/14-instruction.
@@ -102,4 +104,4 @@ CI #711 على المرشح السابق فشل في minimum-divider RX لأن �
 
 ## Documentation/library guard after the current audit edits
 
-The current documentation candidate adds both the I²C and UART interface records to the required project-library inventory. Its intended guard count is **13 required files**, **54 ISA entries**, and **108 validation rows**, with byte-equivalent source/library CSV copies and local README links. Validation row 107 remains pending until CI runs on the documentation commit itself; the previous CI #712 integrity result was for the earlier 11-file/103-row library snapshot.
+CI #714 on head `6d1e7918096d505891ca28a9eec6d653df31282f` verified the updated library guard: **13 required files**, **54 ISA entries**, and **108 validation rows**, with synchronized source/library CSV copies and all internal README links resolving.

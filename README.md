@@ -7,8 +7,11 @@ This repository branch contains the 32-bit graduation-project RTL, verification 
 ## Current verified snapshot — 8 December 2026
 
 - Audit branch: `audit/engineering-audit-2026-12-08`
-- Exact verified SHA: `285795d3a08d552b491615224ece41e24faffa61`
-- CI #712: **7/7 PASS** — [workflow run](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47983125982)
+- Latest full CI-verified SHA (RTL + documentation/library): `6d1e7918096d505891ca28a9eec6d653df31282f`
+- Last RTL-changing commit (UART RX recovery): `285795d3a08d552b491615224ece41e24faffa61`
+- CI #714 full regression: **7/7 PASS** — [workflow run](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47988426973)
+- CI #712 preceding UART/FENCE regression: **7/7 PASS** — [workflow run](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47983125982)
+- CI #714 documentation/library reconciliation: **7/7 PASS** — [workflow run](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47988426973)
 - PR #17: [Draft and not merged](https://github.com/alguniedabdalluh-debug/-RISCV/pull/17); base branch is `feature/mmio-i2c-controller`, not `main`.
 - ISA matrix: 54 entries = 40 RV32I (including FENCE) + 8 RV32M + 6 Zicsr; MRET is additional and not counted. FENCE.I is outside scope.
 - Latest Icarus log explicitly passes FENCE, standalone UART MMIO, and CPU/MMIO/I²C/Sensor BFM/IRQ/MRET integration.

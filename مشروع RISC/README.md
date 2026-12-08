@@ -6,8 +6,9 @@
 
 - التاريخ: 8 ديسمبر 2026.
 - فرع التدقيق: `audit/engineering-audit-2026-12-08`.
-- الرأس الذي اجتاز CI #712: `285795d3a08d552b491615224ece41e24faffa61`.
-- CI #712: **7/7 PASS**، وسجل Icarus يؤكد PASS FENCE وPASS UART MMIO وPASS تكامل CPU/MMIO/I²C/الحساس/المقاطعة.
+- آخر رأس اجتاز CI كاملاً (RTL + مكتبة): `6d1e7918096d505891ca28a9eec6d653df31282f`، CI #714 — **7/7 PASS**.
+- آخر تعديل RTL جوهري: `285795d3a08d552b491615224ece41e24faffa61`، وأعيد تشغيل RTL على الرأس الحالي.
+- سجل Icarus في CI #714 يؤكد PASS FENCE وPASS UART MMIO وPASS تكامل CPU/MMIO/I²C/الحساس/المقاطعة.
 - طلب PR #17 ما زال Draft وغير مدمج؛ لا تنسب هذا الرأس إلى `main`.
 - مصفوفة ISA: **54 مدخلاً** = 40 RV32I (تشمل FENCE) + 8 RV32M + 6 Zicsr. MRET خارج العد، وFENCE.I غير مدعوم لأنه من Zifencei.
 

@@ -1,8 +1,10 @@
 # Engineering Handoff — RISC-V RV32IM Graduation Project
 **Snapshot date:** 8 December 2026  
-**Latest verified audit branch SHA:** `285795d3a08d552b491615224ece41e24faffa61`  
+**Latest fully CI-verified SHA (RTL + docs/library):** `6d1e7918096d505891ca28a9eec6d653df31282f` (CI #714, 7/7)  
+**Last RTL-changing commit:** `285795d3a08d552b491615224ece41e24faffa61` (UART RX recovery fix; unchanged RTL rerun successfully in #714)  
 **Branch:** `audit/engineering-audit-2026-12-08`  
-**Latest CI:** #712 — 7/7 success — run ID `47983125982`  
+**Latest CI:** #714 — 7/7 success — run ID `47988426973`  
+**Preceding RTL fix CI:** #712 — 7/7 success — run ID `47983125982`  
 **PR:** #17, Draft/Open/Not merged; base `feature/mmio-i2c-controller`, not `main`.
 
 > Use this handoff as the entry point for the next engineering session. It describes the graduation RISC-V project only. The separate 16-bit CPU with 14 instructions is an independent project; do not mix its code, ISA, tests, file paths or evidence with this RV32IM project.
@@ -33,15 +35,16 @@ The Intel DE10-Lite FPGA prototype and physical sensor are explicitly optional a
 - PR #17 is Draft/Open and has not been merged. Base branch is `feature/mmio-i2c-controller`.
 - Never report the branch evidence as already present on `main`. Do not merge without deliberate review.
 
-Latest workflow:
-- GitHub Actions #712: https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47983125982
+Latest workflows:
+- Latest full verification: GitHub Actions #714 — all seven jobs pass on the documentation head; source RTL is unchanged from the #712 tested head.
+- RTL recovery fix: GitHub Actions #712: https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47983125982
 - Run ID: `47983125982`; head SHA exactly `285795d3a08d552b491615224ece41e24faffa61`.
 - Jobs all completed successfully (7/7): Yosys structural, Verilator lint, DII tandem, FPGA demo system, Icarus simulation, formal CSA invariant, Sail RVFI-DII reference.
 - Icarus log messages explicitly include:
   - `PASS FENCE: global ordering point, FENCE.TSO, reserved encodings, ignored rs1/rd, no side effects, and FENCE.I illegal without Zifencei`
   - `PASS UART MMIO: 8N1 TX/RX, LSB-first, RX read-to-clear, overrun, framing error, glitch rejection, TX busy rejection, BAUD validation and IRQ/W1C`
   - `PASS RV32 MMIO/I2C integration: CPU firmware, 7-bit sensor address, register pointer, repeated START, RXDATA, peripheral IRQ, ISR W1C and MRET`
-- CI #712 checked the pre-audit library snapshot: 11 required files, 54 instructions, 103 validation rows, synchronized CSV copies and valid local README links. This documentation update adds the I²C and UART interface documents to the required library inventory and adds five validation rows; the new candidate inventory is 13 required files, 54 instructions and 108 validation rows. Validation row 107 stays pending until CI runs against the documentation commit itself.
+- CI #712 checked the pre-audit library snapshot: 11 required files, 54 instructions, 103 validation rows, synchronized CSV copies and valid local README links. This documentation update adds the I²C and UART interface documents to the required library inventory and adds five validation rows; the new candidate inventory is 13 required files, 54 instructions and 108 validation rows. Validation row 107 is now recorded as PASS for CI #714 on that exact documentation SHA.
 
 ## 3. ISA baseline
 
@@ -126,7 +129,7 @@ The current top system test ties UART RX to idle high, checks TX remains idle hi
 CI #711 on preceding head `90f1a4a715a0c99427fa6dbd1a8fcadf8dde87cd` failed:
 `Minimum-divider RX mismatch: ff`.
 
-Cause: after a malformed stop bit, RX returned straight to RX_IDLE while the serial line was still low. The tail of the same malformed frame was mistaken for a new start, resulting in a phantom byte. Latest commit `285795d3a08d552b491615224ece41e24faffa61` introduced `RX_RECOVER`; on framing error it waits until synchronized RX is high before returning to RX_IDLE. The test now verifies no phantom RX_VALID following the malformed frame. CI #712 then passed all seven jobs and the UART test.
+Cause: after a malformed stop bit, RX returned straight to RX_IDLE while the serial line was still low. The tail of the same malformed frame was mistaken for a new start, resulting in a phantom byte. Latest commit `285795d3a08d552b491615224ece41e24faffa61` introduced `RX_RECOVER`; on framing error it waits until synchronized RX is high before returning to RX_IDLE. The test now verifies no phantom RX_VALID following the malformed frame. CI #712 then passed all seven jobs and the UART test; CI #714 repeated the complete suite on the current documentation head and passed 7/7.
 
 Do not delete this failure from engineering history or report the UART as having passed on #711.
 
