@@ -219,8 +219,6 @@ module uart_mmio #(
             end
           endcase
         end
-      end else begin
-        tx_line <= 1'b1;
       end
 
       // RX state machine: midpoint start validation, then midpoint sampling.

@@ -140,6 +140,15 @@ module tb_uart_mmio;
     read_reg(8'h04,value);
     if(value[7]) $fatal(1,"TX_OVERRUN W1C failed");
 
+    // Writes to reserved upper MMIO byte lanes are diagnosed, not silently
+    // accepted as valid register fields. Unselected lanes remain ignored.
+    @(negedge clk); mmio_sel=1; mmio_we=1; mmio_addr=8'h0C;
+    mmio_wdata=32'h01000000; mmio_wstrb=4'b0100;
+    @(negedge clk); mmio_sel=0; mmio_we=0; mmio_wstrb=0;
+    read_reg(8'h04,value);
+    if(!value[6]) $fatal(1,"Selected non-zero reserved byte lane was not flagged");
+    write_reg(8'h14,32'h00000010);
+
     // Invalid (too small) divisor is rejected and leaves config error sticky.
     write_reg(8'h08,32'd3);
     read_reg(8'h04,value);
