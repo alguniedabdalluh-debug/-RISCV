@@ -178,6 +178,12 @@ module uart_mmio #(
           end
           default: ;
         endcase
+        // Upper byte lanes [23:16] and [31:24] are reserved on every
+        // register in this 16-bit register map. Diagnose non-zero writes
+        // only when the corresponding byte lane is strobed.
+        if ((mmio_wstrb[2] && (|mmio_wdata[23:16])) ||
+            (mmio_wstrb[3] && (|mmio_wdata[31:24])))
+          config_error_sticky <= 1'b1;
       end
       if (mmio_read_data)
         rx_valid <= 1'b0;
