@@ -7,13 +7,12 @@ This repository branch contains the 32-bit graduation-project RTL, verification 
 ## Current verified snapshot — 8 December 2026
 
 - Audit branch: `audit/engineering-audit-2026-12-08`
-- PR head under test: `79faa291f2d4cb5774931efcc48ee1665e6a0a60` (GitHub PR merge-test commit: `da7fb978ad7861425690f9589f5cb18b4a420bef`).
-- Latest CI #719: **7/7 jobs PASS** — [workflow run](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48000108577).
-- Previous full regression #718: **7/7 PASS** — [workflow run](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47996657132).
-- PR #17: [Draft and not merged](https://github.com/alguniedabdalluh-debug/-RISCV/pull/17); base branch is `feature/mmio-i2c-controller`, not `main`.
-- ISA matrix: 54 entries = 40 RV32I (including FENCE) + 8 RV32M + 6 Zicsr; MRET is additional and not counted. FENCE.I is outside scope.
-- Latest Icarus log explicitly passes FENCE, standalone UART MMIO, CPU/MMIO/I²C/sensor-BFM/IRQ/MRET integration, and CPU-driven UART TX/RX polling (`0xA5` TX, `0x3C` RX). Sail reference comparison passes 45 smoke instructions plus 70 extended RV32I events.
-
+- Exact PR head: `15e3f5ac80d77656c32b2e558b37bb8effb00e1c`.
+- Latest exact-head GitHub Actions run: [#728 — 7/7 jobs PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48003817654).
+- PR #17 remains [Draft / Open / Not merged](https://github.com/alguniedabdalluh-debug/-RISCV/pull/17); its base is `feature/mmio-i2c-controller`, not `main`.
+- The run's library guard passed: 13 required library files, 54 instruction entries (40 RV32I including FENCE + 8 RV32M + 6 Zicsr), 109 validation rows, synchronized CSV copies and valid internal README links.
+- Icarus passed FENCE, UART unit, I²C CPU/sensor-BFM/IRQ/MRET integration, and CPU-driven UART polling TX/RX (`0xA5` transmitted, `0x3C` received). The CPU UART polling test keeps `IRQ_EN=0`; it does not verify a UART ISR.
+- The seven successful jobs were Icarus simulation, Verilator lint, Yosys structural check, DII tandem reference, FPGA demo system, formal CSA invariant, and Sail RVFI-DII reference.
 ## Current status at a glance
 
 Implemented and digitally verified within bounded regressions: core RTL, 54-entry selected ISA matrix, Machine CSR/trap paths, RV32M arithmetic, I²C controller and CPU sensor-BFM flow, standalone UART MMIO, and CPU-driven UART polling TX/RX over the real top-level MMIO path.
@@ -33,4 +32,4 @@ Still open: UART Machine-mode ISR and simultaneous external/I²C/UART interrupt 
 
 ## Important evidence boundaries
 
-CI #719 validates the PR merge-test commit shown above. It is not a RISC-V ACT certification, complete formal proof of the core, physical sensor test, Intel Quartus Fitter/TimeQuest result, UART ISR test, or PC-host protocol test. Do not report the audit branch as merged into `main`.
+CI #728 validates the exact PR head listed above. These results belong to the draft audit branch, not to `main`. It is not a RISC-V ACT certification, complete formal proof of the core, physical sensor test, Intel Quartus Fitter/TimeQuest result, UART ISR test, or PC-host protocol test. Do not report the audit branch as merged into `main`.
