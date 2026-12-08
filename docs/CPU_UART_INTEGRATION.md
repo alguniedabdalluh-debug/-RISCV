@@ -41,4 +41,12 @@ Waveform: `build/cpu_uart_mmio.vcd`. Key signals include CPU PC/retirement, data
 
 The regression exercises CPU-driven UART polling and bidirectional digital serial traffic against a host BFM. It does **not** yet prove UART interrupt-service firmware, simultaneous IRQ-source arbitration, a PC application/protocol, physical UART cabling, or bare-metal C/GCC. Those remain separate acceptance items.
 
-**Initial repository status:** implementation added; exact-head CI result pending.
+## Verified CI evidence
+
+GitHub Actions CI #719 completed **7/7 jobs successfully** for PR #17's merge-test commit `da7fb978ad7861425690f9589f5cb18b4a420bef`, testing PR head `79faa291f2d4cb5774931efcc48ee1665e6a0a60` against base `4cad0633ea20a1fdc9f2eab4bcb1e8b1174295c7`.
+
+The Icarus job completed the firmware regeneration check, compiled `tb_cpu_uart_mmio`, and printed:
+
+`PASS CPU UART MMIO: firmware configured BAUD/CTRL, transmitted A5, received 3C through DATA polling, verified RX read-to-clear and stored the result in RAM`
+
+The VCD and simulation log were uploaded as artifact `iverilog-simulation-log` (ID `16141625064`). This confirms the polling TX/RX path only; it does not verify UART interrupt-service firmware or simultaneous interrupt arbitration.
