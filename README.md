@@ -2,15 +2,17 @@
 
 ## Latest repository verification — 2026-12-08 — PASS 7/7
 
-GitHub Actions [run #47947473234](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47947473234) completed **7/7 success** on the current repository head `568da33fb28e27e50b1c116c1e7d768d00581a94` in branch `feature/mmio-i2c-controller`.
+GitHub Actions [run #47951668551](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47951668551) completed **7/7 success** on the current branch head `a2d35218962a9e5f940186730335f7cb4e77843c` (`feature/mmio-i2c-controller`).
 
-This commit is a documentation/workflow release marker after the RTL payload below; no processor or I2C RTL changed after that payload. CI #653 repeated the full regression and confirmed:
+This head completes the reproducible project-library snapshot: all documents referenced by the repository README are included, including ADR-002, ADR-003, deep audit, and source/verification status.
+
+The CI run confirmed:
 - 53-instruction architecture guard (39 selected RV32I + 8 RV32M + 6 Zicsr).
-- Library guard: 11 required files, 102 validation rows, exact source/library CSV synchronization, and all internal README links resolving.
-- Icarus full-core tests and I2C standalone + CPU/sensor integration.
+- Library guard: 11 required files, 102 validation rows, exact CSV synchronization, all internal README links resolving.
+- Icarus full-core regressions, I2C standalone protocol and CPU/sensor integration.
 - Strict Verilator lint, FPGA demo, Formal CSA, Yosys, direct DUT/Sail DII, Sail RVFI-DII.
 
-Last RTL-changing payload: `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`, verified by CI #626 (7/7): [run #47941355536](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47941355536). CI #648 and #653 subsequently re-ran the suite on documentation/workflow synchronization commits.
+Last RTL-changing payload remains `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`, verified by CI #626 PASS 7/7: https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47941355536. CI #658 and #659 only updated documentation/artifact contents; no RTL changes occurred after that payload.
 
 
 ## Latest RTL exact-head verification — 2026-12-08 — PASS 7/7
