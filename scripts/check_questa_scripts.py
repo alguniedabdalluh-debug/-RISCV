@@ -52,7 +52,7 @@ for name in SCRIPTS:
         fail(f"missing script: {path.relative_to(ROOT)}")
         continue
     source = path.read_text(encoding="utf-8")
-    for required in ("file mkdir build", "transcript file build/", "onerror", "onElabError", "onbreak", "quit"):
+    for required in ("file mkdir build", "transcript file build/", "onerror", "onbreak", "quit"):
         if required not in source:
             fail(f"{name}: missing required command/text: {required}")
 
@@ -65,7 +65,7 @@ for name in SCRIPTS:
                 fail(f"run_all.do: missing child script {child}")
         continue
 
-    for required in ("run -all", "vsim -wlf build/", "onfinish final", "transcript file \"\"", "regexp -nocase", "PASS"):
+    for required in ("run -all", "vsim -wlf build/", "onElabError", "onfinish final", "transcript file \"\"", "regexp -nocase", "PASS"):
         if required not in source:
             fail(f"{name}: missing required command/text: {required}")
 
