@@ -93,3 +93,8 @@ vsim -c -do quartus_simulation/sim/questa/run_all.do
 ## 7. حماية الفروع
 
 كل التغييرات في هذا التدقيق استهدفت `audit/engineering-audit-2026-12-08` فقط. لم يُجر تعديل على `main` ولم يتم دمج PR #17.
+
+
+## تحديث تحقق CI #728 — 8 ديسمبر 2026
+
+اجتاز الرأس `15e3f5ac80d77656c32b2e558b37bb8effb00e1c` فحص GitHub Actions #728 جميع الوظائف 7/7. وفي Icarus job اجتازت خطوة `Validate Questa DO scripts and repository-relative dependencies`؛ وهذا **فحص ساكن للسكريبتات واعتمادياتها فقط**، وليس ترجمة أو تشغيل Questa. ما زالت أوامر `vlog` و`vsim` الفعلية ومراجعة WLF الناتج وQuartus Analysis & Synthesis/Fitter/TimeQuest غير مثبتة.
