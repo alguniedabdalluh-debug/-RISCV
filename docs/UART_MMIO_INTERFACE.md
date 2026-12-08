@@ -9,7 +9,7 @@
 
 The UART is a synthesizable, memory-mapped, full-duplex serial peripheral with 8N1 framing. It is now instantiated in the board-neutral RV32 top and its interrupt output is combined with external and I²C interrupt levels. The standalone UART testbench passes on CI #712.
 
-Important distinction: the unit-level UART function and RTL top-level hookup are verified. The current CPU/I²C top test leaves UART RX idle-high and checks idle TX/no spurious UART IRQ. It does not yet issue UART register transactions from CPU firmware. Therefore CPU-to-UART software integration, UART ISR handling by the CPU, and PC-host communication are still open.
+Important distinction: the unit-level UART function and RTL top-level hookup are verified. In addition, `tb_cpu_uart_mmio.sv` runs the production core and top-level decoder, configures UART through CPU MMIO, transmits `0xA5`, receives `0x3C` from a host BFM, reads DATA to clear RX_VALID, and stores PASS in RAM. This polling integration passed CI #719 and was revalidated in CI #735 on exact head `b885156d42ad8f397b3326707949beabf37e46b0`. UART Machine-mode ISR, simultaneous IRQ-source servicing and PC-host protocol/client remain open.
 
 ## 2. Top-level pins and address decode
 
@@ -141,12 +141,12 @@ CI #711 on the preceding UART top-integration candidate failed with `Minimum-div
 
 ## 7. Required next tests (not yet passed)
 
-1. CPU firmware writes CTRL/BAUD_DIV/IRQ_EN/DATA through the real core MMIO path and confirms transmitted serial waveform.
-2. Serial BFM injects a byte; CPU observes RX_VALID, reads DATA, and validates the byte and read-to-clear behavior.
-3. CPU receives UART IRQ in Machine mode, identifies UART source, services/clears it, executes MRET and avoids immediate re-trap.
-4. TX_DONE IRQ, framing-error IRQ, overrun IRQ and error W1C are checked through the CPU's CSR/trap path.
-5. Simultaneous external, I²C and UART IRQ tests verify source identification/clearing and no interrupt starvation.
-6. Host-side PC program/protocol test is added only after the registration form's PC-interface meaning and protocol are confirmed.
+1. **PASS — CPU UART polling TX/RX:** real CPU MMIO configures CTRL/BAUD_DIV, transmits `0xA5`, receives `0x3C`, reads DATA, clears RX_VALID and writes a RAM PASS marker. Revalidated in CI #735.
+2. **PASS — host BFM polling path:** cycle-accurate 8N1 stimulus/observation is integrated with the real top-level UART pins.
+3. **OPEN — UART Machine-mode ISR:** CPU must accept RX/TX/error IRQ, identify UART source, service/clear it, execute MRET and avoid immediate re-trap.
+4. **OPEN — interrupt causes via CPU:** TX_DONE IRQ, framing-error IRQ, overrun IRQ and error W1C must be checked through the CPU CSR/trap path.
+5. **OPEN — simultaneous sources:** external, I²C and UART IRQ tests must verify source identification/clearing and no lost or starved event.
+6. **OPEN — PC-host application:** only after the registration form's PC-interface meaning and protocol are confirmed.
 
 Until those tests pass, report UART as **unit-tested and top-integrated**, not as a fully software-validated PC communication subsystem.
 
@@ -158,4 +158,9 @@ The generated 26-word RV32I firmware (`scripts/make_uart_mmio_demo.py`, `firmwar
 
 The test also checks UART configuration, CPU registers, sticky error flags, IRQ inactivity while IRQ_EN is zero, and absence of unexpected traps. Reproduction commands and the VCD signal list are in `docs/CPU_UART_INTEGRATION.md`.
 
-**Status at this commit:** test, firmware and CI workflow step added; waiting for the first exact-head CI result. This does not yet cover Machine-mode UART ISR or simultaneous interrupt sources.
+**Verified status:** CPU-driven polling integration PASS in CI #719 and exact-head CI #735. It does not cover Machine-mode UART ISR or simultaneous interrupt sources.
+
+
+## 9. Latest exact-head system integration evidence — CI #735
+
+Run [48007225836](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48007225836) passed 7/7 jobs on exact PR head `b885156d42ad8f397b3326707949beabf37e46b0`. Icarus revalidated CPU-driven UART polling TX/RX; `IRQ_EN=0`, so this is not UART ISR evidence. The CPU/I²C sensor-BFM/IRQ/W1C/MRET integration also passed. The combined top-level interrupt remains a single signal `ext_irq | i2c_irq | uart_irq`; multi-source arbitration is not yet proven.

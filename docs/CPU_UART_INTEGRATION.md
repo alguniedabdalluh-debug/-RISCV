@@ -43,10 +43,10 @@ The regression exercises CPU-driven UART polling and bidirectional digital seria
 
 ## Verified CI evidence
 
-GitHub Actions CI #719 completed **7/7 jobs successfully** for PR #17's merge-test commit `da7fb978ad7861425690f9589f5cb18b4a420bef`, testing PR head `79faa291f2d4cb5774931efcc48ee1665e6a0a60` against base `4cad0633ea20a1fdc9f2eab4bcb1e8b1174295c7`.
+GitHub Actions CI #719 first proved the polling regression. It was revalidated on exact PR head `b885156d42ad8f397b3326707949beabf37e46b0` by CI #735, which completed **7/7 jobs successfully**.
 
 The Icarus job completed the firmware regeneration check, compiled `tb_cpu_uart_mmio`, and printed:
 
 `PASS CPU UART MMIO: firmware configured BAUD/CTRL, transmitted A5, received 3C through DATA polling, verified RX read-to-clear and stored the result in RAM`
 
-The VCD and simulation log were uploaded as artifact `iverilog-simulation-log` (ID `16141625064`). This confirms the polling TX/RX path only; it does not verify UART interrupt-service firmware or simultaneous interrupt arbitration.
+The CI #735 run uploaded the simulation log and waveform artifacts under `iverilog-simulation-log`. The confirmed scope remains the polling TX/RX path only; it does not verify UART interrupt-service firmware or simultaneous interrupt arbitration.
