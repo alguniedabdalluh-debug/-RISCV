@@ -1,9 +1,9 @@
 # حالة التنفيذ الهندسية — RV32IM Graduation Project
 **آخر تحديث موثق:** 8 ديسمبر 2026  
 **الفرع:** `audit/engineering-audit-2026-12-08`  
-**آخر رأس اجتاز CI الكامل (RTL + توثيق):** `6b0b7681a8aaaa1875fadf616100797636ef4529` — CI #716، 7/7  
-**آخر commit غيّر RTL:** `285795d3a08d552b491615224ece41e24faffa61`، وأعيد اختبار RTL دون تغيير في #716  
-**Latest full CI:** #714 — 7/7 jobs PASS  
+**آخر تحقق CI كامل لفرع PR:** CI #719 — 7/7 على merge-test commit `da7fb978ad7861425690f9589f5cb18b4a420bef` (PR head `79faa291f2d4cb5774931efcc48ee1665e6a0a60`).  
+**آخر تحديث RTL:** لا تغيير RTL في CI #719؛ أضيف اختبار تكامل CPU↔UART polling وتحديثات توثيق/CI.  
+**Latest full CI:** #719 — 7/7 jobs PASS  
 **Prior UART RX recovery CI:** #712 — 7/7 jobs PASS  
 **PR:** #17 Draft / Open / Not merged
 
@@ -11,9 +11,9 @@
 
 ## 1. الخلاصة التنفيذية
 
-يوجد الآن أساس RTL رقمي متقدم لمعالج 32-bit single-cycle RV32IM مع Zicsr وMachine-mode traps/interrupts، وذاكرة محلية وMMIO I²C وUART. أضيفت FENCE إلى النواة، وصارت مصفوفة ISA تحتوي 54 تعليمة (40 RV32I و8 RV32M و6 Zicsr). تمت إضافة UART MMIO مستقلة وربطها بطبقة النظام ودمج IRQ. CI #712 ينجح 7/7 وتظهر سجلاته PASS صريحة لـFENCE وUART unit وCPU/I²C sensor integration.
+يوجد أساس RTL رقمي لمعالج 32-bit single-cycle RV32IM مع Zicsr وMachine-mode traps/interrupts وذاكرة محلية وMMIO I²C وUART. مصفوفة ISA تضم 54 مدخلاً (40 RV32I و8 RV32M و6 Zicsr). CI #719 نجح 7/7، ويتضمن سجل Icarus اختبارات FENCE وUART unit وCPU/I²C sensor integration واختبار CPU-driven UART polling TX/RX.
 
-المشروع **ليس مكتمل المطابقة بعد**؛ لا يوجد بعد PC-host protocol/client مثبت، ولا CPU firmware end-to-end لـUART، ولا تطبيق C bare-metal مبني عبر RISC-V GCC. لا يوجد إثبات تشغيل فعلي على FPGA أو حساس مادي، وهذا المسار اختياري وفق استمارة التسجيل.
+المشروع **ليس مكتمل المطابقة بعد**؛ لا يوجد بعد PC-host protocol/client مثبت، ولا UART Machine-mode ISR أو اختبار simultaneous IRQ sources، ولا تطبيق C bare-metal مبني عبر RISC-V GCC. لا يوجد إثبات تشغيل فعلي على FPGA أو حساس مادي، وهذا المسار اختياري وفق استمارة التسجيل.
 
 ## 2. حالة وحدات النظام
 
@@ -26,7 +26,7 @@
 | Machine traps/interrupts | CSR وmtvec/mepc/mcause/mtval/mstatus/mie/mip ومسار MRET؛ ext_irq متزامن | trap/interrupt regressions، وCPU/I²C integration يثبت ISR/W1C/MRET | مثبت للمسارات المختبرة؛ تعدد مصادر IRQ وUART ISR لم يكتمل |
 | I²C controller | MMIO controller مع START/Repeated START/STOP، ACK/NACK، clock stretching، timeout، IRQ/W1C | Standalone I²C BFM + CPU sensor integration؛ القيمة 0x5A وصلت إلى x5 | ناجح في المحاكاة الرقمية مع Sensor BFM |
 | UART peripheral | 8N1 TX/RX، LSB-first، baud divider، status، error flags، IRQ/W1C، RX synchronizer/recovery | `tb/tb_uart_mmio.sv` وPASS UART في CI #712 | ناجح كاختبار وحدة |
-| CPU ↔ UART MMIO | UART decode في top عند `0x40000100..0x40000114` وقراءة/كتابة MMIO تمرر للطرفية | compile/lint/Yosys/top regression، لكن TB النظام الحالي لا يبرمج UART من برنامج CPU | جزئي؛ يلزم اختبار برنامج CPU |
+| CPU ↔ UART MMIO | برنامج RV32I يهيئ BAUD/CTRL، يرسل `0xA5`، يستقبل `0x3C`، يقرأ DATA ويفحص status ويكتب RAM markers | `tb_cpu_uart_mmio.sv` وCI #719 PASS؛ IRQ_EN=0 | polling TX/RX مثبت رقمياً؛ ISR والتزامن بين IRQ ما زالا مفتوحين |
 | PC host interface | لم يعتمد بروتوكول/صياغة الواجهة بعد | لا يوجد PC client أو رسالة/تسلسل طلب/استجابة معتمد | غير مكتمل |
 | C bare-metal/GCC | صورة I²C demo ذات 66 كلمة مولدة بأداة تعليمات خاصة | لا يوجد بناء C بواسطة RISC-V GCC مثبت في المستودع الحالي | غير مكتمل |
 | waveforms | توجد VCDs لاختبارات مختارة؛ CI يحفظ أدلة سجلات/محاكاة | testbenches وCI؛ يجب تنظيم artifact catalog موحد | جزئي / يحتاج فهرسة تسليم نهائية |
@@ -58,7 +58,11 @@
 
 الإعداد الافتراضي 50 MHz/115200 baud ينتج divider مقرباً يساوي 434 دورة/bit. الصيغة 8 data bits، LSB first، no parity، one stop bit (8N1). لا توجد FIFO أو DMA أو RTS/CTS أو parity أو variable stop bits. التفاصيل الدقيقة في `docs/UART_MMIO_INTERFACE.md`.
 
-## 5. أدلة CI #712
+## 5. أدلة CI #719
+
+التشغيل: https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48000108577 — 7/7 jobs PASS. اختبارات Icarus تضمنت FENCE، UART standalone، I²C CPU/sensor/IRQ، وCPU UART polling (`TX=0xA5`, `RX=0x3C`, RX read-to-clear، RAM PASS marker). Sail/DII: 45 smoke instructions و70 extended RV32I events.
+
+## 5A. الأدلة السابقة CI #712
 
 التشغيل: https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47983125982
 
@@ -101,6 +105,10 @@ CI #711 على المرشح السابق فشل في minimum-divider RX لأن �
 
 هذا status يخص مشروع التخرج RV32IM 32-bit فقط. مشروع 16-bit/14-opcode مستقل تماماً ويجب إبقاؤه خارج هذا المستودع ومصفوفاته. لا تخلط ملفات RTL أو تقارير الاختبار أو ISA بينهما.
 
+
+## Documentation/library guard — CI #719
+
+تم التحقق من integrity guard في Icarus job على PR merge-test commit: 13 required files، 54 ISA entries، ومصفوفة validation متزامنة بعد تحديث row 108. مصفوفة المصدر والنسخة العربية يجب أن تبقيا متطابقتين، ويعاد فحصهما في CI التالي.
 
 ## Documentation/library guard after the current audit edits
 
