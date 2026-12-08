@@ -179,6 +179,25 @@ jobs:
         run: |
           set -o pipefail
           vvp build/rv32_mmio_i2c_demo_sim | tee build/rv32_mmio_i2c_demo.log
+
+      - name: Regenerate and verify CPU UART polling firmware
+        run: |
+          python3 scripts/make_uart_mmio_demo.py
+          git diff --exit-code -- firmware/uart_mmio_demo.hex
+      - name: Compile CPU-driven UART MMIO polling integration
+        run: |
+          iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_cpu_uart_mmio \
+            -o build/cpu_uart_mmio_sim \
+            rtl/rv32m_booth_radix4.sv \
+            rtl/rv32im_zicsr_singlecycle_core.sv \
+            rtl/i2c_master_mmio.sv \
+            rtl/uart_mmio.sv \
+            rtl/rv32_mmio_i2c_demo_top.sv \
+            tb/tb_cpu_uart_mmio.sv
+      - name: Run CPU firmware UART TX/RX polling regression
+        run: |
+          set -o pipefail
+          vvp build/cpu_uart_mmio_sim | tee build/cpu_uart_mmio.log
       - name: Upload simulation log
         if: always()
         uses: actions/upload-artifact@v4
@@ -201,6 +220,11 @@ jobs:
             build/i2c_mmio.log
             build/rv32_mmio_i2c_demo.vcd
             build/rv32_mmio_i2c_demo.log
+            build/cpu_uart_mmio.log
+            build/cpu_uart_mmio.vcd
+            firmware/uart_mmio_demo.hex
+            scripts/make_uart_mmio_demo.py
+            tb/tb_cpu_uart_mmio.sv
             tb/tb_i2c_master_mmio.sv
             tb/tb_uart_mmio.sv
             tb/tb_i2c_default_divider.sv
@@ -217,6 +241,8 @@ jobs:
             docs/IMPLEMENTATION_STATUS.md
             docs/ARCHITECTURE_AND_INTERFACE.md
             docs/I2C_MMIO_INTERFACE.md
+            docs/UART_MMIO_INTERFACE.md
+            docs/CPU_UART_INTEGRATION.md
             docs/ENGINEERING_CHANGELOG_2026-12-08_I2C.md
             docs/PROJECT_HANDOFF_2026-12-08.md
             docs/ADR-002_ASYNC_MEMORY_FPGA_FEASIBILITY.md
@@ -236,7 +262,10 @@ jobs:
             firmware/demo.hex
             firmware/i2c_mmio_demo.hex
             firmware/i2c_mmio_demo.S.md
+            firmware/uart_mmio_demo.hex
             scripts/make_i2c_mmio_demo.py
+            scripts/make_uart_mmio_demo.py
+            tb/tb_cpu_uart_mmio.sv
             tb/tb_top.sv
             tb/tb_fence.sv
             tb/tb_fpga_demo_top.sv

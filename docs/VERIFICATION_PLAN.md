@@ -64,3 +64,9 @@ Yosys generic structure is not Quartus fitting evidence.
 ## 6. CI release discipline
 
 Every code/document guard change must be checked on the exact resulting commit SHA. Read job logs; do not infer PASS details from green badge alone. Keep failures and explain fixes. No PR merge or `main` state may be claimed unless GitHub confirms it.
+
+## 7. CPU-driven UART polling integration
+
+The standalone UART unit regression is now complemented by `tb/tb_cpu_uart_mmio.sv`, which executes a deterministic 26-instruction RV32I image on the production CPU/top. CPU firmware configures BAUD_DIV/CTRL, transmits 0xA5, polls TX_DONE, receives 0x3C from a cycle-accurate host BFM, polls RX_VALID, reads DATA, validates read-to-clear and stores a PASS marker in RAM. The script regenerates the instruction image and checks the branch targets before CI runs the test.
+
+Initial implementation status: pending exact-head CI. UART Machine-mode ISR and simultaneous source behavior remain separate gaps.

@@ -138,3 +138,13 @@ assign core_irq = ext_irq | i2c_irq | uart_irq;
 6. تطبيق PC-client وبروتوكول host لا يبدآن قبل اعتماد معنى PC interface وتفاصيل بروتوكوله مع المشرف.
 
 حتى اجتياز هذه الاختبارات لا توصف UART بأنها تكامل PC كامل؛ توصف بأنها طرفية مستقلة ناجحة ومربوطة في top.
+
+## 8. CPU-driven polling integration regression
+
+A new full-system regression has been added in `tb/tb_cpu_uart_mmio.sv`. Unlike the standalone UART test, it runs an instruction image through the production single-cycle CPU and the real top-level MMIO decoder.
+
+The generated 26-word RV32I firmware (`scripts/make_uart_mmio_demo.py`, `firmware/uart_mmio_demo.hex`) writes BAUD_DIV and CTRL, transmits byte `0xA5`, polls TX_DONE, receives a host-BFM byte `0x3C), polls RX_VALID, reads DATA and checks read-to-clear, compares the received byte, then records the result in data RAM. The BFM samples the actual top-level TX pin and drives the RX pin with 8N1 timing.
+
+The test also checks UART configuration, CPU registers, sticky error flags, IRQ inactivity while IRQ_EN is zero, and absence of unexpected traps. Reproduction commands and the VCD signal list are in `docs/CPU_UART_INTEGRATION.md`.
+
+**Status at this commit:** test, firmware and CI workflow step added; waiting for the first exact-head CI result. This does not yet cover Machine-mode UART ISR or simultaneous interrupt sources.
