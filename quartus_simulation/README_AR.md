@@ -41,7 +41,7 @@ vsim -c -do quartus_simulation/sim/questa/run_fpga_demo.do
 python3 scripts/check_questa_scripts.py
 ```
 
-هذا الفحص يتحقق من وجود ملفات RTL وtestbench وfirmware المشار إليها، ومن تطابق أسماء وحدات الاختبار مع الـtop-level المحدد في ملفات DO. **لا يشغّل Questa ولا يثبت توافق الـscripts مع إصدار المحاكي**؛ يلزم تشغيل الأمر السابق في بيئة Questa فعلية للحصول على دليل محاكاة.
+هذا الفحص يتحقق من وجود ملفات RTL وtestbench وfirmware المشار إليها، ومن تطابق أسماء وحدات الاختبار مع الـtop-level المحدد في ملفات DO. **لا يشغّل Questa ولا يثبت توافق الـscripts مع إصدار المحاكي**؛ يلزم تشغيل الأمر السابق في بيئة Questa فعلية للحصول على دليل محاكاة. راجع [تقرير التدقيق الساكن لملفات Questa](../docs/QUESTA_SCRIPT_REVIEW_AR.md) لتفاصيل الاعتماديات والقيود.
 
 ## حالة التحقق الحالية
 
