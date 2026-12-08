@@ -24,8 +24,14 @@ module i2c_master_mmio #(
   output logic        sda_drive_low,
   output logic        irq
 );
-  localparam integer HALF_PERIOD_RAW = CLK_HZ / (2 * I2C_HZ);
-  localparam integer DEFAULT_DIVIDER = (HALF_PERIOD_RAW > 1) ? (HALF_PERIOD_RAW - 1) : 1;
+  // The divider counter advances while divider_count < clkdiv_reg, so each
+  // half-period is (CLKDIV + 1) system-clock cycles. Use ceiling division:
+  // floor division can make a non-integral target frequency run too fast.
+  localparam integer SAFE_I2C_HZ = (I2C_HZ > 0) ? I2C_HZ : 1;
+  localparam integer HALF_PERIOD_CYCLES =
+      (CLK_HZ + (2 * SAFE_I2C_HZ) - 1) / (2 * SAFE_I2C_HZ);
+  localparam integer DEFAULT_DIVIDER =
+      (HALF_PERIOD_CYCLES > 2) ? (HALF_PERIOD_CYCLES - 1) : 1;
 
   typedef enum logic [4:0] {
     ST_IDLE, ST_ACTIVE_IDLE,
