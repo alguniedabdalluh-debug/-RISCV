@@ -26,7 +26,7 @@ foreach script $scripts {
 foreach script $scripts {
   set child_log "build/[file rootname [file tail $script]].driver.log"
   puts "=== START: $script ==="
-  if {[catch {exec vsim -c -onfinish final -do $script > $child_log 2>@1} result]} {
+  if {[catch {exec vsim -c -do $script > $child_log 2>@1} result]} {
     puts stderr "FAIL: $script"
     puts stderr "Questa returned an error: $result"
     puts stderr "Inspect child output: $child_log"
