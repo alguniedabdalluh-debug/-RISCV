@@ -1,23 +1,16 @@
 # Source and verification status
 
-Updated: 2026-12-07
+Updated: 2026-12-08
 
-## Latest completed exact-head CI — PASS 7/7
+## Latest repository and RTL states
 
-The latest full all-green verification is [GitHub Actions #47869449123](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47869449123), exact source head `df7508073bdb5c285a3704c8b8209915a65ad85c`, **7/7 jobs successful**.
+- Current repository head: `a2d35218962a9e5f940186730335f7cb4e77843c`, branch `feature/mmio-i2c-controller`.
+- Latest completed full CI: [#659](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47951668551), **7/7 successful** on the exact repository head above.
+- Last RTL-changing payload: `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`, [CI #626](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47941355536), 7/7 successful. Subsequent changes through #659 are documentation/workflow/artifact synchronization only.
+- CI #659 library guard: 11 required files, 53 instruction rows (39 selected RV32I, 8 RV32M, 6 Zicsr), 102 validation rows, source/library CSV copies synchronized, all README internal links resolve.
+- CI #659 Icarus explicitly passed standalone I2C MMIO protocol regression and CPU/MMIO/I2C/sensor BFM integration. Firmware generator emitted 66 instructions; the CPU receives 0x5A into x5, handles peripheral IRQ, W1C-clears DONE and returns by MRET.
+- All seven jobs passed: Icarus, FPGA demo, strict Verilator lint, Formal Booth CSA invariant, Yosys structural, direct DUT/Sail DII tandem, Sail RVFI-DII replay.
 
-- ISA guard: 53 unique operations (39 selected RV32I, 8 RV32M, 6 Zicsr); FENCE excluded; MRET outside the count.
-- Full-core RV32I ALU: 190,000 results (10,000 vectors for each of ten R-type and nine I-type operations).
-- Full-core RV32M: 100,000 results (12,500 operand pairs through each of the eight operations).
-- Decoder known-state fuzz: 10,000 deterministic random 32-bit instructions; monitored control/data/address/state stayed known; x0 remained zero; faulting instructions had no register/CSR/memory side effects.
-- Booth multiplier: 401,024 signedness comparisons.
-- Direct DUT/Sail 0.13.1 DII tandem: 26,238 matching instruction events.
-- Direct DII campaign: 512 random ALU/M instructions across four seeds; 2,048 random pairs × six branch conditions; 1,024 unique memory words and 1,024 distinct nonzero payloads; 2,058-instruction EndOfTrace reset probe reread all 1,024 words.
-- DII corpus assertion confirmed all 53 selected instruction encodings are actually present; MRET is tested as additional control behavior.
-- RISC library integrity CI assertion passed: 10 files, 53 instructions, 85 validation entries, synchronized source/library CSVs, and all local README links resolve.
-- All jobs passed: Icarus, Verilator, Yosys, direct Sail/DII, Sail trace replay, FPGA demo, and Booth CSA invariant.
-
-PR #12 and prerequisite PRs #8/#10/#11 remain Draft and unmerged. No RTL changes were made in the documentation/library sync after this tested head; any new head must be treated as unverified until its own CI completes.
 
 ## Active RTL
 
