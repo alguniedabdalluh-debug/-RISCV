@@ -10,6 +10,23 @@
 
 > Read this file first when continuing the project in a new conversation. Do not assume unmerged Draft PRs are part of main. Do not claim physical FPGA completion.
 
+## Official registration-form scope — read before any FPGA planning
+
+The approved 2026/2027 form states that a DE10-Lite FPGA prototype connected to a physical sensor is **optional** and conditional on hardware availability. Do not treat board purchase, Quartus Fitter/TimeQuest, SOF generation, programming, or physical sensor measurement as mandatory graduation acceptance gates.
+
+Mandatory work is: synthesizable 32-bit RV32IM RTL; complete RV32I base plus RV32M; Machine-mode hardware interrupts; PC control interface; UART debugging/data transfer; verified testbenches/waveforms for CPU, interrupts and peripherals; and a bare-metal C application built using RISC-V GCC for RV32IM.
+
+Current checked evidence exposes four core gaps that must remain visible:
+- FENCE is excluded from the 39-instruction RV32I subset, so full RV32I is not yet met.
+- No UART RTL/testbench was found in the checked repository tree.
+- The PC control interface is not identified in the RTL; its intended protocol needs definition.
+- No C application built with RISC-V GCC is present; the current 66-instruction I²C demonstration is a purpose-built firmware image, not GCC-built C.
+
+I²C itself has a tested digital path through MMIO and a stateful sensor BFM, including peripheral IRQ, ISR/W1C and MRET. This is not a physical sensor result. Generic Yosys checks support RTL synthesis readiness, but no Intel board fit is required by the form.
+
+See [the official requirement-to-evidence matrix](APPROVED_FORM_REQUIREMENTS_2026-12-08.md). Historical board-related plans remain as optional engineering notes, not acceptance criteria.
+
+
 ## 0. Latest repository and verification snapshot
 
 GitHub Actions #671 (run `47953609231`) completed **7/7 PASS** on exact head `4cad0633ea20a1fdc9f2eab4bcb1e8b1174295c7` in branch `feature/mmio-i2c-controller`.
@@ -247,7 +264,7 @@ Other older files referenced in the earlier project conversation — \`معاد�
 - I2C v1 excludes multi-controller arbitration, 10-bit addressing, bus-clear, FIFO/DMA, slave mode, SMBus PEC and Fast-mode physical timing validation.
 - The MMIO interface is intentionally zero-wait/combinational-read. No wait/ready protocol exists.
 
-## 10. Next work — ordered release gates
+## 10. Next work — required core deliverables and optional FPGA extension
 
 ### Gate A — document and repository closure
 - Synchronize README, implementation status, architecture notes, project library docs, validation matrix and artifacts with exact SHA #626.
@@ -267,17 +284,24 @@ Other older files referenced in the earlier project conversation — \`معاد�
 - Determine board pull-ups, external pull-up resistance/capacitance, level shifting, and reset wiring.
 - Run real bus tests with logic analyzer/oscilloscope.
 
-### Gate D — FPGA mapping and timing
-- Select exact FPGA board and part number; do not assume DE10-Lite/DE0-Nano until verified and within the user's board budget/shipping.
-- Build device-specific QSF with actual pins, I/O standards and clock.
-- Run Quartus Analysis & Synthesis, Fitter and TimeQuest.
+### Optional Gate D — FPGA mapping and timing (not mandatory under the official form)
+- Only if the team chooses the optional prototype: select an exact FPGA board and part number; do not assume DE10-Lite/DE0-Nano until verified and available.
+- Optional only: build device-specific QSF with actual pins, I/O standards and clock.
+- Optional only: run Quartus Analysis & Synthesis, Fitter and TimeQuest.
 - Inspect asynchronous memory mapping, logic cell count, worst path, slack, I2C pad timing, CDC and reset.
-- Generate .sof and program the physical board.
+- Optional only: generate .sof and program the physical board.
 
-### Gate E — project validation package
-- Add a full firmware sensor demonstration with terminal/LED results from real hardware.
-- Archive Quartus reports, project files, bitstream hash, board photos, and waveform traces.
-- Finalize Arabic/English report and defense material after actual physical evidence exists.
+### Gate E — required project validation package
+- Build and run a bare-metal C program using the RV32IM RISC-V GCC toolchain; the current generated instruction demo is not a substitute.
+- Implement and verify UART debugging/data transfer.
+- Define and implement the required PC control interface.
+- Complete RV32I base coverage, including FENCE, and update the synchronized instruction matrix.
+- Archive testbench logs and VCD waveforms for the CPU, machine interrupts, I²C and UART/PC interfaces.
+- Finalize the Arabic/English report against the official requirement matrix.
+
+### Optional hardware prototype package
+- Only if the team elects the optional FPGA prototype: collect Quartus reports, project files, bitstream hash, board photos, physical sensor results and measured bus waveforms.
+- Absence of these hardware artifacts does not block the core project acceptance under the approved form.
 
 ## 11. Reproducibility / commands
 
@@ -295,7 +319,7 @@ The firmware generator rewrites its output file. CI checks that the regenerated 
 
 ## 12. New-session instruction
 
-Start from this handoff and inspect the exact branch/head/CI links above. Then read \`docs/IMPLEMENTATION_STATUS.md\`, \`docs/ARCHITECTURE_AND_INTERFACE.md\`, \`docs/I2C_MMIO_INTERFACE.md\`, and \`docs/VALIDATION_TEST_MATRIX.csv\`. Do not ask the user to re-confirm already established project scope or repository permission. Do not declare local Quartus/board success from GitHub CI. Continue with Gate A, then Gate B; do not merge any Draft PR automatically.
+Start from this handoff and inspect the exact branch/head/CI links above. Then read \`docs/APPROVED_FORM_REQUIREMENTS_2026-12-08.md\`, \`docs/IMPLEMENTATION_STATUS.md\`, \`docs/ARCHITECTURE_AND_INTERFACE.md\`, \`docs/I2C_MMIO_INTERFACE.md\`, and \`docs/VALIDATION_TEST_MATRIX.csv\`. Do not ask the user to re-confirm already established project scope or repository permission. Do not declare local Quartus/board success from GitHub CI. Continue with Gate A, then Gate B; do not merge any Draft PR automatically.
 
 
 ## Appendix A — source-based standards notes

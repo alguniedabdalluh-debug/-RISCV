@@ -12,7 +12,20 @@ A later v20260915 Unprivileged manual is visible from third-party hosted RISC-V 
 
 The exact module versions used for the active baseline are RV32I 2.1, M 2.0, and Zicsr 2.0 (ratified). The privilege baseline is Machine ISA 1.13. The selected profile is a deliberately bounded implementation, not a full implementation of every extension listed in the full manual.
 
-## Project instruction profile
+## Official-form RV32IM completion note — 2026-12-08
+
+The approved project form requires the **base integer instruction set in full** as part of RV32IM. The current implementation profile is narrower:
+
+- 39 selected RV32I instructions; **FENCE is excluded** from the matrix.
+- Eight RV32M instructions are listed.
+- Six Zicsr instructions are listed for the machine-mode CSR/trap implementation.
+- MRET is additional machine-control behavior.
+
+Therefore the present 53-row matrix is a development profile, not completion of the full RV32I base required by the form. Do not label it fully compliant RV32IM. FENCE must be legally decoded and its architectural ordering semantics honored and tested before full RV32I claims are made. Because this is a single-cycle in-order design, a no-extra-state implementation may be possible only if it preserves the required memory/I/O ordering; this must be justified in the RTL and tests, not assumed.
+
+FENCE.I is an instruction from Zifencei and is separate from the base RV32I FENCE requirement. The form does not by itself require FENCE.I.
+
+## Current development instruction profile (not yet full-form completion)
 
 - 39 selected RV32I instructions, excluding FENCE.
 - Eight RV32M instructions: MUL, MULH, MULHSU, MULHU, DIV, DIVU, REM, REMU.

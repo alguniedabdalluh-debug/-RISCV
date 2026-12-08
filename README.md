@@ -1,3 +1,22 @@
+# RISC-V Graduation Project
+
+> **المرجع الحاكم:** استمارة مشروع التخرج الرسمية 2026/2027. النموذج على لوحة FPGA DE10-Lite والحساس المادي اختياريان صراحةً، وليسا شرطاً لقبول المخرجات الأساسية.
+
+## متطلبات المشروع الرسمية — خلاصة الحالة
+
+| المتطلب | التصنيف | الحالة الحالية |
+|---|---|---|
+| RV32IM 32-bit RTL قابل للتوليف | أساسي | نواة RTL وفحوص Yosys/Verilator موجودة؛ يجب إكمال فجوة FENCE قبل ادعاء RV32I كامل |
+| Machine-mode hardware interrupts | أساسي | مسار المقاطعة/CSR/MRET وتكامل I²C IRQ مختبر رقمياً |
+| I²C sensor communication | أساسي | تكامل MMIO/I²C مع Sensor BFM واختبارات وموجات VCD |
+| PC control interface | أساسي | غير مثبت؛ يلزم تحديد المقصود والبروتوكول |
+| UART debug/data | أساسي | لا توجد وحدة UART مثبتة في المصدر المفحوص |
+| Testbenches + waveforms | أساسي | توجد اختبارات ومحاكاة وVCD وCI |
+| Bare-metal C عبر RISC-V GCC | أساسي | لم يثبت بعد؛ صورة 66 تعليمة الحالية ليست ناتج GCC لبرنامج C |
+| DE10-Lite + حساس مادي | **اختياري** | تجربة مستقبلية عند توفر العتاد فقط |
+
+التفاصيل والأدلة وخطة الإغلاق في [مصفوفة متطلبات الاستمارة الرسمية](docs/APPROVED_FORM_REQUIREMENTS_2026-12-08.md).
+
 ## Latest PR verification — 2026-12-08 — PASS 7/7
 
 GitHub Actions [run #700]( https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47971177199 ) completed **7/7 PASS** for PR #17 on the exact audit-branch head `4a1315b6e971838289a1d282456fe4ad5accf5f4`. The run used GitHub's pull-request merge candidate with base `feature/mmio-i2c-controller`; it did not merge the change into `main`.
@@ -39,7 +58,11 @@ This is digital simulation and generic structural/lint evidence. It is **not** Q
 - Intel Quartus is the intended FPGA toolchain.
 - FPGA board/device remain unselected.
 
-## Current RTL and FPGA demo
+## Official-form compliance snapshot
+
+The current selected instruction matrix contains 39 RV32I instructions because FENCE is excluded, plus eight RV32M and six Zicsr operations; MRET is additional. This is not yet the full RV32I base required by the form. The current tracked source tree also has no verified UART implementation, PC host-control interface, or C program built with RISC-V GCC. The I²C sensor BFM integration is verified in digital simulation. See [the full acceptance matrix](docs/APPROVED_FORM_REQUIREMENTS_2026-12-08.md).
+
+## Current RTL and optional FPGA demo
 
 - `rtl/rv32im_zicsr_singlecycle_core.sv`: selected RV32I, RV32M, Zicsr, machine traps/interrupts, and MRET.
 - `rtl/rv32m_booth_radix4.sv`: combinational radix-4 Booth multiplier for MUL/MULH/MULHSU/MULHU.
@@ -66,13 +89,25 @@ Verified on this exact head:
 This is simulation/lint/generic-structure evidence. It is **not** Quartus Analysis & Synthesis, Fitter, TimeQuest, a device utilization/Fmax report, a generated `.sof`, or physical board programming.
 
 
+## Required completion gates (from the official form)
+
+1. Complete the full RV32I base instruction set, including FENCE, and keep RV32M operations covered.
+2. Implement and verify a synthesizable UART path for debugging/data transfer.
+3. Resolve and implement the required PC control interface after defining its protocol.
+4. Build and run at least one bare-metal C program using the RV32IM RISC-V GCC toolchain.
+5. Organize acceptance testbenches, VCD waveforms and logs against every required deliverable.
+
+**Do not add physical FPGA programming to this mandatory list.** RTL synthesizability is mandatory; DE10-Lite fitting, TimeQuest, SOF generation, board programming and a physical sensor are part of the optional prototype only.
+
 ## Normative ISA baseline
 
 The active reference is RISC-V Ratified Specifications Library v20260120 (RV32I 2.1, M 2.0, Zicsr 2.0, Machine ISA 1.13). The instruction matrix is the source of truth.
 
-## FPGA release gates
+## Optional FPGA prototype (not a core acceptance gate)
 
-After selecting an exact board/device within the USD 140 total budget including shipping to Yemen: run Quartus Analysis & Elaboration, Analysis & Synthesis, Fitter, and TimeQuest; verify memory implementation and utilization; assign board-derived pins, I/O standards, and clock constraints; generate `.sof`; program and physically test. None of the device-specific stages is claimed complete.
+The official graduation form marks the Intel DE10-Lite prototype and physical sensor connection as **optional and conditional on hardware availability**. The mandatory requirement is synthesizable RTL plus the required simulation and software evidence. No board selection, Quartus Fitter/TimeQuest, SOF generation, or physical programming is required to claim completion of the core academic scope.
+
+If the team elects to produce the optional prototype, use a separately tracked plan: select an exact device, add board-level pin/clock/I/O constraints and bidirectional open-drain pads for I²C, then run Quartus Analysis & Synthesis, Fitter, TimeQuest, generate SOF and test with a physical sensor. Never describe these optional stages as completed unless their artifacts exist.
 
 ## Important limits
 
