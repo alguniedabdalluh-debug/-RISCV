@@ -1,8 +1,8 @@
 # حالة التنفيذ الهندسية — RV32IM Graduation Project
 **آخر تحديث موثق:** 8 ديسمبر 2026  
 **الفرع:** `audit/engineering-audit-2026-12-08`  
-**آخر رأس اجتاز CI الكامل (RTL + توثيق):** `6d1e7918096d505891ca28a9eec6d653df31282f` — CI #714، 7/7  
-**آخر commit غيّر RTL:** `285795d3a08d552b491615224ece41e24faffa61`، وأعيد اختبار RTL دون تغيير في #714  
+**آخر رأس اجتاز CI الكامل (RTL + توثيق):** `6b0b7681a8aaaa1875fadf616100797636ef4529` — CI #716، 7/7  
+**آخر commit غيّر RTL:** `285795d3a08d552b491615224ece41e24faffa61`، وأعيد اختبار RTL دون تغيير في #716  
 **Latest full CI:** #714 — 7/7 jobs PASS  
 **Prior UART RX recovery CI:** #712 — 7/7 jobs PASS  
 **PR:** #17 Draft / Open / Not merged

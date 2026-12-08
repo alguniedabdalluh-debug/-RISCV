@@ -1,6 +1,6 @@
 # Engineering Handoff — RISC-V RV32IM Graduation Project
 **Snapshot date:** 8 December 2026  
-**Latest fully CI-verified SHA (RTL + docs/library):** `6d1e7918096d505891ca28a9eec6d653df31282f` (CI #714, 7/7)  
+**Latest fully CI-verified SHA (RTL + docs/library):** `6b0b7681a8aaaa1875fadf616100797636ef4529` (CI #716, 7/7)  
 **Last RTL-changing commit:** `285795d3a08d552b491615224ece41e24faffa61` (UART RX recovery fix; unchanged RTL rerun successfully in #714)  
 **Branch:** `audit/engineering-audit-2026-12-08`  
 **Latest CI:** #714 — 7/7 success — run ID `47988426973`  

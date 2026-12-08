@@ -1,9 +1,9 @@
 # Source and verification status — current audited snapshot
 **Updated:** 8 December 2026  
 **Branch:** `audit/engineering-audit-2026-12-08`  
-**Latest fully CI-verified SHA (RTL + docs/library):** `6d1e7918096d505891ca28a9eec6d653df31282f` — CI #714 7/7  
+**Latest fully CI-verified SHA (RTL + docs/library):** `6b0b7681a8aaaa1875fadf616100797636ef4529` — CI #716 7/7  
 **Last RTL-changing commit:** `285795d3a08d552b491615224ece41e24faffa61` (retested by #714)  
-**Latest full CI #714:** [7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47988426973)  
+**Latest full CI #714:** [7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47989439066)  
 **Preceding UART/FENCE CI #712:** [7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47983125982)  
 **PR #17:** Draft/Open/Not merged; base `feature/mmio-i2c-controller`, not `main`.
 
