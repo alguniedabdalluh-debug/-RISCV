@@ -1,4 +1,4 @@
-\`timescale 1ns/1ps
+`timescale 1ns/1ps
 
 module tb_irq_source_concurrency;
   localparam logic [31:0] ISR_PC = 32'h80000200;
