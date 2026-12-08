@@ -1,4 +1,4 @@
-> **تقرير تأسيسي تاريخي:** هذا التدقيق أُنجز في مرحلة أقدم قبل تحديث مصفوفة التعليمات إلى 54 وتعزيز I²C/UART. أي حديث هنا عن قائمة 53 أو عدد 39 RV32I أو عدم تشغيل الأدوات يجب فهمه وفق تاريخ التقرير وSHA الخاص به، لا كحالة حالية. الحالة الأحدث موثقة في `IMPLEMENTATION_STATUS.md` و`ISA_BASELINE.md` و`PROJECT_HANDOFF_2026-12-08.md` (CI #712، 54 تعليمات، UART unit PASS، I²C integration PASS). لا تزال GCC/PC host/CPU-UART software integration gates مفتوحة.
+> **تقرير تأسيسي تاريخي:** هذا التدقيق أُنجز قبل إدراج FENCE وتوسيع اختبارات I²C/UART. أي حديث هنا عن قائمة 53 أو عدد 39 RV32I أو غياب UART هو لقطة تاريخية لا الحالة الحالية. الحالة الحالية: 54 مدخلاً (40 RV32I تشمل FENCE + 8 RV32M + 6 Zicsr)، واجتاز رأس PR #17 `15e3f5ac80d77656c32b2e558b37bb8effb00e1c` تشغيل CI #728 بنتيجة 7/7. اختبار CPU-UART polling TX/RX أصبح ناجحاً؛ تبقى UART ISR، واجهة PC/بروتوكولها، وتطبيق C bare-metal عبر GCC. DE10-Lite والحساس الفعلي اختياريان. راجع `IMPLEMENTATION_STATUS.md` و`ISA_BASELINE.md` و`PROJECT_HANDOFF_2026-12-08.md`.
 
 # التقرير الهندسي المرحلي — RISC-V 32-bit مع I2C MMIO
 
