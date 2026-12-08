@@ -6,9 +6,9 @@
 
 - التاريخ: 8 ديسمبر 2026.
 - فرع التدقيق: `audit/engineering-audit-2026-12-08`.
-- آخر رأس اجتاز CI كاملاً (RTL + مكتبة): `6b0b7681a8aaaa1875fadf616100797636ef4529`، CI #716 — **7/7 PASS**.
-- آخر تعديل RTL جوهري: `285795d3a08d552b491615224ece41e24faffa61`، وأعيد تشغيل RTL على الرأس الحالي.
-- سجل Icarus في CI #714 يؤكد PASS FENCE وPASS UART MMIO وPASS تكامل CPU/MMIO/I²C/الحساس/المقاطعة.
+- آخر رأس اجتاز CI كاملاً (RTL + مكتبة): `15e3f5ac80d77656c32b2e558b37bb8effb00e1c`، CI #728 — **7/7 PASS**.
+- آخر تعديل RTL وظيفي: `285795d3a08d552b491615224ece41e24faffa61` (UART RX recovery)؛ الرأس الحالي يضيف تصحيح regression للأولوية والتوثيق.
+- سجل Icarus في CI #728 يؤكد PASS FENCE وUART MMIO وCPU/MMIO/I²C/الحساس/المقاطعة وCPU-driven UART polling (TX=0xA5، RX=0x3C، read-to-clear، RAM PASS marker؛ IRQ_EN=0).
 - طلب PR #17 ما زال Draft وغير مدمج؛ لا تنسب هذا الرأس إلى `main`.
 - مصفوفة ISA: **54 مدخلاً** = 40 RV32I (تشمل FENCE) + 8 RV32M + 6 Zicsr. MRET خارج العد، وFENCE.I غير مدعوم لأنه من Zifencei.
 
@@ -34,7 +34,7 @@
 | RV32I + RV32M RTL | موجود، وFENCE أضيفت واجتازت CI #712 |
 | Machine-mode interrupt | مسار CPU/I²C مثبت؛ اختبار UART ISR وتزامن المصادر مطلوب |
 | I²C | تكامل رقمي مع Sensor BFM ناجح |
-| UART | طرفية مستقلة واختبارها ناجح وربط top موجود؛ اختبار CPU software لم يكتمل |
+| UART | اختبار الوحدة وربط top وتكامل CPU polling TX/RX ناجحة؛ اختبار UART ISR والتزامن بين مصادر IRQ ما زالا مفتوحين |
 | PC host interface | لم يحدد البروتوكول بعد |
 | Bare-metal C عبر RISC-V GCC | غير مكتمل؛ صورة demo الحالية ليست C/GCC |
 | FPGA/حساس مادي | اختياري وفق الاستمارة، ولم ينفذ |
