@@ -1,5 +1,5 @@
 <PARSED TEXT FOR SHEET: 1 / 1 TABS
-TAB NAME: INSTRUCTION_MATRIX_53.csv>
+TAB NAME: INSTRUCTION_MATRIX_54.csv>
 index,group,type,instruction,architectural_operation,commit_timing,test_focus,notes
 0,RV32I-selected,R-type,ADD,rd = rs1 + rs2 (mod 2^32),Register-file write and PC update at one active edge,"zero, all ones, sign boundary, shift amount 0/1/31, x0 destination",
 1,RV32I-selected,R-type,SUB,rd = rs1 - rs2 (mod 2^32),Register-file write and PC update at one active edge,"zero, all ones, sign boundary, shift amount 0/1/31, x0 destination",

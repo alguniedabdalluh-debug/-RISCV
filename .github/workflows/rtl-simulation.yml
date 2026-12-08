@@ -180,6 +180,8 @@ jobs:
           path: |
             build/*.log
             build/retirement_trace.csv
+            build/fence.log
+            build/fence.vcd
             build/trap_retirement_trace.csv
             build/rv32i_extended_trace.csv
             build/memory_access_faults.log

@@ -51,11 +51,11 @@ def main() -> int:
     # The library's instruction matrix must be an exact, clean copy of the
     # repository source-of-truth matrix (after stripping spreadsheet metadata).
     source_header, source_isa = csv_rows(ROOT / "docs/INSTRUCTION_MATRIX_54.csv")
-    library_header, library_isa = csv_rows(LIB / "مصفوفة_التعليمات_53.csv")
+    library_header, library_isa = csv_rows(LIB / "مصفوفة_التعليمات_54.csv")
     if source_header != library_header or source_isa != library_isa:
-        raise AssertionError("RISC library instruction matrix has drifted from docs/INSTRUCTION_MATRIX_53.csv")
+        raise AssertionError("RISC library instruction matrix has drifted from docs/INSTRUCTION_MATRIX_54.csv")
     if len(library_isa) != 54:
-        raise AssertionError(f"RISC library must contain exactly 53 instruction rows, found {len(library_isa)}")
+        raise AssertionError(f"RISC library must contain exactly 54 instruction rows, found {len(library_isa)}")
     counts = Counter(row["group"] for row in library_isa)
     if counts != Counter({"RV32I-selected": 40, "RV32M": 8, "Zicsr": 6}):
         raise AssertionError(f"RISC library instruction group counts mismatch: {counts}")

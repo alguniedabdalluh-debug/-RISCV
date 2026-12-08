@@ -44,11 +44,11 @@ def main() -> int:
     matrix = Path("docs/INSTRUCTION_MATRIX_54.csv")
     rows = load_rows(matrix)
     if len(rows) != 54:
-        raise AssertionError(f"Expected exactly 53 ISA rows, found {len(rows)}")
+        raise AssertionError(f"Expected exactly 54 ISA rows, found {len(rows)}")
 
     indices = [int(row["index"]) for row in rows]
-    if indices != list(range(53)):
-        raise AssertionError("Instruction matrix indices must be the unique sequence 0..52")
+    if indices != list(range(54)):
+        raise AssertionError("Instruction matrix indices must be the unique sequence 0..53")
 
     actual: dict[str, set[str]] = {group: set() for group in EXPECTED}
     for row in rows:
