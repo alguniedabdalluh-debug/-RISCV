@@ -1,9 +1,9 @@
 # Source and verification status — current audited snapshot
 **Updated:** 8 December 2026  
 **Branch:** `audit/engineering-audit-2026-12-08`  
-**Latest exact-head CI #733:** PR head `41847b77d71e0a04d6c52cd132e2f2460dd10551` — 7/7 jobs PASS; run ID `48006277764`  
-**Latest RTL status:** no executable RTL changes after exact-head CI #728; the new head is documentation-only and CI #733 reran all RTL checks successfully.  
-**Latest exact-head CI #733:** [7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48006277764)  
+**Latest exact-head CI #735:** PR head `b885156d42ad8f397b3326707949beabf37e46b0` — 7/7 jobs PASS; run ID `48007225836`  
+**Latest RTL status:** no executable RTL changes after CI #728; subsequent edits changed comments/documentation only. CI #735 reran all RTL checks successfully on exact head `b885156d42ad8f397b3326707949beabf37e46b0`.  
+**Latest exact-head CI #735:** [7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48007225836)  
 **Previous full CI #718:** [7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47996657132)  
 **PR #17:** Draft/Open/Not merged; base `feature/mmio-i2c-controller`, not `main`.
 
@@ -95,4 +95,8 @@ The current PR #17 head `15e3f5ac80d77656c32b2e558b37bb8effb00e1c` passed all se
 
 ## Exact-head update — CI #733
 
-The current PR #17 head `9b7f631eb33b0fec5a12d58411e090c6d0c35179` passed all seven workflow jobs in run [48006277764](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48006277764). Icarus confirmed the fetch-fault-over-MEI regression, FENCE, UART unit, CPU/I²C sensor-BFM/IRQ/MRET integration and CPU UART polling TX/RX. The UART polling program runs with `IRQ_EN=0`; this does not close the UART ISR requirement. The current head is still Draft/Open/Not merged and based on `feature/mmio-i2c-controller`, not `main`.
+CI #733 run `48006277764` validated exact PR head `41847b77d71e0a04d6c52cd132e2f2460dd10551` and passed all seven jobs. This run did not validate later documentation commit `9b7f631eb33b0fec5a12d58411e090c6d0c35179`. Icarus confirmed the fetch-fault-over-MEI regression, FENCE, UART unit, CPU/I²C sensor-BFM/IRQ/MRET integration and CPU UART polling TX/RX. The UART polling program runs with `IRQ_EN=0`; this does not close the UART ISR requirement.
+
+## Exact-head update — CI #735
+
+The current PR #17 head `b885156d42ad8f397b3326707949beabf37e46b0` passed all seven workflow jobs in run [48007225836](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48007225836). Icarus confirmed the fetch-fault-over-MEI regression, FENCE, UART unit, CPU/I²C sensor-BFM/IRQ/MRET integration and CPU UART polling TX/RX. The library guard passed 13 required files, 54 instructions and 109 validation rows with synchronized CSV copies. The UART polling program runs with `IRQ_EN=0`; UART ISR remains open. PR #17 remains Draft/Open/Not merged and based on `feature/mmio-i2c-controller`.

@@ -1,9 +1,9 @@
 # حالة التنفيذ الهندسية — RV32IM Graduation Project
 **آخر تحديث موثق:** 8 ديسمبر 2026  
 **الفرع:** `audit/engineering-audit-2026-12-08`  
-**آخر تحقق CI كامل للرأس الحالي:** CI #733 — 7/7 على PR head `41847b77d71e0a04d6c52cd132e2f2460dd10551` (run ID `48006277764`).  
-**آخر تعديل RTL وظيفي:** إصلاح UART RX recovery في commit `285795d3a08d552b491615224ece41e24faffa61`. الرأس الحالي أضاف تصحيحاً لاختبار أولوية trap/IRQ وتحديثات التوثيق؛ لا يضيف وحدة RTL جديدة.  
-**Latest full CI:** #733 — 7/7 jobs PASS  
+**آخر تحقق CI كامل للرأس الحالي:** CI #735 — 7/7 على PR head `b885156d42ad8f397b3326707949beabf37e46b0` (run ID `48007225836`).  
+**آخر تعديل RTL وظيفي:** سياسة fetch-access-fault-over-MEI في commit `b7553ae2921cbff50ad063b47a86a230ec1375f3`؛ وتم تصحيح توقيت الاختبار في `15e3f5ac80d77656c32b2e558b37bb8effb00e1c`. تحديثات `9b7f...` و`b885...` توثيقية/تعليقات فقط ولا تغير منطق RTL التنفيذي.  
+**Latest full CI:** #735 — 7/7 jobs PASS  
 **Prior UART RX recovery CI:** #712 — 7/7 jobs PASS  
 **PR:** #17 Draft / Open / Not merged
 
@@ -11,7 +11,7 @@
 
 ## 1. الخلاصة التنفيذية
 
-يوجد أساس RTL رقمي لمعالج 32-bit single-cycle RV32IM مع Zicsr وMachine-mode traps/interrupts وذاكرة محلية وMMIO I²C وUART. مصفوفة ISA تضم 54 مدخلاً (40 RV32I و8 RV32M و6 Zicsr). CI #733 نجح 7/7 على الرأس الحالي. سجل Icarus يثبت fetch-fault-over-MEI priority، وFENCE وUART unit وCPU/I²C sensor integration وCPU-driven UART polling TX/RX. حارس المكتبة تحقق من 13 ملفاً، و54 مدخلاً ISA، و109 صفوف تحقق مع تزامن نسخ CSV.
+يوجد أساس RTL رقمي لمعالج 32-bit single-cycle RV32IM مع Zicsr وMachine-mode traps/interrupts وذاكرة محلية وMMIO I²C وUART. مصفوفة ISA تضم 54 مدخلاً (40 RV32I و8 RV32M و6 Zicsr). CI #735 نجح 7/7 على الرأس الحالي. سجل Icarus يثبت fetch-fault-over-MEI priority، وFENCE وUART unit وCPU/I²C sensor integration وCPU-driven UART polling TX/RX. حارس المكتبة تحقق من 13 ملفاً، و54 مدخلاً ISA، و109 صفوف تحقق مع تزامن نسخ CSV.
 
 المشروع **ليس مكتمل المطابقة بعد**؛ لا يوجد بعد PC-host protocol/client مثبت، ولا UART Machine-mode ISR أو اختبار simultaneous IRQ sources، ولا تطبيق C bare-metal مبني عبر RISC-V GCC. لا يوجد إثبات تشغيل فعلي على FPGA أو حساس مادي، وهذا المسار اختياري وفق استمارة التسجيل.
 
@@ -124,10 +124,10 @@ CI #714 on head `6d1e7918096d505891ca28a9eec6d653df31282f` verified the updated 
 - The seven completed jobs: `iverilog-simulation`, `verilator-lint`, `yosys-structural-check`, `dii-tandem-reference`, `fpga-demo-system`, `formal-csa-invariant`, and `sail-rvfi-dii-reference`.
 - This is bounded CI evidence only. It does not establish a UART ISR, PC-host protocol, RISC-V GCC C application, ACT certification, actual Questa/Quartus execution, FPGA fit/timing or physical sensor operation.
 
-## Latest exact-head checkpoint — CI #733
+## Latest exact-head checkpoint — CI #735
 
-- PR #17 head: `41847b77d71e0a04d6c52cd132e2f2460dd10551`; branch remains Draft/Open/Not merged; base `feature/mmio-i2c-controller`.
-- GitHub Actions run [#733 / 48006277764](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48006277764): **7/7 jobs PASS**.
+- PR #17 head: `b885156d42ad8f397b3326707949beabf37e46b0`; branch remains Draft/Open/Not merged; base `feature/mmio-i2c-controller`.
+- GitHub Actions run [#735 / 48007225836](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48007225836): **7/7 jobs PASS** on the exact head.
 - Icarus `tb_trap_csr.sv`: PASS for synchronous traps, misalignment, CSR read-only protection, MRET, vectored interrupt and the tested fetch-fault-over-MEI project tie-break. The test checks cause 1 and `mepc=mtval=PC`; the retirement monitor recorded 264 events (239 retired, 25 traps).
 - Icarus also passed FENCE, UART unit, I²C CPU/sensor-BFM/IRQ/MRET integration, and CPU-driven UART polling (`0xA5` TX, `0x3C` RX, read-to-clear, RAM PASS; `IRQ_EN=0`).
 - The library guard passed 13 required files, 54 instruction entries and 109 validation rows with synchronized CSV copies.
