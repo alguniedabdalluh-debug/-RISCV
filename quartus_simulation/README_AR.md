@@ -1,31 +1,69 @@
 # حزمة إعداد Quartus ومحاكاة Questa
 
-هذه الحزمة أُضيفت على فرع التدقيق فقط، ولا تعدّل RTL أو فرع main.
+هذه الحزمة موجودة على فرع التدقيق فقط. لم يتم تعديل ملفات RTL أو دمج أي تغيير في `main`.
 
-## تشغيل Questa
+## متطلبات التشغيل
+
+- Questa Intel FPGA Starter Edition أو Questa/ModelSim متوافق مع SystemVerilog.
+- صلاحية تشغيل المحاكي والترخيص المناسب لإصدارك.
+- تشغيل الأوامر من **جذر المستودع** حتى تُحل مسارات RTL وملفات firmware كما هي.
+- Python 3 لتشغيل فحص الاتساق الساكن الاختياري.
+
+## تشغيل الاختبارات
+
 من جذر المستودع:
+
 ```bash
 vsim -c -do quartus_simulation/sim/questa/run_all.do
 ```
 
-الـscript يشغّل:
-- `tb_i2c_master_mmio`
-- `tb_rv32_mmio_i2c_demo_top`
-- `tb_top`
-- `tb_fpga_demo_top`
+الاختبارات الأربعة التي يشغّلها الملف الرئيسي:
 
-توجد scripts منفصلة لكل اختبار في `sim/questa/`. يجب حفظ transcript وWLF/VCD وإصدار Questa بعد التشغيل الفعلي. هذه scripts لم يتم تنفيذها هنا، فلا تُعامل كدليل نجاح Questa.
+1. `tb_i2c_master_mmio` — اختبار وحدة I2C المستقلة.
+2. `tb_rv32_mmio_i2c_demo_top` — تكامل CPU + MMIO + I2C + نموذج الحساس.
+3. `tb_top` — اختبار CPU الموجّه مع retirement trace.
+4. `tb_fpga_demo_top` — اختبار النظام التجريبي المختصر وذاكرة ROM/RAM.
+
+يمكن تشغيل اختبار منفرد:
+
+```bash
+vsim -c -do quartus_simulation/sim/questa/run_i2c.do
+vsim -c -do quartus_simulation/sim/questa/run_integration.do
+vsim -c -do quartus_simulation/sim/questa/run_core_smoke.do
+vsim -c -do quartus_simulation/sim/questa/run_fpga_demo.do
+```
+
+تقوم ملفات DO بإنشاء `build/` تلقائيًا، والتحقق من وجود ملفات المصدر وملفات firmware قبل الترجمة، وحفظ Transcript منفصل وملف WLF لكل اختبار. كما تنتج بعض testbenches ملفات VCD وCSV الخاصة بها. المخرجات محلية ومضافة إلى `.gitignore`.
+
+## فحص الاتساق قبل تشغيل Questa
+
+```bash
+python3 scripts/check_questa_scripts.py
+```
+
+هذا الفحص يتحقق من وجود ملفات RTL وtestbench وfirmware المشار إليها، ومن تطابق أسماء وحدات الاختبار مع الـtop-level المحدد في ملفات DO. **لا يشغّل Questa ولا يثبت توافق الـscripts مع إصدار المحاكي**؛ يلزم تشغيل الأمر السابق في بيئة Questa فعلية للحصول على دليل محاكاة.
+
+## حالة التحقق الحالية
+
+- مراجعة ساكنة لمسارات الملفات واعتماديات الترجمة: أُنجزت.
+- إصلاح إنشاء مجلد `build/` وحفظ Transcript وWLF منفصل لكل اختبار: أُضيف إلى scripts.
+- فحص CI للاتساق الساكن: مضاف إلى workflow؛ ننتظر نتيجة تشغيل GitHub Actions على هذا التغيير.
+- تشغيل Questa الفعلي: **لم يُنفّذ بعد**؛ لا توجد في جلسة العمل الحالية أداة `vsim/vlog/vlib` ولا جهاز متصل عبر SentinelX ولا Droplet متاح. لا تُعامل هذه الحزمة على أنها اجتازت Questa قبل تشغيلها فعليًا.
 
 ## فتح Quartus
-افتح `quartus_simulation/quartus/RISCV_I2C_Demo.qpf`. المشروع محايد عن الجهاز، ويحدد top-level entity فقط ومصادر RTL. لا توجد DEVICE أو pin assignments أو I/O standards أو SDC لأن لوحة FPGA لم تُحدد بعد. لا تشغّل Fitter/TimeQuest قبل استكمال تلك الإعدادات.
 
-## تحذيرات معروفة
-- Icarus constant-select / @* sensitivity diagnostics في بعض مصفوفات CSA.
-- تحذير readmemh: صورة firmware تحوي 66 كلمة بينما ROM مجالها 128 كلمة.
-- واجهة الذاكرة combinational وقد تحتاج تقييمًا عند استخدام BRAM.
+افتح `quartus_simulation/quartus/RISCV_I2C_Demo.qpf`. المشروع محايد عن اللوحة ويحدد top-level ومصادر RTL. لا توجد `DEVICE` أو pin assignments أو I/O standards أو SDC لأن موديل اللوحة لم يُحسم. لا تشغّل Fitter أو TimeQuest ولا تولّد SOF قبل تحديد الجهاز وتوثيق القيود الفعلية.
 
-## الحالة المرجعية
+## تحذيرات تقنية معروفة
+
+- توجد رسائل Icarus غير قاتلة مرتبطة بـconstant-select و`always @*` في بعض مصفوفات CSA.
+- صورة firmware الخاصة بتكامل I2C تحوي 66 كلمة، بينما ROM الافتراضية 128 كلمة؛ بقية الكلمات تُهيّأ إلى NOP في wrapper.
+- واجهة ذاكرة المعالج combinational، ولذلك يجب تقييم قابلية التنفيذ على FPGA بعد اختيار الجهاز، خصوصًا من ناحية استنتاج BRAM.
+- محاكاة RTL الرقمية لا تثبت التوقيت الفيزيائي أو سلامة مستويات الجهد أو pull-up أو نجاح التوصيل على لوحة فعلية.
+
+## سجل CI المرجعي السابق
+
 CI #671 اجتاز 7/7 على commit `4cad0633ea20a1fdc9f2eab4bcb1e8b1174295c7`:
 https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47953609231
 
-لا يوجد دليل حتى هذه اللقطة على Quartus Fitter أو TimeQuest أو SOF أو برمجة لوحة فعلية.
+هذا سجل سابق لاختبارات Icarus/Verilator/Yosys/DII وغيرها، وليس نتيجة تشغيل Questa.
