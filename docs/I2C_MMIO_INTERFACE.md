@@ -72,6 +72,12 @@ The RTL does not drive a logic one onto either line. A board-specific wrapper mu
 
 SCL/SDA inputs pass through two-flop synchronizers before FSM sampling. Clock stretching is supported by releasing SCL and waiting for the synchronized input to become high, with a bounded TIMEOUT_CYCLES limit.
 
+The reset-loaded divider uses ceiling division:
+
+`HALF_PERIOD_CYCLES = ceil(CLK_HZ / (2 * I2C_HZ))`
+`DEFAULT_CLKDIV = max(1, HALF_PERIOD_CYCLES - 1)`
+
+The FSM counts while `divider_count < clkdiv_reg`, so each SCL half-period is `CLKDIV + 1` system-clock cycles. Ceiling division is intentional: floor division can make the generated SCL frequency exceed the requested I2C_HZ when the ideal half-period is non-integral. The divider is symmetric for low and high phases; clock stretching extends the high phase when the target holds SCL low.
 The configured demonstration uses:
 - system clock: 50 MHz
 - I2C rate target: 100 kHz Standard-mode
@@ -122,10 +128,18 @@ All seven jobs passed:
 The exact Icarus log contains:
 - \`PASS I2C MMIO master: masks/strobes, START/repeated START/STOP, 7-bit address W/R, byte scoreboard, 16 seeded writes, ACK/NACK, clock stretching, timeout, IRQ W1C and mid-byte reset\`
 - Seed: \`C0FFEE17\`, 16 pseudo-random payload bytes compared by the target BFM.
+- Active-byte timeout regression: SCL is stretched during an in-flight address byte; the controller must abort, release its drive-low outputs, clear BUS_ACTIVE, latch TIMEOUT/DONE, and permit a fresh START/STOP after the target releases SCL.
+- Default-divider arithmetic regression: 50 MHz/400 kHz yields divider 62, 50 MHz/100 kHz yields 249, and 1 MHz/100 kHz yields 4.
 - \`Wrote 66 instructions\` from the deterministic firmware generator.
 - \`PASS RV32 MMIO/I2C integration: CPU firmware, 7-bit sensor address, register pointer, repeated START, RXDATA, peripheral IRQ, ISR W1C and MRET\`.
 
 This establishes bounded digital simulation, lint and generic structural checks on this SHA. It is not exhaustive formal proof of the I2C FSM, a full-core formal proof, a vendor Quartus fit, or physical hardware validation.
+
+## 6A. Additional timing and timeout hardening (2026-12-08)
+
+The default divider now uses ceiling division to prevent overspeed for non-integral clock ratios. The integration wrapper also declares the number of initialized firmware words separately from ROM capacity; the 66-word demonstration image is loaded into the first 66 words of its 128-word ROM, whose remaining words stay NOP-filled. This removes the non-fatal short-image readmemh warning without shrinking the address aperture.
+
+The standalone I2C regression now covers timeout while a transaction is active, not only a stuck bus before START. It checks output release, sticky status/IRQ, W1C clearing, and successful START/STOP recovery after SCL is released. A dedicated divider regression covers exact and non-integral clock ratios.
 
 ## 7. Defect history retained for audit
 
