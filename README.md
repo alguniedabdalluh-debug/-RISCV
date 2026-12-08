@@ -7,7 +7,7 @@ This repository contains the 32-bit graduation-project RTL, verification environ
 ## Current verified snapshot — 8 December 2026
 
 - Audit branch: `audit/engineering-audit-2026-12-08`
-- Current branch HEAD: `db08937aac2aa71e05133dd114a162e7bba3ad66`
+- Latest completed verification snapshot: `db08937aac2aa71e05133dd114a162e7bba3ad66` (CI #749, 7/7). The later branch refreshes in this documentation update do not change RTL.
 - Latest completed exact-head verification: [CI #749 — 7/7 jobs PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48014136690).
 - PR #17 remains [Draft / Open / Not merged](https://github.com/alguniedabdalluh-debug/-RISCV/pull/17); its base is `feature/mmio-i2c-controller`, not `main`.
 - The CI library guard passed: 13 required library files, 54 instruction entries (40 RV32I including FENCE + 8 RV32M + 6 Zicsr), 110 validation rows, synchronized CSV copies and valid internal README links.
@@ -36,6 +36,6 @@ Still open: ISA-capability discovery for the deliberate `misa=0` implementation;
 
 ## Important evidence boundaries
 
-CI #749 validates the exact current audit-branch head `db08937aac2aa71e05133dd114a162e7bba3ad66`. These results belong to the draft audit branch, not to `main`. They are not a RISC-V ACT certification, complete formal proof of the core, physical sensor test, Intel Quartus Fitter/TimeQuest result, or FPGA bitstream/board operation. The FPGA-demo job is a digital simulation/structural target. Actual Questa `vlog/vsim` execution has not been established. The combined interrupt is a level OR, not a per-source priority controller or event FIFO. Do not report the audit branch as merged into `main`.
+CI #749 validated the documented snapshot `db08937aac2aa71e05133dd114a162e7bba3ad66`; later audit-branch commits in this refresh are documentation/matrix-only. These results belong to the draft audit branch, not to `main`. They are not a RISC-V ACT certification, complete formal proof of the core, physical sensor test, Intel Quartus Fitter/TimeQuest result, or FPGA bitstream/board operation. The FPGA-demo job is a digital simulation/structural target. Actual Questa `vlog/vsim` execution has not been established. The combined interrupt is a level OR, not a per-source priority controller or event FIFO. Do not report the audit branch as merged into `main`.
 
 The RTL deliberately returns zero from `misa`. Its CSR access behavior is tested, but the separate non-standard platform mechanism required for software capability discovery has not yet been specified. Do not replace `misa=0` with a nonzero value without an explicit architectural decision.
