@@ -198,6 +198,26 @@ jobs:
         run: |
           set -o pipefail
           vvp build/cpu_uart_mmio_sim | tee build/cpu_uart_mmio.log
+      - name: Regenerate and verify simultaneous IRQ-source firmware
+        run: |
+          python3 scripts/make_irq_concurrency_demo.py
+          git diff --exit-code -- firmware/irq_concurrency_demo.hex
+      - name: Compile simultaneous external, I2C and UART IRQ regression
+        run: |
+          iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_irq_source_concurrency \
+            -o build/irq_source_concurrency_sim \
+            rtl/rv32m_booth_radix4.sv \
+            rtl/rv32im_zicsr_singlecycle_core.sv \
+            rtl/i2c_master_mmio.sv \
+            rtl/uart_mmio.sv \
+            rtl/rv32_mmio_i2c_demo_top.sv \
+            tb/tb_rv32_mmio_i2c_demo_top.sv \
+            tb/tb_irq_source_concurrency.sv
+      - name: Run simultaneous external, I2C and UART IRQ regression
+        run: |
+          set -o pipefail
+          vvp build/irq_source_concurrency_sim | tee build/irq_source_concurrency.log
+
       - name: Upload simulation log
         if: always()
         uses: actions/upload-artifact@v4
@@ -223,8 +243,11 @@ jobs:
             build/cpu_uart_mmio.log
             build/cpu_uart_mmio.vcd
             firmware/uart_mmio_demo.hex
+            firmware/irq_concurrency_demo.hex
             scripts/make_uart_mmio_demo.py
+            scripts/make_irq_concurrency_demo.py
             tb/tb_cpu_uart_mmio.sv
+            tb/tb_irq_source_concurrency.sv
             tb/tb_i2c_master_mmio.sv
             tb/tb_uart_mmio.sv
             tb/tb_i2c_default_divider.sv
