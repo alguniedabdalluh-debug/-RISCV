@@ -4,13 +4,13 @@ Updated: 2026-12-08
 
 ## Latest repository and RTL states
 
-- Exact tested repository head: `0a162458653dcfe7e63c076c470e2259fc22e193`, branch `feature/mmio-i2c-controller`.
-- Latest full CI: [#665](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47952777341), **7/7 PASS** on that exact head.
-- Last RTL-changing payload: `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`, [CI #626](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47941355536), 7/7 PASS. Subsequent changes through #665 are docs/workflow/artifact updates only.
-- CI #665 library guard: 11 required files; 53 instruction rows (39 selected RV32I, 8 RV32M, 6 Zicsr); 102 validation rows; source/library CSV copies synchronized; all internal README links resolve.
-- Icarus log on #665 explicitly passed I2C standalone protocol and CPU/MMIO/I2C/sensor BFM integration. Firmware generator emitted 66 instructions; result 0x5A reached x5; peripheral IRQ, ISR W1C and MRET passed.
-- All seven jobs passed: Icarus, FPGA demo, strict Verilator lint, Formal Booth CSA invariant, Yosys structural, direct DUT/Sail DII tandem, Sail RVFI-DII replay.
-
+- Exact tested repository head: `4cad0633ea20a1fdc9f2eab4bcb1e8b1174295c7`, branch `feature/mmio-i2c-controller`.
+- Latest full CI: [#671](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47953609231), **7/7 PASS** on that exact head.
+- Last RTL-changing payload: `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`, [CI #626](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47941355536), 7/7 PASS. No RTL changes occurred after that payload through CI #671.
+- CI #671 confirms: 11 required library files, 53 instruction rows (39 selected RV32I, 8 RV32M, 6 Zicsr), 102 validation rows, synchronized CSV copies and valid internal links.
+- The I2C branch contains `rtl/i2c_master_mmio.sv`, `rtl/rv32_mmio_i2c_demo_top.sv`, standalone and CPU integration testbenches, a 66-instruction demonstration firmware image and a deterministic image generator.
+- Icarus standalone I2C and CPU/sensor-BFM end-to-end regressions passed; strict Verilator, Yosys, FPGA-demo, Formal CSA and both Sail/DII jobs also passed.
+- Development branch is unmerged. `main` remains at a separate earlier head and does not include the I2C integration.
 
 ## Active RTL
 

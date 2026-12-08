@@ -1,0 +1,96 @@
+{
+  "audit_date": "2026-12-08",
+  "repository": "alguniedabdalluh-debug/-RISCV",
+  "branch": "feature/mmio-i2c-controller",
+  "exact_head": "4cad0633ea20a1fdc9f2eab4bcb1e8b1174295c7",
+  "ci": {
+    "run_id": 47953609231,
+    "run_number": 671,
+    "result": "success",
+    "jobs": 7,
+    "url": "https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47953609231"
+  },
+  "last_rtl_change": {
+    "sha": "7bba5171672f4875fdb07d5ea5f517ccdcbff67a",
+    "ci_run_id": 47941355536,
+    "ci_run_number": 626,
+    "result": "success",
+    "jobs": 7
+  },
+  "main_at_audit": "3ebd421cc42d95a366114b762c5703d357612b34",
+  "isa": {
+    "selected_rv32i": 39,
+    "rv32m": 8,
+    "zicsr": 6,
+    "total": 53,
+    "fence_included": false,
+    "mret_counted": false
+  },
+  "library_guard": {
+    "required_files": 11,
+    "instruction_rows": 53,
+    "validation_rows": 102,
+    "csv_synchronized": true,
+    "readme_links_valid": true
+  },
+  "verification": {
+    "full_core_rv32i_alu_checks": 190000,
+    "full_core_rv32m_checks": 100000,
+    "booth_signedness_checks": 401024,
+    "decoder_random_words": 10000,
+    "i2c_seeded_write_bytes": 16,
+    "i2c_random_seed": "C0FFEE17",
+    "firmware_instructions": 66,
+    "seven_ci_jobs_passed": true
+  },
+  "integration": {
+    "sensor_7bit_address": "0x50",
+    "sensor_register": "0x02",
+    "sensor_value": "0x5A",
+    "cpu_destination": "x5",
+    "machine_external_interrupt_cause": "0x8000000B",
+    "isr_w1c": true,
+    "mret": true
+  },
+  "yosys_i2c": {
+    "structural_cells": 265,
+    "generic_synth_cells": 1368,
+    "structural_problems": 0,
+    "inferred_latches": 0
+  },
+  "vcd_scl": {
+    "median_low_us": 5,
+    "median_high_us": 5.04,
+    "estimated_frequency_khz": 99.6,
+    "measurement": "digital VCD only"
+  },
+  "local_checks": {
+    "python_instruction_guard": "PASS",
+    "python_library_guard": "PASS",
+    "snapshot_zip_crc": "PASS",
+    "snapshot_entries": 39,
+    "snapshot_uncompressed_bytes": 424411,
+    "local_hdl_simulators_available": false
+  },
+  "nonfatal_diagnostics": [
+    "Icarus constant-select sensitivity diagnostics",
+    "$readmemh 66-word image with a 128-word initialized ROM range"
+  ],
+  "limitations": [
+    "unmerged development branch; main does not include I2C",
+    "no Quartus fit/Fitter/TimeQuest/Fmax/SOF",
+    "no physical FPGA or sensor test",
+    "53 selected instructions are not full RV32IM compliance",
+    "Formal CSA proof is not full Booth/core equivalence",
+    "no official RISC-V ACT or upstream TestRIG vengine",
+    "I2C single-controller 7-bit profile; no multi-controller, 10-bit, bus-clear, FIFO/DMA, SMBus PEC"
+  ],
+  "artifacts": [
+    "project-risc-library-snapshot-CI671.zip",
+    "iverilog-simulation-log-CI671.zip",
+    "yosys-synthesis-reports-CI671.zip",
+    "fpga-demo-system-artifacts-CI671.zip",
+    "direct-dii-tandem-logs-CI671.zip",
+    "sail-rvfi-dii-reference-log-CI671.zip"
+  ]
+}

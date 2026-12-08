@@ -1,14 +1,15 @@
 # مكتبة مشروع RISC
 
-## أحدث رأس للمستودع — CI #665 نجاح 7/7
+## أحدث رأس للمستودع — CI #671 نجاح 7/7
 
-الرأس الذي اجتاز الاختبار: `0a162458653dcfe7e63c076c470e2259fc22e193`  
-GitHub Actions #665: https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47952777341
+الرأس الذي اجتاز الاختبار: `4cad0633ea20a1fdc9f2eab4bcb1e8b1174295c7` على الفرع `feature/mmio-i2c-controller`  
+GitHub Actions #671: https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47953609231
 
-اكتملت الوظائف السبع. سجل Icarus يؤكد حارس المكتبة: 11 ملفاً مطلوباً، 53 تعليمة (39/8/6)، 102 صف تحقق، تطابق CSV المصدر والمكتبة وسلامة الروابط. كما اجتازت I2C standalone، وتوليد Firmware من 66 تعليمة، وتكامل CPU والحساس الافتراضي والمقاطعة ISR/W1C/MRET. نجحت كذلك strict lint وYosys وFormal وFPGA demo وDII/Sail وSail RVFI-DII.
+اجتازت الوظائف السبع: Icarus وVerilator strict lint وYosys وFPGA demo simulation وFormal CSA وDII/Sail وSail RVFI-DII. سجل Icarus يؤكد مصفوفة 53 تعليمة (39/8/6)، و102 صف تحقق، واجتياز حارس المكتبة، واختبار I2C المستقل، وتوليد برنامج 66 تعليمة، وتكامل CPU/MMIO/I2C مع نموذج حساس أعاد القيمة 0x5A إلى x5 وخدمة المقاطعة ISR/W1C/MRET.
 
-آخر تغيير RTL هو SHA `7bba5171672f4875fdb07d5ea5f517ccdcbff67a` وقد اجتاز CI #626؛ لم يتغير RTL في تحديثات الوثائق والـartifact بعده. لا يوجد حتى الآن اختبار لوحة أو حساس مادي.
+**تنبيه حالة الفروع:** إضافة I2C موجودة في فرع التطوير وليست مدمجة في `main`. آخر تغيير RTL اجتاز CI #626 على SHA `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`؛ أما CI #671 فيتحقق من رأس التوثيق/المكتبة الأحدث دون تغيير RTL. لا توجد حتى الآن نتائج Quartus Fitter/TimeQuest أو ملف SOF أو تجربة لوحة/حساس مادي.
 
+التقرير العربي الكامل: [ENGINEERING_AUDIT_2026-12-08_AR.md](../docs/ENGINEERING_AUDIT_2026-12-08_AR.md).
 
 ## آخر تحقق لرأس RTL — 8 ديسمبر 2026 — نجاح 7/7
 

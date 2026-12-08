@@ -1,17 +1,10 @@
-# RISC-V Graduation Project
-
 ## Latest repository verification — 2026-12-08 — PASS 7/7
 
-GitHub Actions [run #47952777341](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47952777341) completed **7/7 success** on exact branch head `0a162458653dcfe7e63c076c470e2259fc22e193`.
+GitHub Actions [run #47953609231](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47953609231) completed **7/7 success** on exact branch head `4cad0633ea20a1fdc9f2eab4bcb1e8b1174295c7` in `feature/mmio-i2c-controller`.
 
-The run verified the complete library snapshot and repeated all RTL tests:
-- 53-instruction architecture guard (39 selected RV32I + 8 RV32M + 6 Zicsr).
-- Library guard: 11 required files, 102 validation rows, exact CSV synchronization, all README internal links resolving.
-- Icarus full-core regressions, standalone I2C protocol test and CPU/sensor integration.
-- Strict Verilator lint, FPGA demo, Formal CSA, Yosys, direct DUT/Sail DII, Sail RVFI-DII.
+This exact-head run passed Icarus simulation, strict Verilator lint, Yosys structural checks, FPGA demo simulation, formal Booth CSA invariant, direct DUT/Sail DII tandem, and Sail RVFI-DII replay. The Icarus log also passed the 53-instruction and 102-row library guards, standalone I2C protocol regression, 66-instruction firmware regeneration check, and CPU/MMIO/I2C/sensor-BFM integration.
 
-The last RTL-changing payload remains `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`, verified by CI #626 PASS 7/7. No RTL changes occurred after that payload; subsequent commits update only docs/workflow/artifacts.
-
+The latest RTL-changing payload remains `7bba5171672f4875fdb07d5ea5f517ccdcbff67a` (CI #626, 7/7); commits after it are documentation/workflow/artifact synchronization only. The I2C implementation is present on the development branch but **not merged into `main`**. See the [Arabic engineering audit](https://github.com/alguniedabdalluh-debug/-RISCV/blob/audit/engineering-audit-2026-12-08/docs/ENGINEERING_AUDIT_2026-12-08_AR.md) and [master handoff](docs/PROJECT_HANDOFF_2026-12-08.md).
 
 ## Latest RTL exact-head verification — 2026-12-08 — PASS 7/7
 

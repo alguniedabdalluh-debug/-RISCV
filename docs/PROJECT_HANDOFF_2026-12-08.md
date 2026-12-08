@@ -2,26 +2,26 @@
 **Last synchronized:** 2026-12-08  
 **Repository:** https://github.com/alguniedabdalluh-debug/-RISCV  
 **Active development branch:** `feature/mmio-i2c-controller`  
-**Latest exact repository head tested:** `0a162458653dcfe7e63c076c470e2259fc22e193`  
-**Latest CI:** [#665 — PASS 7/7](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47952777341)  
+**Latest exact repository head tested:** `4cad0633ea20a1fdc9f2eab4bcb1e8b1174295c7`  
+**Latest CI:** [#671 — PASS 7/7](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47953609231)  
 **Last RTL-changing payload:** `7bba5171672f4875fdb07d5ea5f517ccdcbff67a` — [CI #626 PASS 7/7](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47941355536)
 
 > Read this file first when continuing the project in a new conversation. Do not assume unmerged Draft PRs are part of main. Do not claim physical FPGA completion.
 
 ## 0. Latest repository and verification snapshot
 
-GitHub Actions #665 (run `47952777341`) completed **7/7 PASS** on exact branch head `0a162458653dcfe7e63c076c470e2259fc22e193`.
+GitHub Actions #671 (run `47953609231`) completed **7/7 PASS** on exact head `4cad0633ea20a1fdc9f2eab4bcb1e8b1174295c7` in branch `feature/mmio-i2c-controller`.
 
-The Icarus log explicitly confirms:
-- Project-library guard: 11 required files, 53 instruction rows (39 RV32I + 8 RV32M + 6 Zicsr), 102 validation rows, exact source/library CSV synchronization, all internal README links resolve.
-- Standalone I2C protocol regression PASS: register masks/strobes, START/repeated START/STOP, seven-bit address W/R, byte scoreboard, 16 seeded writes (`C0FFEE17`), ACK/NACK, clock stretching, timeout, IRQ W1C and mid-byte reset.
-- Firmware generator wrote 66 instructions and CI verified the image.
-- CPU/MMIO/I2C/sensor BFM integration PASS: sensor register value 0x5A reaches x5, peripheral IRQ is serviced, ISR clears DONE with W1C, MRET returns correctly.
+The seven successful jobs were Icarus simulation, strict Verilator lint, FPGA demo system, Yosys structural check, formal Booth CSA invariant, direct DUT/Sail DII tandem, and Sail RVFI-DII reference replay. The Icarus log explicitly confirms:
+- ISA guard: 53 unique instructions (39 selected RV32I, 8 RV32M, 6 Zicsr), with FENCE excluded and MRET outside the count.
+- Project-library guard: 11 required files, 53 instruction rows, 102 validation rows, synchronized CSV copies and valid internal README links.
+- Standalone I2C MMIO protocol regression: START/repeated START/STOP, 7-bit W/R addressing, ACK/NACK, clock stretching, timeout, IRQ W1C, reserved-bit masks, byte strobes, BUSY/configuration guards, 16 deterministic writes and reset during a byte.
+- Firmware regeneration produced 66 instructions and matched the checked-in HEX.
+- CPU/MMIO/I2C/sensor-BFM integration passed: sensor register `0x02` returned `0x5A` to `x5`; peripheral interrupt service, ISR W1C and MRET were checked.
 
-All seven jobs passed: Icarus simulation, FPGA demo, strict Verilator lint, Formal Booth CSA invariant, Yosys structural check, direct DUT/Sail DII tandem, and Sail RVFI-DII replay. The CI #665 artifact contains the current repository snapshot, Icarus wave/log archive, Yosys reports, FPGA demo artifacts, DII logs and Sail logs.
+Last RTL-changing payload: `7bba5171672f4875fdb07d5ea5f517ccdcbff67a` (CI #626, 7/7). Subsequent commits through CI #671 changed documentation/workflow/artifact synchronization only. The I2C implementation is on this development branch, not in `main`.
 
-The RTL itself last changed at `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`, verified by CI #626 (7/7). Commits #648, #653, #658, #659 and #665 after it are documentation/workflow/artifact synchronization only; no processor or I2C RTL changed after #626.
-
+The CI results establish bounded digital verification only. They do not establish Quartus fitting, timing closure, board pin/electrical integration, a generated `.sof`, or physical FPGA/sensor operation. See [the Arabic engineering audit](ENGINEERING_AUDIT_2026-12-08_AR.md).
 
 ## 1. Executive status
 

@@ -1,15 +1,15 @@
 # Implementation status — 2026-12-08
 
-## Latest repository head — CI #665 PASS 7/7
+## Latest repository head — CI #671 PASS 7/7
 
-- Exact tested branch head: `0a162458653dcfe7e63c076c470e2259fc22e193`
-- GitHub Actions #665 / run `47952777341`: [7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47952777341).
-- The latest commit updates project handoff, source status and Arabic library start page; no RTL changed after the last RTL payload below.
-- Last RTL-changing payload: `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`, CI #626 PASS 7/7.
-- CI #665 Icarus log explicitly confirms: library guard (11 files, 53 instructions, 102 validation rows, synchronized CSVs, README links valid); I2C standalone PASS; 66-instruction firmware generation; CPU/I2C/sensor integration PASS including peripheral IRQ, ISR W1C and MRET.
-- Other jobs all succeeded: strict Verilator lint, Formal CSA invariant, Yosys structural, compact FPGA demo, direct DUT/Sail DII, Sail RVFI-DII.
-- Physical FPGA/sensor tests remain unrun; no Quartus Fitter/TimeQuest/SOF or Fmax claim.
-
+- Exact tested branch head: `4cad0633ea20a1fdc9f2eab4bcb1e8b1174295c7` on `feature/mmio-i2c-controller`.
+- GitHub Actions #671 / run `47953609231`: [7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47953609231).
+- All seven jobs succeeded: Icarus simulation, strict Verilator lint, Yosys structural check, FPGA demo simulation, formal Booth CSA invariant, direct DUT/Sail DII tandem, and Sail RVFI-DII replay.
+- Icarus confirms the approved 53-instruction matrix (39 selected RV32I + 8 RV32M + 6 Zicsr), 102 validation rows, synchronized CSV copies and internal README links.
+- Standalone I2C protocol regression passed; generated 66-instruction firmware matched its source generator; CPU/MMIO/I2C/sensor BFM integration passed with sensor value `0x5A` written into `x5`, external interrupt service, W1C, and MRET.
+- Last RTL-changing payload: `7bba5171672f4875fdb07d5ea5f517ccdcbff67a` (CI #626, 7/7). No RTL changed after this payload through CI #671.
+- The branch remains separate from `main`; no device-specific Quartus fit, TimeQuest timing, SOF or physical sensor/board test is claimed.
+- Full traceable assessment: [ENGINEERING_AUDIT_2026-12-08_AR.md](ENGINEERING_AUDIT_2026-12-08_AR.md).
 
 ## Latest RTL verified payload — 2026-12-08 — PASS 7/7
 
