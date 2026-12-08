@@ -20,10 +20,10 @@ SCRIPTS = [
     "run_fpga_demo.do",
 ]
 EXPECTED_TOPS = {
-    "run_i2c.do": ("tb_i2c_master_mmio", "tb/tb_i2c_master_mmio.sv"),
-    "run_integration.do": ("tb_rv32_mmio_i2c_demo_top", "tb/tb_rv32_mmio_i2c_demo_top.sv"),
-    "run_core_smoke.do": ("tb_top", "tb/tb_top.sv"),
-    "run_fpga_demo.do": ("tb_fpga_demo_top", "tb/tb_fpga_demo_top.sv"),
+    "run_i2c.do": ("tb_i2c_master_mmio", "tb/tb_i2c_master_mmio.sv", "PASS I2C MMIO master:"),
+    "run_integration.do": ("tb_rv32_mmio_i2c_demo_top", "tb/tb_rv32_mmio_i2c_demo_top.sv", "PASS RV32 MMIO/I2C integration:"),
+    "run_core_smoke.do": ("tb_top", "tb/tb_top.sv", "PASS: RV32IM/Zicsr directed smoke test"),
+    "run_fpga_demo.do": ("tb_fpga_demo_top", "tb/tb_fpga_demo_top.sv", "PASS FPGA compact demo:"),
 }
 errors = []
 
@@ -94,13 +94,19 @@ for name in SCRIPTS:
         if not (ROOT / referenced).is_file():
             fail(f"{name}: referenced project file does not exist: {referenced}")
 
-for name, (top, tb_path) in EXPECTED_TOPS.items():
+for name, (top, tb_path, pass_marker) in EXPECTED_TOPS.items():
     source = (SCRIPT_DIR / name).read_text(encoding="utf-8") if (SCRIPT_DIR / name).is_file() else ""
     if f"work.{top}" not in source:
         fail(f"{name}: expected elaborated top work.{top} not found")
     tb_source = ROOT / tb_path
-    if not tb_source.is_file() or not re.search(rf"\bmodule\s+{re.escape(top)}\b", tb_source.read_text(encoding="utf-8")):
-        fail(f"{name}: expected testbench module {top} missing from {tb_path}")
+    if not tb_source.is_file():
+        fail(f"{name}: testbench source missing: {tb_path}")
+    else:
+        tb_text = tb_source.read_text(encoding="utf-8")
+        if not re.search(rf"\bmodule\s+{re.escape(top)}\b", tb_text):
+            fail(f"{name}: expected testbench module {top} missing from {tb_path}")
+        if pass_marker not in tb_text:
+            fail(f"{name}: expected self-checking PASS marker missing from {tb_path}")
 
 if errors:
     print("FAIL Questa script static validation")
