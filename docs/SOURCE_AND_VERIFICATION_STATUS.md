@@ -1,10 +1,10 @@
 # Source and verification status — current audited snapshot
 **Updated:** 8 December 2026  
 **Branch:** `audit/engineering-audit-2026-12-08`  
-**Latest fully CI-verified SHA (RTL + docs/library):** `6b0b7681a8aaaa1875fadf616100797636ef4529` — CI #716 7/7  
-**Last RTL-changing commit:** `285795d3a08d552b491615224ece41e24faffa61` (retested by #714)  
-**Latest full CI #714:** [7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47989439066)  
-**Preceding UART/FENCE CI #712:** [7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47983125982)  
+**Latest CI #719 PR merge-test commit:** `da7fb978ad7861425690f9589f5cb18b4a420bef` — 7/7 jobs PASS; PR head `79faa291f2d4cb5774931efcc48ee1665e6a0a60`  
+**Last RTL-changing commit in this PR update:** no RTL change; CI #719 validates the CPU-UART polling testbench and docs/workflow changes.  
+**Latest full CI #719:** [7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48000108577)  
+**Previous full CI #718:** [7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47996657132)  
 **PR #17:** Draft/Open/Not merged; base `feature/mmio-i2c-controller`, not `main`.
 
 > This file supersedes older status snapshots below. The independent 16-bit CPU with 14 instructions is not this project and must not be combined with its source or verification evidence.
@@ -14,14 +14,14 @@
 - Core: 32-bit single-cycle SystemVerilog RTL, RV32I + RV32M + Zicsr, Machine-mode trap/interrupt paths.
 - Current instruction matrix: 54 entries = 40 RV32I (including FENCE) + 8 RV32M + 6 Zicsr. MRET additional/outside the count; FENCE.I unsupported.
 - I²C: CPU↔MMIO↔I²C↔sensor-BFM transaction and IRQ/W1C/MRET integration pass in digital simulation.
-- UART: standalone 8N1 peripheral test passes; UART is instantiated and decoded in MMIO top; CPU firmware-driven UART MMIO and UART ISR test remain open.
+- UART: standalone 8N1 peripheral test passes; CPU-driven polling integration sends `0xA5` and receives `0x3C` through the real top-level MMIO path in CI #719; UART ISR and simultaneous IRQ arbitration remain open.
 - PC host interface: not implemented; meaning/protocol must be clarified with supervisor.
 - Bare-metal C/RISC-V GCC application: not implemented; the 66-word I²C hex image is purpose-built and not GCC-generated C.
 - FPGA board/physical sensor: optional per registration form; no Quartus fit, TimeQuest, SOF or physical board/sensor test claimed.
 
 ## Exact latest CI evidence
 
-Run #712 on exact head `285795d3a08d552b491615224ece41e24faffa61` succeeded 7/7:
+Run #719 for PR #17 (merge-test commit `da7fb978ad7861425690f9589f5cb18b4a420bef`, PR head `79faa291f2d4cb5774931efcc48ee1665e6a0a60`) succeeded 7/7:
 1. `yosys-structural-check`
 2. `verilator-lint`
 3. `dii-tandem-reference`
@@ -34,6 +34,7 @@ Icarus log contains PASS lines for:
 - FENCE global ordering point/FENCE.TSO/reserved encodings/FENCE.I illegal.
 - UART MMIO 8N1 TX/RX/LSB-first/read-to-clear/overrun/framing/glitch/TX busy/BAUD/IRQ/W1C.
 - RV32 MMIO/I²C CPU firmware + sensor BFM + peripheral IRQ + ISR W1C + MRET.
+- CPU-driven UART MMIO polling: TX `0xA5`, RX `0x3C`, DATA read-to-clear, RAM PASS marker, no unexpected trap.
 
 The Icarus job also verified the then-current RISC library guard: 11 required files, 54 instructions, 103 validation rows. This is the count before the current audit documentation adds the UART manual and five validation rows; the next CI must re-check the updated count.
 
@@ -64,7 +65,7 @@ The CPU firmware uses I²C target address 0x50, register pointer 0x02, repeated 
 
 ## UART integration boundary
 
-UART MMIO base 0x40000100; registers DATA +0x00, STATUS +0x04, BAUD_DIV +0x08, CTRL +0x0C, IRQ_EN +0x10, IRQ_STATUS +0x14. 8N1, LSB first, min divider 8, default 50 MHz/115200 gives divider 434. Unit test passes; top-level wiring passes structural/simulation checks, but the top test leaves UART RX idle. No CPU serial firmware or PC host is yet validated. RX_RECOVER fixed CI #711's phantom 0xFF after a bad frame; corrected CI #712 passed.
+UART MMIO base 0x40000100; registers DATA +0x00, STATUS +0x04, BAUD_DIV +0x08, CTRL +0x0C, IRQ_EN +0x10, IRQ_STATUS +0x14. 8N1, LSB first, min divider 8, default 50 MHz/115200 gives divider 434. Standalone unit test and CPU polling TX/RX integration pass. The polling test keeps IRQ_EN=0; UART ISR and PC host remain unverified. RX_RECOVER fixed CI #711's phantom 0xFF after a bad frame; corrected CI #712 and later CI #719 passed.
 
 ## Differential and formal boundaries
 
@@ -77,8 +78,7 @@ UART MMIO base 0x40000100; registers DATA +0x00, STATUS +0x04, BAUD_DIV +0x08, C
 
 ## Remaining tasks
 
-1. Add a CPU firmware UART MMIO test with serial BFM for TX/RX/status/read-to-clear.
-2. Add UART Machine-mode ISR/W1C/MRET and simultaneous external/I²C/UART interrupt tests.
+1. Add UART Machine-mode ISR/W1C/MRET and simultaneous external/I²C/UART interrupt tests.
 3. Agree exact meaning and protocol of PC control interface with supervisor; only then implement host protocol/client.
 4. Set up RISC-V GCC (RV32IM, ABI ILP32; confirm CSR ISA option as needed), startup/linker/interrupt vector, C application, HEX build/load and simulation.
 5. Build a waveform/artifact index with exact commands, parameters, files, PASS criteria and SHA.
