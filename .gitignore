@@ -14,6 +14,10 @@ output_files/
 *.smsg
 
 # Simulator output
+build/
+work/
+*.wlf
+transcript
 *.vcd
 *.fst
 *.lxt
