@@ -118,6 +118,16 @@ module rv32im_zicsr_singlecycle_core #(
    7'b1100111:begin imm={{20{insn[31]}},insn[31:20]};regwe=1;rdval=pc+4;npc=(a+imm)&32'hfffffffe;if(f3!=0)illegal=1;else if(npc[1:0]!=0)begin exc=1;trap_cause=0;trap_value=npc;end end
    7'b0110111:begin regwe=1;rdval={insn[31:12],12'b0};end
    7'b0010111:begin regwe=1;rdval=pc+{insn[31:12],12'b0};end
+   7'b0001111:begin
+    // Base RV32I FENCE: conservative global ordering for this in-order,
+    // single-cycle, uncached platform. RAM/MMIO accesses commit at the
+    // instruction edge; there is no cache, store buffer, outstanding bus
+    // request, or reorder queue. Base implementations ignore rs1/rd and
+    // treat reserved fm/pred/succ combinations as a normal FENCE.
+    // FENCE.I is Zifencei and remains illegal in this project profile.
+    if(f3==3'b000) begin regwe=0;csrwe=0;dmem_wstrb=0;end
+    else illegal=1;
+   end
    7'b1110011:begin
     if(insn==32'h00000073)begin exc=1;trap_cause=11;end
     else if(insn==32'h00100073)begin exc=1;trap_cause=3;trap_value=pc;end

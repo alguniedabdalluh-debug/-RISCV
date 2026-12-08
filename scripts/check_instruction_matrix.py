@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Guard the approved 53-instruction graduation-project profile."""
+"""Guard the approved 54-instruction graduation-project profile."""
 from __future__ import annotations
 
 import csv
@@ -12,7 +12,7 @@ EXPECTED = {
         "ADDI", "SLTI", "SLTIU", "XORI", "ORI", "ANDI", "SLLI", "SRLI", "SRAI",
         "LB", "LH", "LW", "LBU", "LHU", "SB", "SH", "SW",
         "BEQ", "BNE", "BLT", "BGE", "BLTU", "BGEU", "JAL", "JALR",
-        "LUI", "AUIPC", "ECALL", "EBREAK",
+        "LUI", "AUIPC", "ECALL", "EBREAK", "FENCE",
     },
     "RV32M": {"MUL", "MULH", "MULHSU", "MULHU", "DIV", "DIVU", "REM", "REMU"},
     "Zicsr": {"CSRRW", "CSRRS", "CSRRC", "CSRRWI", "CSRRSI", "CSRRCI"},
@@ -41,9 +41,9 @@ def load_rows(path: Path) -> list[dict[str, str]]:
 
 
 def main() -> int:
-    matrix = Path("docs/INSTRUCTION_MATRIX_53.csv")
+    matrix = Path("docs/INSTRUCTION_MATRIX_54.csv")
     rows = load_rows(matrix)
-    if len(rows) != 53:
+    if len(rows) != 54:
         raise AssertionError(f"Expected exactly 53 ISA rows, found {len(rows)}")
 
     indices = [int(row["index"]) for row in rows]
@@ -68,13 +68,13 @@ def main() -> int:
                 raise AssertionError(f"{group}: missing={missing}, extra={extra}")
 
     counts = Counter(row["group"] for row in rows)
-    if counts != Counter({"RV32I-selected": 39, "RV32M": 8, "Zicsr": 6}):
+    if counts != Counter({"RV32I-selected": 40, "RV32M": 8, "Zicsr": 6}):
         raise AssertionError(f"Unexpected group counts: {counts}")
     all_names = {row["instruction"].strip() for row in rows}
-    if "FENCE" in all_names or "MRET" in all_names:
-        raise AssertionError("FENCE must be excluded; MRET is outside the 53-instruction count")
+    if "FENCE" not in all_names or "MRET" in all_names:
+        raise AssertionError("FENCE must be included in RV32I; MRET remains outside the 54-instruction count")
 
-    print("PASS: approved ISA matrix is exactly 53 unique instructions (39 selected RV32I, 8 RV32M, 6 Zicsr); FENCE excluded and MRET outside the count")
+    print("PASS: approved ISA matrix is exactly 54 unique instructions (40 RV32I including FENCE, 8 RV32M, 6 Zicsr); MRET outside the count")
     return 0
 
 

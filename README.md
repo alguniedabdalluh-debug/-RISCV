@@ -1,5 +1,14 @@
 # RISC-V Graduation Project
 
+## Current ISA scope correction — FENCE candidate (pending CI)
+
+The previous development matrix omitted RV32I FENCE. This candidate adds FENCE and a dedicated regression. The intended matrix is 54 rows: 40 RV32I (including FENCE), eight RV32M and six Zicsr; MRET remains additional. FENCE.I remains outside scope because Zifencei is not included. The base FENCE is conservative/global for this in-order single-cycle design. The candidate must pass the new exact-head CI before acceptance.
+
+- Source matrix: `docs/INSTRUCTION_MATRIX_54.csv`
+- Testbench: `tb/tb_fence.sv`
+- RISC-V RV32I/FENCE reference: https://docs.riscv.org/reference/isa/v20260120/unpriv/rv32.html
+
+
 > **المرجع الحاكم:** استمارة مشروع التخرج الرسمية 2026/2027. النموذج على لوحة FPGA DE10-Lite والحساس المادي اختياريان صراحةً، وليسا شرطاً لقبول المخرجات الأساسية.
 
 ## متطلبات المشروع الرسمية — خلاصة الحالة

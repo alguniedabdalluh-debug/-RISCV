@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate Questa DO scripts and repository-relative dependencies
         run: python3 scripts/check_questa_scripts.py
-      - name: Verify approved 53-instruction architecture matrix
+      - name: Verify approved 54-instruction architecture matrix
         run: python3 scripts/check_instruction_matrix.py
       - name: Verify RISC project library contents and synchronized matrices
         run: python3 scripts/check_risc_library.py
@@ -115,6 +115,12 @@ jobs:
         run: |
           set -o pipefail
           vvp build/decode_random_known_sim | tee build/decode_random_known.log
+      - name: Compile RV32I FENCE regression
+        run: iverilog -g2012 -Wall -s tb_fence -o build/fence_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_fence.sv
+      - name: Run RV32I FENCE regression
+        run: |
+          set -o pipefail
+          vvp build/fence_sim | tee build/fence.log
       - name: Compile extended RV32I testbench
         run: iverilog -g2012 -Wall -s tb_rv32i_extended -o build/rv32i_extended_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/rv32_retirement_trace_monitor.sv tb/tb_rv32i_extended.sv
       - name: Run extended RV32I tests
@@ -205,7 +211,7 @@ jobs:
             docs/ADR-003_COMPACT_ASYNC_LOGIC_MEMORIES.md
             docs/PROJECT_DEEP_AUDIT_AR.md
             docs/SOURCE_AND_VERIFICATION_STATUS.md
-            docs/INSTRUCTION_MATRIX_53.csv
+            docs/INSTRUCTION_MATRIX_54.csv
             docs/VALIDATION_TEST_MATRIX.csv
             scripts/check_instruction_matrix.py
             scripts/check_risc_library.py
@@ -219,6 +225,7 @@ jobs:
             firmware/i2c_mmio_demo.S.md
             scripts/make_i2c_mmio_demo.py
             tb/tb_top.sv
+            tb/tb_fence.sv
             tb/tb_fpga_demo_top.sv
             tb/tb_i2c_master_mmio.sv
             tb/tb_rv32_mmio_i2c_demo_top.sv
