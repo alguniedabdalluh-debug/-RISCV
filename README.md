@@ -7,7 +7,7 @@ This repository branch contains the 32-bit graduation-project RTL, verification 
 ## Current verified snapshot — 8 December 2026
 
 - Audit branch: `audit/engineering-audit-2026-12-08`
-- Exact PR head: `b885156d42ad8f397b3326707949beabf37e46b0`.
+- Latest completed exact-head verification: CI #735 passed 7/7 on tested commit `b885156d42ad8f397b3326707949beabf37e46b0`. The live PR #17 page shows the current branch head, which may include newer documentation-only commits.
 - Latest exact-head GitHub Actions run: [#735 — 7/7 jobs PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48007225836).
 - PR #17 remains [Draft / Open / Not merged](https://github.com/alguniedabdalluh-debug/-RISCV/pull/17); its base is `feature/mmio-i2c-controller`, not `main`.
 - The run's library guard passed: 13 required library files, 54 instruction entries (40 RV32I including FENCE + 8 RV32M + 6 Zicsr), 109 validation rows, synchronized CSV copies and valid internal README links.
@@ -32,4 +32,4 @@ Still open: UART Machine-mode ISR and simultaneous external/I²C/UART interrupt 
 
 ## Important evidence boundaries
 
-CI #735 validates the exact PR head listed above. These results belong to the draft audit branch, not to `main`. It is not a RISC-V ACT certification, complete formal proof of the core, physical sensor test, Intel Quartus Fitter/TimeQuest result, UART ISR test, or PC-host protocol test. Do not report the audit branch as merged into `main`.
+CI #735 validates commit `b885156d42ad8f397b3326707949beabf37e46b0`, not later documentation-only branch-tip commits. Check [PR #17](https://github.com/alguniedabdalluh-debug/-RISCV/pull/17) for the current head and [GitHub Actions](https://github.com/alguniedabdalluh-debug/-RISCV/actions) for the newest workflow result. These results belong to the draft audit branch, not to `main`. They are not a RISC-V ACT certification, complete formal proof of the core, physical sensor test, Intel Quartus Fitter/TimeQuest result, UART ISR test, or PC-host protocol test. Do not report the audit branch as merged into `main`.
