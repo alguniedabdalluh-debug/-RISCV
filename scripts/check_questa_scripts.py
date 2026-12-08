@@ -57,7 +57,7 @@ for name in SCRIPTS:
             fail(f"{name}: missing required command/text: {required}")
 
     if name == "run_all.do":
-        for required in ("exec vsim -c -onfinish exit -do", "catch", "quit -code 1"):
+        for required in ("exec vsim -c -onfinish final -do", "catch", "quit -code 1"):
             if required not in source:
                 fail(f"run_all.do: missing process-isolation/error-check command: {required}")
         for child in ("run_i2c.do", "run_integration.do", "run_core_smoke.do", "run_fpga_demo.do"):
