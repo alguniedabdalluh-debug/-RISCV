@@ -6,9 +6,9 @@
 
 - التاريخ: 8 ديسمبر 2026.
 - فرع التدقيق: `audit/engineering-audit-2026-12-08`.
-- آخر رأس اجتاز CI كاملاً (RTL + مكتبة): `15e3f5ac80d77656c32b2e558b37bb8effb00e1c`، CI #728 — **7/7 PASS**.
-- آخر تعديل RTL وظيفي: `285795d3a08d552b491615224ece41e24faffa61` (UART RX recovery)؛ الرأس الحالي يضيف تصحيح regression للأولوية والتوثيق.
-- سجل Icarus في CI #728 يؤكد PASS FENCE وUART MMIO وCPU/MMIO/I²C/الحساس/المقاطعة وCPU-driven UART polling (TX=0xA5، RX=0x3C، read-to-clear، RAM PASS marker؛ IRQ_EN=0).
+- آخر رأس اجتاز CI كاملاً (RTL + مكتبة): `41847b77d71e0a04d6c52cd132e2f2460dd10551`، CI #733 — **7/7 PASS**.
+- آخر تغيير RTL وظيفي: `b7553ae2921cbff50ad063b47a86a230ec1375f3` (fetch-fault-over-MEI policy)؛ اختبار التزامن المصحح في `15e3f5ac80d77656c32b2e558b37bb8effb00e1c`.
+- سجل Icarus في CI #733 يؤكد PASS FENCE وUART MMIO وCPU/MMIO/I²C/الحساس/المقاطعة وCPU-driven UART polling (TX=0xA5، RX=0x3C، read-to-clear، RAM PASS marker؛ IRQ_EN=0).
 - طلب PR #17 ما زال Draft وغير مدمج؛ لا تنسب هذا الرأس إلى `main`.
 - مصفوفة ISA: **54 مدخلاً** = 40 RV32I (تشمل FENCE) + 8 RV32M + 6 Zicsr. MRET خارج العد، وFENCE.I غير مدعوم لأنه من Zifencei.
 

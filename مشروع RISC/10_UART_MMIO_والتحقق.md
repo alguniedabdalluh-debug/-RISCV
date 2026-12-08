@@ -3,7 +3,7 @@
 **RTL:** `rtl/uart_mmio.sv`  
 **اختبار الوحدة:** `tb/tb_uart_mmio.sv`  
 **تكامل النظام:** `rtl/rv32_mmio_i2c_demo_top.sv`  
-**آخر دليل:** CI #719، 7/7 jobs، PR merge-test commit `da7fb978ad7861425690f9589f5cb18b4a420bef`.
+**آخر دليل:** CI #733، 7/7 jobs، PR head `41847b77d71e0a04d6c52cd132e2f2460dd10551`، run `48006277764`.
 
 ## 1. حدود التنفيذ المثبت
 
@@ -147,13 +147,18 @@ The generated 26-word RV32I firmware (`scripts/make_uart_mmio_demo.py`, `firmwar
 
 The test also checks UART configuration, CPU registers, sticky error flags, IRQ inactivity while IRQ_EN is zero, and absence of unexpected traps. Reproduction commands and the VCD signal list are in `docs/CPU_UART_INTEGRATION.md`.
 
-**Status at this commit:** test, firmware and CI workflow step added; waiting for the first exact-head CI result. This does not yet cover Machine-mode UART ISR or simultaneous interrupt sources.
+**Verified status:** CPU polling TX/RX integration PASS in CI #719 and revalidated in CI #733. This still does not cover Machine-mode UART ISR or simultaneous interrupt sources.
 
 ### CPU ↔ UART polling integration
 
-في CI #719، شغّل CPU برنامج RV32I الذي يهيئ BAUD_DIV=16 وCTRL=3، يرسل `0xA5`، ويستقبل `0x3C` من host BFM عبر RX، ثم يقرأ DATA ويمسح RX_VALID ويخزن PASS في RAM. سجل Icarus:
+في CI #719 وأعيد التحقق منه في CI #733، شغّل CPU برنامج RV32I الذي يهيئ BAUD_DIV=16 وCTRL=3، يرسل `0xA5`، ويستقبل `0x3C` من host BFM عبر RX، ثم يقرأ DATA ويمسح RX_VALID ويخزن PASS في RAM. سجل Icarus:
 
 `PASS CPU UART MMIO: firmware configured BAUD/CTRL, transmitted A5, received 3C through DATA polling, verified RX read-to-clear and stored the result in RAM`
 
 هذا الاختبار لا يفعّل IRQ_EN؛ لا يُعد دليلاً على ISR.
 
+
+
+## 9. إعادة التحقق في CI #733
+
+أعاد Icarus تشغيل `tb_cpu_uart_mmio.sv` ونجح؛ يظل حد الإثبات كما هو: CPU polling TX/RX فقط مع `IRQ_EN=0`. لم يثبت CPU UART ISR ولا التعامل مع تزامن IRQ بين UART وI²C والمصدر الخارجي. مصدر التشغيل: [CI #733](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48006277764).
