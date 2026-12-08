@@ -55,7 +55,7 @@ for name in SCRIPTS:
     for required in ("file mkdir build", "transcript file build/", "onerror", "onbreak", "run -all", "quit"):
         if required not in source:
             fail(f"{name}: missing required command/text: {required}")
-    if "vsim -c -wlf build/" not in source:
+    if "vsim -wlf build/" not in source:
         fail(f"{name}: each simulation must write a dedicated WLF file")
 
     for command in logical_commands(source):
