@@ -2,8 +2,8 @@
 """Static consistency checks for the repository's Questa DO scripts.
 
 This does not execute Questa or prove simulator compatibility. It verifies
-that the scripts are self-contained from the documented repository-root
-working directory and that every referenced source/firmware path exists.
+that scripts are self-contained from the repository-root working directory,
+their source/firmware paths exist, and the aggregate runner isolates tests.
 """
 from pathlib import Path
 import re
@@ -52,11 +52,22 @@ for name in SCRIPTS:
         fail(f"missing script: {path.relative_to(ROOT)}")
         continue
     source = path.read_text(encoding="utf-8")
-    for required in ("file mkdir build", "transcript file build/", "onerror", "onbreak", "run -all", "quit"):
+    for required in ("file mkdir build", "transcript file build/", "onerror", "onbreak", "quit"):
         if required not in source:
             fail(f"{name}: missing required command/text: {required}")
-    if "vsim -wlf build/" not in source:
-        fail(f"{name}: each simulation must write a dedicated WLF file")
+
+    if name == "run_all.do":
+        for required in ("exec vsim -c -onfinish exit -do", "catch", "quit -code 1"):
+            if required not in source:
+                fail(f"run_all.do: missing process-isolation/error-check command: {required}")
+        for child in ("run_i2c.do", "run_integration.do", "run_core_smoke.do", "run_fpga_demo.do"):
+            if child not in source:
+                fail(f"run_all.do: missing child script {child}")
+        continue
+
+    for required in ("run -all", "vsim -wlf build/"):
+        if required not in source:
+            fail(f"{name}: missing required command/text: {required}")
 
     for command in logical_commands(source):
         if not command.startswith("vlog "):
@@ -91,16 +102,11 @@ for name, (top, tb_path) in EXPECTED_TOPS.items():
     if not tb_source.is_file() or not re.search(rf"\bmodule\s+{re.escape(top)}\b", tb_source.read_text(encoding="utf-8")):
         fail(f"{name}: expected testbench module {top} missing from {tb_path}")
 
-run_all = (SCRIPT_DIR / "run_all.do").read_text(encoding="utf-8") if (SCRIPT_DIR / "run_all.do").is_file() else ""
-for top in ("tb_i2c_master_mmio", "tb_rv32_mmio_i2c_demo_top", "tb_top", "tb_fpga_demo_top"):
-    if f"work.{top}" not in run_all:
-        fail(f"run_all.do: missing test {top}")
-
 if errors:
     print("FAIL Questa script static validation")
     for error in errors:
         print(f" - {error}")
     sys.exit(1)
 
-print(f"PASS Questa script static validation: {len(SCRIPTS)} DO files, source paths, firmware paths, and testbench tops")
+print(f"PASS Questa script static validation: {len(SCRIPTS)} DO files, source paths, firmware paths, testbench tops, and isolated aggregate runner")
 print("NOTE: This is static validation only; run Questa separately for simulator evidence.")
