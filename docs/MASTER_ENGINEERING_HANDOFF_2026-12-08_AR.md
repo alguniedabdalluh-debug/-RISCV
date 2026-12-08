@@ -1,8 +1,12 @@
 # الملخص الهندسي الشامل ونقطة استئناف العمل — مشروع التخرج RISC-V RV32IM
 **التاريخ:** 8 ديسمبر 2026 | **الفرع:** `audit/engineering-audit-2026-12-08`  
-**آخر رأس متحقق:** `6b0b7681a8aaaa1875fadf616100797636ef4529` — CI #716، 7/7 PASS.  
+**آخر رأس اجتاز CI كاملاً:** `15e3f5ac80d77656c32b2e558b37bb8effb00e1c` — CI #728، 7/7 PASS.  
 **آخر تغيير RTL جوهري:** `285795d3a08d552b491615224ece41e24faffa61` (إصلاح UART RX recovery).  
 **PR #17:** Draft/Open/Not merged؛ base `feature/mmio-i2c-controller` وليس `main`.
+
+> **تحديث حاكم — 8 ديسمبر 2026، CI #728:** رأس فرع التدقيق `15e3f5ac80d77656c32b2e558b37bb8effb00e1c` اجتاز GitHub Actions [run #728 بنتيجة 7/7](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48003817654). PR #17 ما زال Draft/Open/Not merged وقاعدته `feature/mmio-i2c-controller`؛ لم يتم الدمج إلى `main`. حارس المكتبة اجتاز 13 ملفاً، و54 مدخلاً ISA (40 RV32I تشمل FENCE + 8 RV32M + 6 Zicsr)، و109 صفوف تحقق، مع تطابق CSV. اختبار CPU↔UART polling ناجح: TX=0xA5 وRX=0x3C وDATA read-to-clear وRAM PASS marker؛ IRQ_EN=0، ولذلك لا يثبت UART ISR.
+>
+> **المتبقي الأساسي:** UART Machine-mode ISR وتزامن مصادر المقاطعة، اعتماد معنى وبروتوكول واجهة PC مع المشرف ثم تنفيذ PC client، تطبيق C bare-metal حقيقي مبني بواسطة RISC-V GCC، وفهرس موجات قبول نهائي. DE10-Lite والحساس المادي مسار اختياري ومشروط بالعتاد. لا يوجد حتى الآن إثبات Quartus Fitter/TimeQuest/SOF أو اختبار لوحة أو حساس فعلي أو تشغيل Questa الفعلي أو شهادة ACT.
 
 > هذا المستند يخص مشروع التخرج RV32IM ذي 32 بت فقط. يوجد مشروع منفصل لمعالج 16-bit و14 تعليمة؛ يمنع خلط مواصفاته أو ملفاته أو اختباراته أو أدلته مع هذا المشروع.
 
