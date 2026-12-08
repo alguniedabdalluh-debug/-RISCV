@@ -52,12 +52,12 @@ for name in SCRIPTS:
         fail(f"missing script: {path.relative_to(ROOT)}")
         continue
     source = path.read_text(encoding="utf-8")
-    for required in ("file mkdir build", "transcript file build/", "onerror", "onbreak", "quit"):
+    for required in ("file mkdir build", "transcript file build/", "onerror", "onElabError", "onbreak", "quit"):
         if required not in source:
             fail(f"{name}: missing required command/text: {required}")
 
     if name == "run_all.do":
-        for required in ("exec vsim -c -onfinish final -do", "catch", "quit -code 1"):
+        for required in ("exec vsim -c -do", "catch", "quit -code 1"):
             if required not in source:
                 fail(f"run_all.do: missing process-isolation/error-check command: {required}")
         for child in ("run_i2c.do", "run_integration.do", "run_core_smoke.do", "run_fpga_demo.do"):
@@ -65,7 +65,7 @@ for name in SCRIPTS:
                 fail(f"run_all.do: missing child script {child}")
         continue
 
-    for required in ("run -all", "vsim -wlf build/"):
+    for required in ("run -all", "vsim -wlf build/", "onfinish final", "transcript file \"\"", "regexp -nocase", "PASS"):
         if required not in source:
             fail(f"{name}: missing required command/text: {required}")
 
