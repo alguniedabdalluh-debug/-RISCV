@@ -1,9 +1,9 @@
 # حالة التنفيذ الهندسية — RV32IM Graduation Project
 **آخر تحديث موثق:** 8 ديسمبر 2026  
 **الفرع:** `audit/engineering-audit-2026-12-08`  
-**آخر تحقق CI كامل لفرع PR:** CI #719 — 7/7 على merge-test commit `da7fb978ad7861425690f9589f5cb18b4a420bef` (PR head `79faa291f2d4cb5774931efcc48ee1665e6a0a60`).  
-**آخر تحديث RTL:** لا تغيير RTL في CI #719؛ أضيف اختبار تكامل CPU↔UART polling وتحديثات توثيق/CI.  
-**Latest full CI:** #719 — 7/7 jobs PASS  
+**آخر تحقق CI كامل للرأس الحالي:** CI #728 — 7/7 على PR head `15e3f5ac80d77656c32b2e558b37bb8effb00e1c` (run ID `48003817654`).  
+**آخر تعديل RTL وظيفي:** إصلاح UART RX recovery في commit `285795d3a08d552b491615224ece41e24faffa61`. الرأس الحالي أضاف تصحيحاً لاختبار أولوية trap/IRQ وتحديثات التوثيق؛ لا يضيف وحدة RTL جديدة.  
+**Latest full CI:** #728 — 7/7 jobs PASS  
 **Prior UART RX recovery CI:** #712 — 7/7 jobs PASS  
 **PR:** #17 Draft / Open / Not merged
 
@@ -11,7 +11,7 @@
 
 ## 1. الخلاصة التنفيذية
 
-يوجد أساس RTL رقمي لمعالج 32-bit single-cycle RV32IM مع Zicsr وMachine-mode traps/interrupts وذاكرة محلية وMMIO I²C وUART. مصفوفة ISA تضم 54 مدخلاً (40 RV32I و8 RV32M و6 Zicsr). CI #719 نجح 7/7، ويتضمن سجل Icarus اختبارات FENCE وUART unit وCPU/I²C sensor integration واختبار CPU-driven UART polling TX/RX.
+يوجد أساس RTL رقمي لمعالج 32-bit single-cycle RV32IM مع Zicsr وMachine-mode traps/interrupts وذاكرة محلية وMMIO I²C وUART. مصفوفة ISA تضم 54 مدخلاً (40 RV32I و8 RV32M و6 Zicsr). CI #728 نجح 7/7 على الرأس الحالي، ويتضمن سجل Icarus اختبارات FENCE وUART unit وCPU/I²C sensor integration واختبار CPU-driven UART polling TX/RX. كما تحقق حارس المكتبة من 13 ملفاً، و54 مدخلاً ISA، و109 صفوف تحقق مع تزامن نسخ CSV.
 
 المشروع **ليس مكتمل المطابقة بعد**؛ لا يوجد بعد PC-host protocol/client مثبت، ولا UART Machine-mode ISR أو اختبار simultaneous IRQ sources، ولا تطبيق C bare-metal مبني عبر RISC-V GCC. لا يوجد إثبات تشغيل فعلي على FPGA أو حساس مادي، وهذا المسار اختياري وفق استمارة التسجيل.
 
@@ -93,7 +93,7 @@ CI #711 على المرشح السابق فشل في minimum-divider RX لأن �
 
 ## 8. خطة الإغلاق مرتبة
 
-1. اختبار CPU↔UART: برنامج تعليمات/firmware يبرمج سجلات UART ويرسل byte، ويستقبل byte من BFM، ويقرأ status، ثم يختبر RX/TX IRQ وISR وMRET وW1C/clear.
+1. UART Machine-mode ISR: اختبار firmware يفعّل UART RX/TX interrupt ويخدم المقاطعة عبر trap handler، ويقرأ DATA أو يمسح السبب، ثم ينفذ MRET. اختبار CPU polling TX/RX أصبح PASS في CI #719/#728 (TX=0xA5 وRX=0x3C) لكنه لا يختبر ISR.
 2. اختبار simultaneous IRQ: ext + I²C + UART في الوقت نفسه، ومنع retrap غير المرغوب بعد MRET.
 3. تعريف PC host interface مع المشرف؛ بعدها بروتوكول موثق، PC client، frame parser، timeout/error handling، CRC إذا اعتمدت المواصفة ذلك، وtest vectors. لا تعتمد framing proposal غير مقبول كأنه requirement.
 4. إعداد GCC: RV32IM + ABI ILP32 (وتحديد Zicsr إذا كان البرنامج يستخدم تعليمات CSR)، linker/startup/stack/data layout، بناء C، تنفيذ binary على النظام، وتوثيق الأمر وhash وwave/log.
@@ -113,3 +113,13 @@ CI #711 على المرشح السابق فشل في minimum-divider RX لأن �
 ## Documentation/library guard after the current audit edits
 
 CI #714 on head `6d1e7918096d505891ca28a9eec6d653df31282f` verified the updated library guard: **13 required files**, **54 ISA entries**, and **108 validation rows**, with synchronized source/library CSV copies and all internal README links resolving.
+
+
+## Exact-head verification checkpoint — 8 December 2026
+
+- PR #17 head: `15e3f5ac80d77656c32b2e558b37bb8effb00e1c`; state Draft/Open/Not merged; base `feature/mmio-i2c-controller`, not `main`.
+- GitHub Actions run #728: [7/7 jobs PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48003817654).
+- The Icarus job passed the FENCE regression, standalone UART unit regression, CPU/I²C/sensor-BFM/IRQ/MRET integration, and CPU-driven UART polling firmware (`0xA5` TX, `0x3C` RX, DATA read-to-clear, RAM PASS marker; IRQ_EN=0).
+- The library guard passed with 13 required files, 54 instruction entries (40 RV32I including FENCE + 8 RV32M + 6 Zicsr), 109 validation rows, synchronized CSV copies, and valid internal README links.
+- The seven completed jobs: `iverilog-simulation`, `verilator-lint`, `yosys-structural-check`, `dii-tandem-reference`, `fpga-demo-system`, `formal-csa-invariant`, and `sail-rvfi-dii-reference`.
+- This is bounded CI evidence only. It does not establish a UART ISR, PC-host protocol, RISC-V GCC C application, ACT certification, actual Questa/Quartus execution, FPGA fit/timing or physical sensor operation.
