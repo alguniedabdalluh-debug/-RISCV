@@ -38,7 +38,7 @@ transcript file ""
 set fd [open build/questa_integration.log r]
 set log_text [read $fd]
 close $fd
-if {[regexp -nocase {(\*\* fatal:|fatal:|fail|errors:[[:space:]]*[1-9])} $log_text]} {
+if {[regexp -nocase {(\*\* fatal:|\*\* error:|fatal:|fail|errors:[[:space:]]*[1-9])} $log_text]} {
   puts stderr "FAIL: integration transcript contains a fatal/error/failure marker"
   quit -code 1
 }
