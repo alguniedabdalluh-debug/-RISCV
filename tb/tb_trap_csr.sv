@@ -101,7 +101,7 @@ module tb_trap_csr;
                   enc_i(12'd0,5'd0,3'b011,5'd5,7'b0000011),"illegal load funct3");
     run_trap_case(enc_s(12'd0,5'd0,5'd0,3'b011),32'd2,
                   enc_s(12'd0,5'd0,5'd0,3'b011),"illegal store funct3");
-    run_trap_case(32'h0000000f,32'd2,32'h0000000f,"FENCE excluded from selected profile");
+    run_trap_case(32'h0000100f,32'd2,32'h0000100f,"FENCE.I unsupported without Zifencei");
     run_trap_case(enc_i(12'd1,5'd0,3'b010,5'd5,7'b0000011),32'd4,32'd1,"misaligned LW");
     run_trap_case(enc_i(12'd1,5'd0,3'b001,5'd5,7'b0000011),32'd4,32'd1,"misaligned LH");
     run_trap_case(enc_s(12'd1,5'd0,5'd0,3'b010),32'd6,32'd1,"misaligned SW");
