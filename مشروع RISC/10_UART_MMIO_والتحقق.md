@@ -3,7 +3,7 @@
 **RTL:** `rtl/uart_mmio.sv`  
 **اختبار الوحدة:** `tb/tb_uart_mmio.sv`  
 **تكامل النظام:** `rtl/rv32_mmio_i2c_demo_top.sv`  
-**آخر دليل:** CI #735، 7/7 jobs، PR head `b885156d42ad8f397b3326707949beabf37e46b0`، run `48007225836`.
+**آخر دليل:** CI #747، 7/7 jobs، الرأس المختبَر `003f9a0551d2962744909190cbbfcd57fc9661d0`، run `48012221992`.
 
 ## 1. حدود التنفيذ المثبت
 
@@ -11,9 +11,10 @@
 
 لكن هناك فرق مهم:
 - **المثبت:** اختبار UART المستقل، وربط الوحدة في top، واختبار CPU firmware polling end-to-end لإرسال `0xA5` واستقبال `0x3C` عبر BFM، مع DATA read-to-clear وRAM PASS marker.
-- **غير المثبت بعد:** UART Machine-mode ISR، وتزامن IRQ من ext/I²C/UART، وبرنامج PC حقيقي أو بروتوكول PC معتمد.
+- **المثبت جزئياً:** UART RX Machine-mode ISR وتزامن مستويات ext/I²C/UART في CI #747.
+- **غير المثبت بعد:** TX_DONE/error ISR، وبروتوكول PC معتمد وبرنامج host client.
 
-الوصف الصحيح: **UART منفذة، واختبار الوحدة وتكامل CPU polling TX/RX ناجحان؛ ISR وPC interface ما زالا مفتوحين.**
+الوصف الصحيح: **UART منفذة؛ polling TX/RX وRX ISR وتزامن مستويات IRQ مثبتة رقمياً. تبقى TX_DONE/error ISR وPC interface مفتوحتين.**
 
 ## 2. منافذ الوحدة والنظام
 
@@ -30,7 +31,7 @@
 assign core_irq = ext_irq | i2c_irq | uart_irq;
 ```
 
-المعالج يرى خط مقاطعة مركباً واحداً. لذلك يلزم أن يفحص ISR سجلات مصادر المقاطعة لمعرفة السبب ويمسحه. يجب اختبار تزامن أكثر من مصدر IRQ قبل اعتماد التشغيل المتزامن.
+المعالج يرى خط مقاطعة مركباً واحداً. لذلك يلزم أن يفحص ISR سجلات مصادر المقاطعة لمعرفة السبب ويمسحه. اجتاز CI #747 اختبار تزامن المصادر المستمرة ext/I²C/UART RX عبر خط MEIP المركب؛ تظل النبضات الخارجية القصيرة وevent FIFO خارج الإثبات.
 
 ## 3. خريطة السجلات
 
@@ -162,3 +163,24 @@ The test also checks UART configuration, CPU registers, sticky error flags, IRQ 
 ## 9. إعادة التحقق في CI #735
 
 أعاد Icarus تشغيل `tb_cpu_uart_mmio.sv` ونجح على الرأس `b885156d42ad8f397b3326707949beabf37e46b0`؛ يظل حد الإثبات كما هو: CPU polling TX/RX فقط مع `IRQ_EN=0`. لم يثبت CPU UART ISR ولا التعامل مع تزامن IRQ بين UART وI²C والمصدر الخارجي. مصدر التشغيل: [CI #735](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48007225836).
+
+
+## 10. تكامل UART RX ISR وتزامن المقاطعات — CI #747
+
+أضيف الاختبار `tb/tb_irq_source_concurrency.sv` وصورة البرنامج `firmware/irq_concurrency_demo.hex` التي يولدها `scripts/make_irq_concurrency_demo.py`. يستخدم الاختبار top الإنتاجي للمعالج ووحدتي I²C وUART ونموذج الحساس المستخدم في تكامل النظام.
+
+هيأ firmware استقبال UART فقط (`BAUD_DIV=16`، و`CTRL.RX=1`، و`IRQ_EN.RX=1`) وأبقى `mstatus.MIE=0` حتى أصبحت المقاطعة الخارجية وI²C DONE وUART RX معلقة في الوقت نفسه. أرسل Host BFM البايت `0xC9`.
+
+عند دخول Machine ISR:
+1. يمسح ISR سبب I²C DONE بكتابة W1C.
+2. يقرأ UART STATUS ويتحقق من RX_VALID.
+3. يقرأ UART DATA، فيمسح RX_VALID، ويخزن البايت `0xC9` والحالة في RAM.
+4. ينفذ MRET ويعود إلى `mepc=0x80000108` دون إعادة دخول.
+
+اجتاز Icarus الاختبار ضمن CI #747 بنتيجة 7/7 وظائف على SHA المختبَر `003f9a0551d2962744909190cbbfcd57fc9661d0`. سجل المحاكاة:
+
+`PASS: simultaneous external, I2C DONE and UART RX Machine-mode interrupt service; STATUS/DATA, W1C/read-clear, MRET, no level loss or retrap`
+
+الموجة: `build/irq_source_concurrency.vcd` ضمن artifact `iverilog-simulation-log`.
+
+**حدود الإثبات:** هذا يغلق UART RX ISR فقط؛ لا يغلق TX_DONE أو error ISR. كما يثبت تزامن مستويات مستمرة على مدخل MEIP واحد مجمع، ولا يثبت التقاط النبضات الخارجية القصيرة أو event FIFO أو بروتوكول PC. لا يثبت برنامج C مترجم بـGCC أو اتصال UART مادي.

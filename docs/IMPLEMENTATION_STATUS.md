@@ -1,9 +1,9 @@
 # حالة التنفيذ الهندسية — RV32IM Graduation Project
 **آخر تحديث موثق:** 8 ديسمبر 2026  
 **الفرع:** `audit/engineering-audit-2026-12-08`  
-**آخر تحقق CI كامل للرأس الحالي:** CI #735 — 7/7 على PR head `b885156d42ad8f397b3326707949beabf37e46b0` (run ID `48007225836`).  
+**آخر تحقق CI كامل موثق:** CI #747 — 7/7 على الرأس المختبَر `003f9a0551d2962744909190cbbfcd57fc9661d0` (run ID `48012221992`).  
 **آخر تعديل RTL وظيفي:** سياسة fetch-access-fault-over-MEI في commit `b7553ae2921cbff50ad063b47a86a230ec1375f3`؛ وتم تصحيح توقيت الاختبار في `15e3f5ac80d77656c32b2e558b37bb8effb00e1c`. تحديثات `9b7f...` و`b885...` توثيقية/تعليقات فقط ولا تغير منطق RTL التنفيذي.  
-**Latest full CI:** #735 — 7/7 jobs PASS  
+**Latest full CI:** #747 — 7/7 jobs PASS  
 **Prior UART RX recovery CI:** #712 — 7/7 jobs PASS  
 **PR:** #17 Draft / Open / Not merged
 
@@ -11,9 +11,9 @@
 
 ## 1. الخلاصة التنفيذية
 
-يوجد أساس RTL رقمي لمعالج 32-bit single-cycle RV32IM مع Zicsr وMachine-mode traps/interrupts وذاكرة محلية وMMIO I²C وUART. مصفوفة ISA تضم 54 مدخلاً (40 RV32I و8 RV32M و6 Zicsr). CI #735 نجح 7/7 على الرأس الحالي. سجل Icarus يثبت fetch-fault-over-MEI priority، وFENCE وUART unit وCPU/I²C sensor integration وCPU-driven UART polling TX/RX. حارس المكتبة تحقق من 13 ملفاً، و54 مدخلاً ISA، و109 صفوف تحقق مع تزامن نسخ CSV.
+يوجد أساس RTL رقمي لمعالج 32-bit single-cycle RV32IM مع Zicsr وMachine-mode traps/interrupts وذاكرة محلية وMMIO I²C وUART. مصفوفة ISA تضم 54 مدخلاً (40 RV32I و8 RV32M و6 Zicsr). CI #747 نجح 7/7 على الرأس المختبَر `003f9a0551d2962744909190cbbfcd57fc9661d0`. سجل Icarus يثبت fetch-fault-over-MEI policy، وFENCE وUART unit وCPU/I²C integration وCPU-driven UART polling، واختبار UART RX ISR مع تزامن مستويات ext/I²C/UART. حارس المكتبة تحقق من 13 ملفاً، و54 مدخلاً ISA، و110 صفوف تحقق مع تزامن نسخ CSV.
 
-المشروع **ليس مكتمل المطابقة بعد**؛ لا يوجد بعد PC-host protocol/client مثبت، ولا UART Machine-mode ISR أو اختبار simultaneous IRQ sources، ولا تطبيق C bare-metal مبني عبر RISC-V GCC. لا يوجد إثبات تشغيل فعلي على FPGA أو حساس مادي، وهذا المسار اختياري وفق استمارة التسجيل.
+المشروع **ليس مكتمل المطابقة بعد**؛ ثبت مسار UART RX Machine-mode ISR واختبار تزامن مصادر ext/I²C/UART ذات المستوى المستمر. لم تُختبر بعد مقاطعات UART TX_DONE والأخطاء، ولا التقاط النبضات الخارجية القصيرة. كما لم يعتمد PC-host protocol/client، ولم يثبت تطبيق C bare-metal مبني فعلياً عبر RISC-V GCC. لا يوجد إثبات تشغيل فعلي على FPGA أو حساس مادي، وهذا المسار اختياري وفق استمارة التسجيل.
 
 ## 2. حالة وحدات النظام
 
@@ -23,10 +23,10 @@
 | RV32I | 40 صفاً في ISA matrix: 40 base operations وتشمل FENCE وECALL وEBREAK | CI log: ISA matrix 54 unique instructions؛ PASS FENCE | فجوة FENCE مغلقة على الرأس الحالي؛ يلزم استمرار regression |
 | RV32M | MUL/MULH/MULHSU/MULHU/DIV/DIVU/REM/REMU مع Booth radix-4 multiplier | 100,000 full-core checks (12,500 operand pairs × 8 operations) في سجل سابق موثق، واختبارات unit/differential إضافية | منفذ ومختبر ضمن حدود المتجهات المحددة |
 | Zicsr | CSRRW/CSRRS/CSRRC/CSRRWI/CSRRSI/CSRRCI | CSR access/permission/counter/interrupt regressions وDII/Sail | منفذ ومختبر ضمن التغطية الحالية |
-| Machine traps/interrupts | CSR وmtvec/mepc/mcause/mtval/mstatus/mie/mip ومسار MRET؛ ext_irq متزامن | trap/interrupt regressions، وCPU/I²C integration يثبت ISR/W1C/MRET | مثبت للمسارات المختبرة؛ تعدد مصادر IRQ وUART ISR لم يكتمل |
+| Machine traps/interrupts | CSR وmtvec/mepc/mcause/mtval/mstatus/mie/mip ومسار MRET؛ ext_irq متزامن | trap/interrupt regressions، CPU/I²C integration، واختبار CI #747 لتزامن ext+I²C+UART RX | UART RX ISR ومستويات المصادر المتزامنة مثبتة؛ TX_DONE/error ISR والنبضات الخارجية القصيرة لم تثبت |
 | I²C controller | MMIO controller مع START/Repeated START/STOP، ACK/NACK، clock stretching، timeout، IRQ/W1C | Standalone I²C BFM + CPU sensor integration؛ القيمة 0x5A وصلت إلى x5 | ناجح في المحاكاة الرقمية مع Sensor BFM |
 | UART peripheral | 8N1 TX/RX، LSB-first، baud divider، status، error flags، IRQ/W1C، RX synchronizer/recovery | `tb/tb_uart_mmio.sv` وPASS UART في CI #712 | ناجح كاختبار وحدة |
-| CPU ↔ UART MMIO | برنامج RV32I يهيئ BAUD/CTRL، يرسل `0xA5`، يستقبل `0x3C`، يقرأ DATA ويفحص status ويكتب RAM markers | `tb_cpu_uart_mmio.sv` وCI #719 PASS؛ IRQ_EN=0 | polling TX/RX مثبت رقمياً؛ ISR والتزامن بين IRQ ما زالا مفتوحين |
+| CPU ↔ UART MMIO | برنامج RV32I polling TX/RX واختبار UART RX ISR منفصل ضمن top الكامل | `tb_cpu_uart_mmio.sv` و`tb_irq_source_concurrency.sv`؛ CI #747 | polling TX/RX وRX ISR وتزامن مستويات المصادر مثبتة؛ TX_DONE/error ISR ما زالت مفتوحة |
 | PC host interface | لم يعتمد بروتوكول/صياغة الواجهة بعد | لا يوجد PC client أو رسالة/تسلسل طلب/استجابة معتمد | غير مكتمل |
 | C bare-metal/GCC | صورة I²C demo ذات 66 كلمة مولدة بأداة تعليمات خاصة | لا يوجد بناء C بواسطة RISC-V GCC مثبت في المستودع الحالي | غير مكتمل |
 | waveforms | توجد VCDs لاختبارات مختارة؛ CI يحفظ أدلة سجلات/محاكاة | testbenches وCI؛ يجب تنظيم artifact catalog موحد | جزئي / يحتاج فهرسة تسليم نهائية |
@@ -131,7 +131,7 @@ CI #714 on head `6d1e7918096d505891ca28a9eec6d653df31282f` verified the updated 
 - Icarus `tb_trap_csr.sv`: PASS for synchronous traps, misalignment, CSR read-only protection, MRET, vectored interrupt and the tested fetch-fault-over-MEI project tie-break. The test checks cause 1 and `mepc=mtval=PC`; the retirement monitor recorded 264 events (239 retired, 25 traps).
 - Icarus also passed FENCE, UART unit, I²C CPU/sensor-BFM/IRQ/MRET integration, and CPU-driven UART polling (`0xA5` TX, `0x3C` RX, read-to-clear, RAM PASS; `IRQ_EN=0`).
 - The library guard passed 13 required files, 54 instruction entries and 109 validation rows with synchronized CSV copies.
-- Open gates remain UART Machine-mode ISR, simultaneous external/I²C/UART source servicing, approved PC-host protocol/client, and a real bare-metal C application built by RISC-V GCC.
+- Open gates remain UART TX_DONE/error ISR causes, capture of short external interrupt pulses/event queuing beyond the ORed level input, approved PC-host protocol/client, and a real bare-metal C application built by RISC-V GCC.
 - The FPGA-demo job is an automated simulation/structural check only; no Quartus Fitter/TimeQuest/SOF or physical board evidence is claimed.
 
 
@@ -140,3 +140,14 @@ CI #714 on head `6d1e7918096d505891ca28a9eec6d653df31282f` verified the updated 
 The current audit branch head `b6c854d1814ca5eb5656cff1c74ec10380f51942` passed all seven GitHub Actions jobs in [CI #741](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48009461881). The Quartus project-file correction added the UART RTL source and the I²C demonstration firmware HEX asset to the nested I²C integration project. No RTL or testbench files were changed by this correction.
 
 Two board-neutral Quartus projects exist: the root project selects `rv32_fpga_demo_top`; the nested I²C project selects `rv32_mmio_i2c_demo_top`. Neither project has a selected FPGA device, pin map, I/O standards or SDC clock constraints. No Quartus Analysis & Synthesis/Fitter/TimeQuest/SOF or physical board test is claimed. Actual Questa execution is also not evidenced; CI checks DO-script paths statically only.
+
+
+## Exact-head verification refresh — CI #747 (8 December 2026)
+
+- Tested code head: `003f9a0551d2962744909190cbbfcd57fc9661d0`.
+- [GitHub Actions CI #747](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48012221992) completed all 7/7 jobs successfully: Icarus, Verilator, Yosys, Formal CSA, DII tandem, Sail RVFI-DII and FPGA demo-system.
+- Icarus compiled and ran `tb_irq_source_concurrency.sv`. Its dedicated firmware generator emitted 256 words; CI compared the generated image byte-for-byte against `firmware/irq_concurrency_demo.hex`.
+- The regression held external IRQ, sticky I²C DONE and UART RX simultaneously while global MIE was disabled. One MEIP trap entered Machine mode; the ISR W1C-cleared I²C DONE, sampled UART STATUS, read DATA to clear RX_VALID, stored byte `0xC9` in RAM, executed MRET and returned without retrap.
+- Exact Icarus log: `PASS: simultaneous external, I2C DONE and UART RX Machine-mode interrupt service; STATUS/DATA, W1C/read-clear, MRET, no level loss or retrap`.
+- Evidence boundary: UART RX ISR only. TX_DONE/error ISR, short external pulse capture/event FIFO, PC-host protocol/client and GCC-built C bare-metal remain open. The top-level interrupt is the ORed level `ext_irq | i2c_irq | uart_irq`, not a per-source priority controller or event queue.
+- The validation matrix has 110 synchronized data rows across the source CSV and Arabic library mirror. This simulation does not establish Quartus Fitter/TimeQuest/SOF, physical FPGA operation or a physical sensor test.

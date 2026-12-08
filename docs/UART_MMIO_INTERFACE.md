@@ -3,13 +3,13 @@
 **RTL:** `rtl/uart_mmio.sv`  
 **Unit test:** `tb/tb_uart_mmio.sv`  
 **Top integration:** `rtl/rv32_mmio_i2c_demo_top.sv`  
-**Verified checkpoint:** CI #712, SHA `285795d3a08d552b491615224ece41e24faffa61`.
+**Latest full-system checkpoint:** CI #747, tested SHA `003f9a0551d2962744909190cbbfcd57fc9661d0` (run `48012221992`, 7/7 PASS).
 
 ## 1. Scope and verified boundary
 
 The UART is a synthesizable, memory-mapped, full-duplex serial peripheral with 8N1 framing. It is now instantiated in the board-neutral RV32 top and its interrupt output is combined with external and I²C interrupt levels. The standalone UART testbench passes on CI #712.
 
-Important distinction: the unit-level UART function and RTL top-level hookup are verified. In addition, `tb_cpu_uart_mmio.sv` runs the production core and top-level decoder, configures UART through CPU MMIO, transmits `0xA5`, receives `0x3C` from a host BFM, reads DATA to clear RX_VALID, and stores PASS in RAM. This polling integration passed CI #719 and was revalidated in CI #735 on exact head `b885156d42ad8f397b3326707949beabf37e46b0`. UART Machine-mode ISR, simultaneous IRQ-source servicing and PC-host protocol/client remain open.
+Important distinction: the unit-level UART function and RTL top-level hookup are verified. In addition, `tb_cpu_uart_mmio.sv` runs the production core and top-level decoder, configures UART through CPU MMIO, transmits `0xA5`, receives `0x3C` from a host BFM, reads DATA to clear RX_VALID, and stores PASS in RAM. This polling integration passed CI #719/#735. CI #747 additionally passed UART RX Machine-mode ISR service while external IRQ and I²C DONE were simultaneously pending. TX_DONE/error ISR cases and the PC-host protocol/client remain open.
 
 ## 2. Top-level pins and address decode
 
@@ -29,7 +29,7 @@ The demo top routes UART reads into the CPU data read mux, writes through the ex
 assign core_irq = ext_irq | i2c_irq | uart_irq;
 ```
 
-The core currently receives a combined level, not a per-source vector. Software must identify and clear pending peripheral causes by reading peripheral status/IRQ registers. Test simultaneous asserted sources and re-trap behavior before relying on multiple peripherals concurrently.
+The core currently receives a combined level, not a per-source vector. Software must identify and clear pending peripheral causes by reading peripheral status/IRQ registers. The simultaneous-level regression in CI #747 verifies external/I²C/UART RX assertion together, independent peripheral clearing and no re-trap. The design remains a single OR-combined level input; it is not a per-source priority controller or event FIFO.
 
 ## 3. Register map
 
@@ -164,3 +164,15 @@ The test also checks UART configuration, CPU registers, sticky error flags, IRQ 
 ## 9. Latest exact-head system integration evidence — CI #735
 
 Run [48007225836](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48007225836) passed 7/7 jobs on exact PR head `b885156d42ad8f397b3326707949beabf37e46b0`. Icarus revalidated CPU-driven UART polling TX/RX; `IRQ_EN=0`, so this is not UART ISR evidence. The CPU/I²C sensor-BFM/IRQ/W1C/MRET integration also passed. The combined top-level interrupt remains a single signal `ext_irq | i2c_irq | uart_irq`; multi-source arbitration is not yet proven.
+
+
+## 10. CPU RX ISR and concurrent-source verification — CI #747
+
+On tested code head `003f9a0551d2962744909190cbbfcd57fc9661d0`, [CI #747](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48012221992) passed all seven workflow jobs. The Icarus system test `tb_irq_source_concurrency.sv` enabled UART RX IRQ, held I²C DONE sticky and external IRQ asserted, and delayed global MIE until all three sources were pending. The one Machine ISR:
+- W1C-clears I²C `IRQ_STATUS` DONE;
+- reads UART STATUS and observes `RX_VALID=1`;
+- reads DATA to clear RX_VALID and stores received byte `0xC9`;
+- executes MRET; and
+- returns to interrupted PC without re-trap.
+
+The test proves UART **RX ISR only** plus persistent simultaneous levels on the existing combined MEIP input. TX_DONE/error ISR cases, short external pulses/event FIFO and host protocol remain unverified. Waveform: `build/irq_source_concurrency.vcd`.
