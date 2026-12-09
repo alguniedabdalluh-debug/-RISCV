@@ -41,8 +41,10 @@ typedef unsigned char u8;
 #define CMD_ERR_BIT (1u<<4)
 #define W1C_MASK 0x1Eu
 #define POLL_LIMIT 200000u
+#define PARSER_INTERBYTE_TIMEOUT_CYCLES 250000u /* 5 ms at the 50 MHz system clock */
 
 static u8 rx[FRAME_MAX], tx[FRAME_MAX], rx_count, rx_expected, parser_state;
+static u32 parser_last_byte_cycle;
 
 static u16 crc16(const u8 *p, u32 n)
 {
@@ -132,18 +134,63 @@ static void complete_frame(void)
     if(got!=crc16(&rx[2],(u32)(4u+len))){respond(cmd,seq,BAD_CRC,(const u8*)0,0u);return;}
     dispatch(cmd,seq,&rx[6],len);
 }
-static void parser_reset(void){rx_count=0;rx_expected=0;parser_state=0;}
-static void parser_byte(u8 v)
+static void parser_reset(void)
 {
-    if(parser_state==0u){if(v==SOF0){rx[0]=v;rx_count=1;parser_state=1;}return;}
-    if(parser_state==1u){if(v==SOF1){rx[1]=v;rx_count=2;parser_state=2;}else if(v==SOF0){rx[0]=v;rx_count=1;}else parser_reset();return;}
+    rx_count=0;
+    rx_expected=0;
+    parser_state=0;
+    parser_last_byte_cycle=0;
+}
+
+static void parser_check_timeout(u32 now)
+{
+    if(parser_state!=0u &&
+       (u32)(now-parser_last_byte_cycle)>=PARSER_INTERBYTE_TIMEOUT_CYCLES)
+        parser_reset();
+}
+
+static void parser_byte(u8 v,u32 now)
+{
+    if(parser_state==0u){
+        if(v==SOF0){
+            rx[0]=v;rx_count=1;parser_state=1;
+            parser_last_byte_cycle=now;
+        }
+        return;
+    }
+    parser_last_byte_cycle=now;
+    if(parser_state==1u){
+        if(v==SOF1){rx[1]=v;rx_count=2;parser_state=2;}
+        else if(v==SOF0){rx[0]=v;rx_count=1;parser_last_byte_cycle=now;}
+        else parser_reset();
+        return;
+    }
     if(rx_count>=FRAME_MAX){parser_reset();return;}
     rx[rx_count++]=v;
     if(rx_count==6u){if(rx[5]>MAX_PAYLOAD){parser_reset();return;}rx_expected=(u8)(8u+rx[5]);}
     if(rx_expected&&rx_count==rx_expected){complete_frame();parser_reset();}
 }
+
+static inline u32 read_cycle_counter(void)
+{
+    u32 value;
+    __asm__ volatile("rdcycle %0" : "=r"(value));
+    return value;
+}
+
 int main(void)
 {
     UART_BAUD=434u;UART_CTRL=3u;I2C_IRQ_EN=0u;I2C_CTRL=1u;parser_reset();
-    for(;;)if(UART_STATUS&(1u<<2)){u8 b=(u8)UART_DATA;parser_byte(b);}
+    for(;;){
+        u32 now;
+        if(parser_state!=0u){
+            now=read_cycle_counter();
+            parser_check_timeout(now);
+        }
+        if(UART_STATUS&(1u<<2)){
+            u8 b=(u8)UART_DATA;
+            now=read_cycle_counter();
+            parser_byte(b,now);
+        }
+    }
 }
