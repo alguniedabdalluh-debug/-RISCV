@@ -360,11 +360,45 @@ module tb_i2c_master_mmio;
     if (scl !== 1'b0 || sda !== 1'b1)
       $fatal(1, "Byte completion incorrectly released the bus / generated STOP");
 
+    // A repeated START is not valid while the target still holds SDA LOW.
+    // The master must wait for SDA release and time out rather than reporting
+    // a successful START without the required HIGH-to-LOW SDA transition.
+    begin : repeated_start_sda_stuck_regression
+      integer starts_before_stuck_sda;
+      starts_before_stuck_sda = start_count;
+      slave_sda_drive_low = 1'b1;
+      issue_command(32'd1);
+      wait_done();
+      mmio_read(8'h04, status_value);
+      if (!status_value[3] || status_value[5] ||
+          (start_count != starts_before_stuck_sda))
+        $fatal(1, "Repeated START must time out without SDA release; STATUS=%h STARTs=%0d before=%0d",
+               status_value, start_count, starts_before_stuck_sda);
+
+      // Release SDA while SCL is held LOW, then release SCL. This avoids
+      // synthesizing an accidental STOP edge in the testbench recovery.
+      slave_scl_drive_low = 1'b1;
+      slave_sda_drive_low = 1'b0;
+      repeat (3) @(posedge clk);
+      slave_scl_drive_low = 1'b0;
+      repeat (3) @(posedge clk);
+      mmio_write(8'h20, 32'h0000000A); // W1C: DONE + TIMEOUT
+
+      // A fresh START must work after the timed-out transaction is released.
+      issue_command(32'd1);
+      wait_done();
+      mmio_read(8'h04, status_value);
+      if (!status_value[5] || status_value[3] ||
+          (start_count != starts_before_stuck_sda + 1))
+        $fatal(1, "START recovery after stuck-SDA timeout failed; STATUS=%h STARTs=%0d",
+               status_value, start_count);
+    end
+
     // Repeated START followed by the programmed address plus R bit (0xA1).
     issue_command(32'd1);
     wait_done();
-    if (start_count != 2)
-      $fatal(1, "Repeated START not detected; start_count=%0d", start_count);
+    if (start_count != 3)
+      $fatal(1, "Repeated START after timeout recovery not detected; start_count=%0d", start_count);
 
     fork
       issue_command(32'd6);
