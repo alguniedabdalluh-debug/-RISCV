@@ -53,7 +53,7 @@ module i2c_master_mmio #(
   logic busy, done_status, nack_status, timeout_status, cmd_err_status;
   logic bus_active, ack_after_read;
   logic mmio_write;
-  logic wait_for_scl, wait_for_bus_free, wait_for_sda_high;
+  logic wait_for_scl, wait_for_sda_high;
   logic scl_meta, scl_sync, sda_meta, sda_sync;
 
   function automatic [31:0] merge_bytes(
@@ -88,7 +88,7 @@ module i2c_master_mmio #(
 
   assign mmio_write = mmio_sel && mmio_we && (|mmio_wstrb);
   assign clkdiv_write_value = merge_bytes(clkdiv_reg, mmio_wdata, mmio_wstrb) & 32'h0000FFFF;
-  assign wait_for_bus_free = (state == ST_START_WAIT);
+
   // Both a fresh START and a repeated START require SDA to be released HIGH
   // while SCL is HIGH before the controller creates the falling SDA edge.
   assign wait_for_sda_high =
