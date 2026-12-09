@@ -1,32 +1,31 @@
 # G3 — GNU GCC UART Machine-mode interrupt regression
 
-Status: OPEN — G3 candidate added; exact-head GNU RISC-V GCC and Icarus acceptance pending.
+Status: **PASS — exact-head GNU RISC-V GCC build and Icarus execution in CI #760**.
 
-## Coverage intent
+## Exact verification record
 
-The CPU-level integration regression targets seven distinct Machine-mode interrupt services:
-1. Normal RX_VALID — DATA read-to-clear; input byte 0xC9.
-2. TX_DONE for transmitted byte 0xA5.
-3. Malformed RX stop bit — FRAME_ERROR sticky source.
-4. RX_VALID and RX_OVERRUN simultaneously — MIE is held low while 0x31 is accepted and 0x32 is rejected; ISR reads the retained byte and W1C-clears overrun.
-5. CONFIG_ERROR from invalid divider value 7.
-6. TX_OVERRUN from writing 0xE7 while 0x6D is still transmitting.
-7. A pending TX_DONE unmasked after the TX-overrun ISR.
+- Workflow: [CI #760](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48340964873), all 7/7 jobs PASS.
+- Tested commit: `1cd884c50cadc5cd65300092da6a8c3e23f579da`.
+- Icarus job: `148434976063`; G3 build, compile, execution and evidence-upload steps 65–68 all PASS.
+- Compiler: GNU `riscv64-unknown-elf-gcc`, target `-march=rv32im_zicsr -mabi=ilp32`.
+- Image audit: ELF32/RISC-V entry `0x80000000`; IMEM 1024 words, DMEM 64 words; trap entry `0x80000800`; disassembly/image audit includes MUL/DIVU/REMU and MRET.
+- Exact Icarus result: `PASS C BARE-METAL UART ISR GCC: RX/TX_DONE/FRAME/OVERRUN/CONFIG/TX_OVERRUN Machine ISR, RX read-clear, W1C, 7 traps, 17 UART TX bytes; retired=4340`.
+- Waveform: `build/c_baremetal_uart_irq_gcc.vcd`; log: `build/c_baremetal_uart_irq_gcc.log`.
+- Artifact: `rv32im-gcc-baremetal-uart-isr-evidence`, ID `16301534746`, SHA-256 `a59c8fad3c44ae356cfc9e13ce065555ef0bcc3139c7bd988d3022419b7a8ad6`.
 
-TX_DONE is masked during the second transmission so TX_OVERRUN and final TX_DONE can be observed as separate interrupt services.
+## Verified coverage
 
-## Candidate implementation
+The CPU executes a freestanding C program compiled by GNU RISC-V GCC. The integration test validates seven Machine-mode services covering:
+1. RX_VALID — DATA read-to-clear, host byte `0xC9`.
+2. TX_DONE for transmitted byte `0xA5`.
+3. Malformed RX stop bit — FRAME_ERROR.
+4. RX_VALID and RX_OVERRUN together while MIE is masked; retained RX byte is read and overrun is W1C-cleared.
+5. CONFIG_ERROR from invalid divider configuration.
+6. TX_OVERRUN after a write while TX is busy.
+7. Pending TX_DONE delivered after its interrupt mask is restored.
 
-- `firmware/c_baremetal/main_uart_irq.c`: freestanding C workload, ISR counters, stage markers, RV32M arithmetic and RAM PASS marker.
-- `firmware/c_baremetal/trap_uart_irq.S`: direct-mode trap wrapper at `0x80000800`; saves caller-saved registers, calls the C service routine and returns with MRET.
-- `firmware/c_baremetal/linker_uart_irq.ld`: separate 4-KB IMEM and 256-byte DMEM windows.
-- `firmware/c_baremetal/Makefile.uartirq`: GNU RISC-V GCC build, ELF/MAP/disassembly and memory images.
-- `tb/tb_c_baremetal_uart_irq_gcc.sv`: timed host RX stimulus, malformed framing and overrun generation, UART TX decoder, ISR counters and W1C/read-clear assertions.
-
-## Acceptance gate
-
-Do not mark G3 PASS until exact-head CI runs `riscv64-unknown-elf-gcc`, Icarus prints `PASS C BARE-METAL UART ISR GCC`, the TX bytes `0xA5`, `0x6D` and `UART IRQ PASS\r\n` are decoded, seven Machine interrupts are counted, RX_VALID+RX_OVERRUN are observed together, all sticky causes are cleared, MRET restores MIE, the PASS marker is present, and ELF/MAP/disassembly/IMEM/DMEM/VCD/log evidence is uploaded.
+The test also checks sticky cause clearing, MRET return, decoded TX output (17 bytes, including the UART PASS banner), final UART status/IRQ state, the firmware PASS marker and retired-instruction count. The build generates and audits the ELF, MAP, disassembly and IMEM/DMEM images before simulation.
 
 ## Scope boundary
 
-This is RTL simulation with timed host-side UART RX signals. It is not a physical UART/PC test, does not define the PC-host protocol and does not prove board electrical timing or FPGA operation.
+This is a bounded RTL simulation using a timed host-side UART model. It proves neither a physical UART link nor a PC client/protocol. It does not establish FPGA board operation, electrical timing closure, or actual hardware validation. Short external interrupt pulse capture/event queueing remains a separate open item.
