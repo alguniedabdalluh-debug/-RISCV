@@ -202,3 +202,10 @@ The previous snapshot above is historical. The latest completed exact-code verif
 The same run passed simultaneous external + I²C DONE + UART RX service through the combined MEIP line, fetch-fault-over-interrupt priority, UART/I²C protocol regressions, and the integrity guard: 13 library files, 54 ISA entries, 113 validation rows, synchronized CSV copies and valid README links. CI artifacts include the library snapshot (ID `16303817324`) and full Icarus log (ID `16303887206`).
 
 Scope remains bounded RTL simulation and the stated lint/structural/reference checks. This does not prove short external pulse capture/event FIFO, a PC host client/protocol, physical UART, physical sensor, Quartus fit/TimeQuest/SOF or board operation. FPGA board and physical sensor remain optional under the registration form. PR #17 remains Draft/Open/Not merged on base `feature/mmio-i2c-controller`.
+
+
+## 12. توحيد عرض IRQ_EN للبتات الفعالة فقط — 9 ديسمبر 2026
+
+تعريف سجل IRQ_EN في خريطة السجلات يحدد ثلاثة مصادر تمكين فقط: البت 0 لـ RX_VALID، والبت 1 لـ TX_DONE، والبت 2 لمجموعة أخطاء UART. لذلك فإن البتات [7:3] محجوزة، ويجب أن تُقرأ صفراً ولا تُخزَّن عند الكتابة. كان RTL يحتفظ بستة بتات رغم أن البتات [5:3] لا تقود أي مصدر IRQ؛ جرى تضييق المسجل إلى ثلاثة بتات، وتقييد مساري القراءة والكتابة إلى [2:0].
+
+أضيف اختبار في `tb/tb_uart_mmio.sv` يكتب `0xF8` إلى IRQ_EN ثم يتحقق من أن القراءة تساوي صفراً وأنه لا يحدث IRQ جانبي، ثم يكتب `0x07` ويتحقق من سلامة قراءة البتات الثلاثة الفعالة. هذا الاختبار بانتظار إعادة التحقق الكامل في CI على الرأس التالي؛ لا تُسجّل له نتيجة نجاح قبل اكتمال التشغيل.

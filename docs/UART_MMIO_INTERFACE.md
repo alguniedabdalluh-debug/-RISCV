@@ -181,3 +181,10 @@ The test proves UART **RX ISR only** plus persistent simultaneous levels on the 
 ## 11. Latest exact-head rerun — CI #749
 
 CI #749 passed all seven jobs on `db08937aac2aa71e05133dd114a162e7bba3ad66`. Its Icarus job reran CPU UART polling and the simultaneous external/I²C/UART RX ISR regression successfully. The functional RX ISR design evidence was first introduced and independently recorded in CI #747; this later run confirms it remains passing on the current documentation/architecture-audit head. TX_DONE/error ISR coverage remains open.
+
+
+## 12. IRQ_EN reserved-bit contract and hardening (9 December 2026)
+
+The documented register map implements exactly three IRQ_EN controls: bit 0 RX_VALID, bit 1 TX_DONE, and bit 2 aggregate error. Bits [7:3] are reserved and read as zero; writes to those bits are ignored. The previous RTL kept a six-bit storage register even though bits [5:3] did not control any interrupt source. The register is now three bits wide and the read/write paths are explicitly masked to [2:0].
+
+`tb/tb_uart_mmio.sv` now writes `0xF8` to IRQ_EN and requires zero readback and no IRQ side effect, then writes `0x07` and checks all three implemented enables read back correctly. This new regression is pending full CI validation on the next exact source head; no passing claim is made before that run completes.

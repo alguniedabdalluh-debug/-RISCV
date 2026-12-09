@@ -194,3 +194,12 @@ The existing CPU memory interface has no wait/ready/stall signal. The peripheral
 ## 12. Later UART top-level integration (8 December 2026)
 
 A separate UART MMIO peripheral was subsequently added to `rv32_mmio_i2c_demo_top.sv` at `0x40000100..0x40000114`. The wrapper combines external, I²C and UART interrupt levels before the core interrupt synchronizer. UART unit verification and top-level elaboration pass in CI #712, but the system-level I²C test holds UART RX idle; CPU firmware-driven UART transactions/ISR and PC-host communication are still open. See [UART MMIO interface](UART_MMIO_INTERFACE.md) and [current implementation status](IMPLEMENTATION_STATUS.md).
+
+
+## 13. SDA release qualification for START and STOP (9 December 2026)
+
+The controller now requires synchronized SCL=HIGH and SDA=HIGH before it completes a fresh START or repeated START. It also waits for SDA=HIGH in `ST_STOP_RELEASE` before it reports a successful STOP and drops bus ownership. If the target holds SDA LOW, the existing bounded timeout path reports TIMEOUT/DONE, clears BUS_ACTIVE, and does not report a false START/STOP edge.
+
+`tb/tb_i2c_master_mmio.sv` adds two directed regressions: SDA held LOW during repeated START, and SDA held LOW during STOP release. Each verifies timeout without a spurious edge and a subsequent fresh-START recovery after the external line is released. The I2C standalone regression and divider check passed on exact source head `1dd93ec0b6d50e4329453fed2dd619f71858cd0a`, CI #799 (run `48380081112`, all seven jobs PASS). Its Icarus log contains `PASS I2C MMIO master` and `PASS I2C default divider`; the full PC-control sensor BFM test also prints `PASS PC CONTROL`.
+
+This is digital BFM evidence only. Bus-clear clock pulses for a permanently stuck SDA line remain outside v1; the controller times out and releases its own drive-low outputs but does not attempt nine recovery clocks. No physical sensor or electrical timing claim is made.

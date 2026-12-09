@@ -78,7 +78,15 @@ module tb_uart_mmio;
     repeat(4) @(negedge clk); reset_n=1;
     write_reg(8'h0C,32'd3);       // Enable TX and RX.
     write_reg(8'h08,CLKS_PER_BIT);
+    // IRQ_EN implements only RX, TX_DONE and aggregate error (bits 0..2).
+    // Reserved bits [7:3] must not persist in the register readback.
+    write_reg(8'h10,32'h000000F8);
+    read_reg(8'h10,value);
+    if(value!==32'b0 || dut.irq_en_reg!==3'b000 || irq)
+      $fatal(1,"IRQ_EN reserved bits [7:3] were not masked: readback=%h",value);
     write_reg(8'h10,32'h00000007); // RX/TX/error interrupts.
+    read_reg(8'h10,value);
+    if(value!==32'h00000007) $fatal(1,"IRQ_EN implemented bits readback mismatch: %h",value);
     if(dut.baud_div_reg!==CLKS_PER_BIT) $fatal(1,"BAUD_DIV write mismatch");
 
     // TX bit order and timing, plus TX_DONE IRQ/W1C.

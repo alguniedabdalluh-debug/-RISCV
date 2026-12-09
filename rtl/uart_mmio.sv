@@ -38,7 +38,7 @@ module uart_mmio #(
   rx_state_t rx_state;
   logic [1:0] ctrl_reg;
   logic [15:0] baud_div_reg, baud_write_value;
-  logic [5:0] irq_en_reg;
+  logic [2:0] irq_en_reg;
   logic [7:0] tx_shift, rx_shift, rx_data_reg;
   logic [2:0] tx_bit_index, rx_bit_index;
   logic [31:0] tx_count, rx_count, baud_value;
@@ -72,7 +72,7 @@ module uart_mmio #(
         };
         8'h08: mmio_rdata = {16'b0, baud_div_reg};
         8'h0C: mmio_rdata = {30'b0, ctrl_reg};
-        8'h10: mmio_rdata = {26'b0, irq_en_reg};
+        8'h10: mmio_rdata = {29'b0, irq_en_reg};
         // IRQ_STATUS: [0] RX_VALID (read-to-clear through DATA),
         // [1] TX_DONE, [2] RX_OVERRUN, [3] FRAME_ERR,
         // [4] CONFIG_ERR, [5] TX_OVERRUN.
@@ -109,7 +109,7 @@ module uart_mmio #(
       rx_state <= RX_IDLE;
       ctrl_reg <= 2'b00;
       baud_div_reg <= RESET_BAUD_DIV;
-      irq_en_reg <= 6'b0;
+      irq_en_reg <= 3'b0;
       tx_shift <= 8'b0;
       rx_shift <= 8'b0;
       rx_data_reg <= 8'b0;
@@ -165,7 +165,7 @@ module uart_mmio #(
               config_error_sticky <= 1'b1;
           end
           8'h10: begin
-            if (mmio_wstrb[0]) irq_en_reg <= mmio_wdata[5:0];
+            if (mmio_wstrb[0]) irq_en_reg <= mmio_wdata[2:0];
           end
           8'h14: begin
             if (mmio_wstrb[0]) begin
