@@ -1,5 +1,10 @@
 # المطابقة مع استمارة مشروع التخرج الرسمية — تحديث 8 ديسمبر 2026
 
+> **تصحيح مرجعي — 9 ديسمبر 2026، CI #766:** النص الأصلي لاستمارة التسجيل يذكر ضمن المخرجات المطلوبة: «واجهة تحكم PC للتواصل مع المستشعرات، وواجهة UART لأغراض تصحيح الأخطاء (debugging) ونقل البيانات». لذلك واجهة تحكم PC **متطلب أساسي** وليست اختيارية؛ وجود UART لا يثبت وحده اكتمالها. المطلوب المتبقي هو تحديد بروتوكول/صياغة الرسائل والأوامر والاستجابات، وتنفيذ عميل PC أو host model رسمي، واختبار end-to-end. كذلك ثبتت بالفعل برامج GCC C bare-metal G1/G2/G3 وUART Machine ISR في CI #760/#763/#765 وأعيدت في CI #766؛ أي فقرة تاريخية أدناه تقول إن GCC أو UART ISR غير منفذ هي وصف لحالة سابقة وليست الحالة الحالية.
+>
+> **الحالة الحية عند هذا التحديث:** الفرع `audit/engineering-audit-2026-12-08`، HEAD `b246b493adbd95423d1c56f6987c233c6cf7c70e`، CI #766 run `48354218855` = 7/7 PASS. PR #17 Draft/Open/Not merged، وقاعدته `feature/mmio-i2c-controller`.
+>
+
 ## 1. تعريف المشروع والمرجع الحاكم
 
 العنوان المعتمد:
@@ -23,12 +28,12 @@
 | 1 | معالج/متحكم RISC-V بعرض 32 بت، RTL قابل للتوليف | أساسي | نواة SystemVerilog 32-bit وطبقة نظام demo موجودتان. فحوص Icarus وVerilator وYosys نجحت على الرأس الحالي | منفذ ومتحقق رقمياً ضمن أهداف الفحص؛ لا يعني ذلك إثبات ملاءمة كل FPGA |
 | 2 | مجموعة RV32I الأساسية | أساسي | مصفوفة 40 تعليمة RV32I، تشمل FENCE وECALL وEBREAK، مع إضافة اختبار FENCE مستقل | فجوة FENCE السابقة أُغلقت في RTL واختبار CI #712؛ لا ندعي شهادة توافق رسمية شاملة |
 | 3 | امتداد RV32M | أساسي ضمن RV32IM | العمليات الثماني MUL/MULH/MULHSU/MULHU/DIV/DIVU/REM/REMU موجودة ومختبرة | توجد تغطية directed وbounded/random ومرجعية؛ لا تعادل شهادة RISC-V رسمية |
-| 4 | مقاطعات عتادية Machine-mode | أساسي | مسار CSR/Trap/MRET ومدخل external IRQ موجود. تكامل I²C يثبت IRQ → ISR → W1C → MRET. UART يولّد IRQ طرفية مستقلاً ومختبراً | مثبت لمسار المقاطعة الحالي وتكامل I²C؛ اختبار CPU/ISR خاص بـUART والتزامن بين عدة مصادر ما زال مطلوباً |
+| 4 | مقاطعات عتادية Machine-mode | أساسي | مسار CSR/Trap/MRET ومدخل external IRQ موجود؛ I²C DONE ISR وUART RX/TX_DONE/error Machine ISR مثبتة ببرامج GCC C، واختبار simultaneous external+I²C+UART RX ناجح | متحقق رقمياً ضمن سيناريوهات level-sensitive المختبرة؛ لا يدعي التقاط نبضات قصيرة أو إثبات FPGA مادي |
 | 5 | I²C للتواصل مع الحساس | أساسي | وحدة I²C MMIO وتكامل CPU مع Sensor BFM يقرأ 0x5A من سجل افتراضي؛ يتضمن START/Repeated START/STOP وIRQ/ISR/W1C/MRET | مثبت بمحاكاة رقمية مع نموذج حساس؛ ليس اختبار حساس مادي |
-| 6 | واجهة تحكم PC | أساسي | منفذ UART مادي/منطقي في top متاح ويمكن أن يكون طبقة النقل المحتملة، لكن لا يوجد بعد بروتوكول أو برنامج مضيف PC معتمد أو اختبار طلب/استجابة من PC إلى المعالج والحساس | **غير مكتمل وغير مثبت**. يجب تثبيت المقصود والبروتوكول مع المشرف قبل اعتماد الواجهة |
-| 7 | UART للتصحيح ونقل البيانات | أساسي | وحدة uart_mmio قابلة للتوليف، ومربوطة في top مع سجلات MMIO وUART IRQ. CI #728 اجتاز اختبار CPU polling يرسل 0xA5 ويستقبل 0x3C عبر DATA ويختبر read-to-clear. | **وحدة UART وتكامل polling بين CPU وUART متحققان رقمياً**؛ اختبار UART ISR في Machine Mode ومعالجة المقاطعات المتزامنة ما زالا مفتوحين |
+| 6 | واجهة تحكم PC للتواصل مع المستشعرات | أساسي — منصوص عليها في الاستمارة | UART موجود ويمكن اعتماده كطبقة نقل بعد تحديد العقد؛ لا يوجد protocol/frame/command specification نهائي ولا PC client أو end-to-end request/response test | **متطلب أساسي مفتوح**؛ يجب اعتماد بروتوكول التحكم ثم تنفيذه واختباره من المضيف إلى CPU/MMIO/I²C sensor model والعودة |
+| 7 | UART للتصحيح ونقل البيانات | أساسي | UART 8N1 TX/RX وMMIO وIRQ/W1C؛ CPU polling مثبت، وبرنامج GCC C UART Machine ISR يثبت RX وTX_DONE وأخطاء FRAME/OVERRUN/CONFIG/TX_OVERRUN؛ simultaneous IRQ regression ناجح | **متحقق رقمياً في CI #766** ضمن RTL simulation؛ لا يثبت بحد ذاته PC-control protocol أو اتصالاً مادياً |
 | 8 | Testbenches وwaveforms للمعالج والمقاطعات والملحقات | أساسي | توجد regression suites واختبارات تكامل CPU/I²C/IRQ وUART unit، إضافة إلى VCD لاختبارات محددة وCI قابل للتكرار | تحقق واسع موجود؛ مطلوب استكمال فهرس موجات قبول نهائي وربط كل مطلب بملف waveform وأمر إعادة التشغيل |
-| 9 | تطبيق C bare-metal مبني باستخدام RISC-V GCC لـRV32IM | أساسي | صورة I²C demo ذات 66 كلمة موجودة، لكنها صورة تعليمات مولّدة بأداة خاصة وليست C مترجماً بواسطة RISC-V GCC | **غير مكتمل**. يلزم toolchain وstartup/linker script وتطبيق C وبناء وتشغيل binary الناتج |
+| 9 | تطبيق C bare-metal مبني باستخدام RISC-V GCC لـRV32IM | أساسي | ثلاثة برامج freestanding C حقيقية G1/G2/G3 بنيت بـ `riscv64-unknown-elf-gcc` مع `-march=rv32im_zicsr -mabi=ilp32`، وأنتجت ELF/MAP/disassembly/IMEM/DMEM ثم شغلت على core RTL | **متحقق بالمحاكاة الرقمية**؛ G1/G2/G3 PASS في CI #760/#763/#765 وأعيدت في CI #766؛ لا يعني تشغيل FPGA فعلي |
 | 10 | نموذج FPGA DE10-Lite وحساس فعلي | اختياري | لم يُثبت Quartus Fitter/TimeQuest أو SOF أو برمجة لوحة أو قياس حساس مادي. يوجد قيد محتمل متعلق بذاكرة async read موثق في ADR-002 | ليس شرط قبول أساسي. يعالج فقط إن توفرت اللوحة واختير مسار النموذج الاختياري |
 
 ## 3. أحدث نقطة تحقق قابلة للتتبع
@@ -51,17 +56,17 @@
 - إثباتاً رسمياً كاملاً للنواة؛ formal-csa-invariant محدود بحفظ مجموع صفوف CSA في شجرة Booth.
 - تشغيل Questa/ModelSim فعلياً؛ التحقق المعروف لملفات DO هو تحقق ساكن للملفات والمسارات.
 - نجاح Quartus Fitter أو TimeQuest أو إنشاء SOF أو تشغيل لوحة فعلية.
-- اختبار UART ISR بواسطة CPU أو اختبار اتصال فعلي مع برنامج PC.
-- وجود تطبيق C مبني بـRISC-V GCC.
+- اكتمال PC-control protocol/client واختبار end-to-end؛ وجود UART MMIO أو نجاح GCC UART ISR لا يغلق واجهة التحكم PC.
+- تشغيل UART/الحساس على عتاد مادي.
 - اختبار حساس I²C مادي.
 
 ## 5. الفجوات الأساسية المتبقية
 
-1. **UART Machine-mode ISR:** بناء firmware يفعّل IRQ_EN وmie.MEIE وmstatus.MIE، ثم يختبر RX/TX interrupt entry وقراءة DATA أو مسح السبب وW1C وMRET؛ اختبار polling TX/RX أصبح ناجحاً في CI #728 لكنه لا يثبت ISR.
-2. **PC host interface:** الحصول على تفسير الاستمارة المعتمد من المشرف، وتوثيق بروتوكول الرسائل/الأوامر/الأخطاء والتوقيت، ثم بناء PC client وBFM واختبار طرف إلى طرف.
-3. **RISC-V GCC bare-metal:** تثبيت toolchain و-march/-mabi، وmemory map وlinker script وstartup/interrupt entry، وبناء برنامج C فعلي وتشغيل ملفه التنفيذي على المحاكي.
-4. **تعدد مصادر المقاطعة:** اختبار الحالة التي تكون فيها ext_irq وI²C IRQ وUART IRQ نشطة معاً، والتحقق من أن ISR يميّز المصدر ويزيل السبب قبل MRET.
-5. **تتبع القبول:** إرفاق أو توثيق ملفات VCD/log والأوامر والـSHA لكل اختبار في مصفوفة تحقق واحدة.
+1. **PC control interface:** المتطلب منصوص عليه في الاستمارة؛ اعتماد بروتوكول التحكم مع المشرف/الفريق، وتحديد frame sync/length/command/response/error/timeout، ثم PC client أو host BFM واختبارات end-to-end إلى CPU/MMIO/I²C.
+2. **Platform capability discovery:** تحديد آلية غير معيارية موثقة لاكتشاف RV32IM/Zicsr والذاكرة والملحقات مع بقاء `misa=0`، ثم RTL/software C tests.
+3. **Waveform/evidence catalog:** توحيد أسماء VCD وأوامر التشغيل والإشارات الأساسية وCI run/SHA/artifact لكل regression.
+4. **متانة النظام:** استكمال مراجعة reset وMMIO decode وfault semantics وحدود parameters وUART/I²C corner cases وpending IRQ بعد MRET. عقد external IRQ الحالي level-sensitive؛ لا توجد مطالبة بالتقاط نبضات قصيرة.
+5. **FPGA اختياري:** Quartus/board فقط عند توفر العتاد؛ لا يعيق المخرجات الرقمية الأساسية.
 6. **قرار FPGA اختياري:** إذا تقرر النموذج المادي، يجب معالجة توافق الذاكرة async-read مع ذاكرة FPGA المتزامنة واختيار device/pins/clock constraints قبل ادعاء نجاح fit.
 
 ## 6. سجل التغييرات التي يجب أن تبقى واضحة
@@ -86,7 +91,7 @@
 - أحدث تشغيل GitHub Actions ظاهر أثناء الفحص: #738، الحالة `in_progress`، للرأس `3cf42d84b093030367c919267a8eaf9e541eb444`؛ الرابط https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48008163955.
 - آخر تشغيل مكتمل موثق بنتيجة 7/7 هو CI #735 على SHA `b885156d42ad8f397b3326707949beabf37e46b0`: https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48007225836. هذه النتيجة تغطي الكود الوظيفي الذي لم يتغير في المقارنات اللاحقة؛ لكن لا تعلن نجاح تشغيل الرأس الأحدث ما دام قيد التنفيذ.
 - المصفوفة الحالية 54 بنداً: 40 RV32I تشمل FENCE، و8 RV32M، و6 Zicsr؛ MRET خارج العدد وFENCE.I خارج النطاق.
-- آخر الوضع المفتوح: UART Machine-mode ISR وتزامن مصادر المقاطعات، واجهة PC وبروتوكولها/برنامجها المضيف، وتطبيق C bare-metal مبني فعلياً عبر RISC-V GCC. اختبار CPU↔UART polling (TX `0xA5`, RX `0x3C`) لا يثبت UART ISR.
+- الحالة المفتوحة حالياً: PC-control protocol/client/end-to-end، platform capability discovery، واستكمال waveform catalog ومراجعة المتانة. UART Machine ISR وGCC G1/G2/G3 وتزامن المصادر level-sensitive مثبتة في CI #766.
 - DE10-Lite والحساس الفعلي اختياريان ومشروطان بتوفر العتاد حسب الاستمارة؛ لا توجد نتيجة Quartus Fitter/TimeQuest أو SOF أو برمجة لوحة أو اختبار حساس مادي. كما لم يتم تشغيل Questa فعلياً؛ الموجود فحص ساكن لملفات DO.
 - PR #17 ما زال Draft/Open وغير مدمج، وقاعدته `feature/mmio-i2c-controller`، وليس `main`. لم تُجرَ أي كتابة على `main` ضمن هذا التحديث.
 
