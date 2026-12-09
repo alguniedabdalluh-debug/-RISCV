@@ -1,9 +1,9 @@
 # حالة التنفيذ الهندسية — RV32IM Graduation Project
-**آخر تحديث موثق:** 9 ديسمبر 2026 — CI #760  
+**آخر تحديث موثق:** 9 ديسمبر 2026 — CI #766  
 **الفرع:** `audit/engineering-audit-2026-12-08`  
-**آخر تحقق CI كامل موثق:** CI #760 — 7/7 على الرأس `1cd884c50cadc5cd65300092da6a8c3e23f579da` (run ID `48340964873`).  
+**آخر تحقق CI كامل موثق:** CI #766 — 7/7 على الرأس `b246b493adbd95423d1c56f6987c233c6cf7c70e` (run ID `48354218855`).  
 **آخر تعديل RTL وظيفي:** سياسة fetch-access-fault-over-MEI في commit `b7553ae2921cbff50ad063b47a86a230ec1375f3`؛ وتم تصحيح توقيت الاختبار في `15e3f5ac80d77656c32b2e558b37bb8effb00e1c`. تحديثات `9b7f...` و`b885...` توثيقية/تعليقات فقط ولا تغير منطق RTL التنفيذي.  
-**Latest full CI:** #760 — 7/7 jobs PASS  
+**Latest full CI:** #766 — 7/7 jobs PASS  
 **Prior UART RX recovery CI:** #712 — 7/7 jobs PASS  
 **PR:** #17 Draft / Open / Not merged
 
@@ -11,9 +11,11 @@
 
 ## 1. الخلاصة التنفيذية
 
-يوجد أساس RTL رقمي لمعالج 32-bit single-cycle RV32IM مع Zicsr وMachine-mode traps/interrupts وذاكرة محلية وMMIO I²C وUART. مصفوفة ISA تضم 54 مدخلاً (40 RV32I و8 RV32M و6 Zicsr). CI #760 نجح 7/7 على الرأس `1cd884c50cadc5cd65300092da6a8c3e23f579da`. أعاد Icarus التحقق من مسارات المعالج وCSR وFENCE وRV32M/ALU وذاكرة MMIO وUART وI²C والمقاطعات، وأثبت بناء وتشغيل ثلاثة برامج C bare-metal بواسطة GNU RISC-V GCC: G1 لاختبارات DMEM وRV32M وUART، وG2 لقراءة الحساس النموذجي `0x5A` وخدمة DONE ISR، وG3 لخدمة مقاطعات UART RX/TX_DONE/الأخطاء عبر Machine ISR. حارس المكتبة تحقق من 13 ملفاً، و54 مدخلاً ISA، و113 صف تحقق، وتطابق نسختي CSV والروابط الداخلية.
+المشروع يضم نواة 32-bit single-cycle RV32IM + Zicsr، وMachine-mode traps/interrupts، وذاكرة محلية وMMIO لـI²C وUART. مصفوفة ISA المعتمدة ثابتة عند 54 مدخلاً (40 RV32I + 8 RV32M + 6 Zicsr؛ MRET خارج العدد وFENCE.I غير مدعومة). اجتاز الرأس الحالي `b246b493adbd95423d1c56f6987c233c6cf7c70e` تشغيل CI #766 بنتيجة 7/7. سجل Icarus في التشغيل نفسه يثبت اجتياز اختبارات ISA/retirement، و100,000 تحقق RV32M على مستوى النواة، و190,000 تحقق RV32I ALU، و401,024 مقارنة Booth، وtrap/CSR/FENCE/access-fault/X-safety، وUART/I²C، وتزامن IRQ، وبرامج GCC C bare-metal الثلاثة G1/G2/G3. حارس المكتبة تحقق من 13 ملفاً مطلوباً، و54 تعليمة، و113 صف تحقق، وتطابق نسختي CSV وروابط README.
 
-المشروع **ليس مكتمل المطابقة بعد**؛ ثبتت الآن مقاطعات UART RX وTX_DONE والأخطاء ضمن برنامج GCC C ISR، واختبار تزامن مصادر ext/I²C/UART ذات المستوى المستمر. ما زال التقاط النبضات الخارجية القصيرة غير مثبت. لم يعتمد بعد PC-host protocol/client، كما تبقى تغطية UART TX_DONE/error ISR والتقاط النبضات الخارجية القصيرة فجوات منفصلة. لا يوجد إثبات تشغيل فعلي على FPGA أو حساس مادي، وهذا المسار اختياري وفق استمارة التسجيل.
+المخرجات الرقمية المثبتة تشمل: G1 (2,334 retired؛ 13 UART bytes)، G2 (sensor BFM=0x5A؛ DONE IRQ/W1C/MRET؛ 15 UART bytes؛ 24,412 retired)، وG3 (RX/TX_DONE/FRAME/OVERRUN/CONFIG/TX_OVERRUN؛ 7 Machine traps؛ 17 UART TX bytes؛ 4,340 retired). هذه أدلة GNU RISC-V GCC build وتشغيل على RTL simulation، وليست إثبات تشغيل فعلي على لوحة أو حساس مادي.
+
+**المتبقي الأساسي حسب الاستمارة:** واجهة تحكم PC للتواصل مع المستشعرات ما زالت غير مكتملة؛ UART MMIO موجود ومختبر، لكن لا يوجد حتى الآن بروتوكول PC-host موثق وعميل PC واختبار end-to-end يثبت مسار الطلب/الاستجابة. آلية اكتشاف قدرات المنصة برمجياً ما زالت غير محددة بسبب `misa=0`. كما يحتاج فهرس الموجات والأدلة إلى استكمال. عقد external IRQ الحالي موثق Level-sensitive مع مزامن ثنائي المراحل؛ الاختبارات تثبت مستويات مستمرة/معلقة ولا تدعي التقاط نبضات قصيرة، لكن التقاط النبضات القصيرة ليس متطلباً ضمن العقد الحالي. لا يوجد إثبات Quartus Fitter/TimeQuest أو FPGA board أو حساس مادي، وهذه إضافات اختيارية مشروطة بتوفر العتاد.
 
 ## 2. حالة وحدات النظام
 
@@ -28,7 +30,7 @@
 | I²C controller | MMIO controller مع START/Repeated START/STOP، ACK/NACK، clock stretching، timeout، IRQ/W1C | Standalone I²C BFM + CPU sensor integration؛ القيمة 0x5A وصلت إلى x5 | ناجح في المحاكاة الرقمية مع Sensor BFM |
 | UART peripheral | 8N1 TX/RX، LSB-first، baud divider، status، error flags، IRQ/W1C، RX synchronizer/recovery | `tb/tb_uart_mmio.sv` وPASS UART في CI #712 | ناجح كاختبار وحدة |
 | CPU ↔ UART MMIO | برنامج RV32I polling TX/RX واختبار UART RX ISR منفصل ضمن top الكامل | `tb_cpu_uart_mmio.sv` و`tb_irq_source_concurrency.sv`؛ CI #749 | polling TX/RX وRX/TX_DONE/error ISR وتزامن مستويات المصادر مثبتة؛ النبضات الخارجية القصيرة ما زالت مفتوحة |
-| PC host interface | لم يعتمد بروتوكول/صياغة الواجهة بعد | لا يوجد PC client أو رسالة/تسلسل طلب/استجابة معتمد | غير مكتمل |
+| PC host control interface | واجهة تحكم PC مذكورة صراحة في استمارة التسجيل للتواصل مع المستشعرات؛ UART موجود كطبقة نقل محتملة | لا يوجد protocol/frame/command specification معتمد، ولا PC client أو end-to-end request/response regression | متطلب أساسي غير مكتمل؛ يلزم تثبيت العقد ثم التنفيذ والاختبار |
 | C bare-metal/GCC | صورتا C freestanding مبنيتان بـ `riscv64-unknown-elf-gcc`؛ startup/linker وIMEM/DMEM images منفصلة | CI #760: G1 PASS؛ G2 قراءة الحساس النموذجي `0x5A` مع DONE ISR/W1C/MRET؛ G3 UART RX/TX_DONE/error ISR، سبع مرات Trap و17 بايت TX | متحقق بالمحاكاة الرقمية مع sensor BFM؛ لا يثبت FPGA مادي |
 | waveforms | توجد VCDs لاختبارات مختارة؛ CI يحفظ أدلة سجلات/محاكاة | testbenches وCI؛ يجب تنظيم artifact catalog موحد | جزئي / يحتاج فهرسة تسليم نهائية |
 | FPGA board | لا يوجد target part/pinout/Quartus fit/TimeQuest/SOF/board test | Yosys generic checks فقط | غير منفذ؛ وهو اختياري في الاستمارة |
@@ -138,7 +140,7 @@ CI #714 on head `6d1e7918096d505891ca28a9eec6d653df31282f` verified the updated 
 
 ## Exact-head refresh — 8 December 2026, CI #741
 
-The current audit branch head `b6c854d1814ca5eb5656cff1c74ec10380f51942` passed all seven GitHub Actions jobs in [CI #741](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48009461881). The Quartus project-file correction added the UART RTL source and the I²C demonstration firmware HEX asset to the nested I²C integration project. No RTL or testbench files were changed by this correction.
+The historical audit branch head `b6c854d1814ca5eb5656cff1c74ec10380f51942` passed all seven GitHub Actions jobs in [CI #741](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48009461881). The Quartus project-file correction added the UART RTL source and the I²C demonstration firmware HEX asset to the nested I²C integration project. No RTL or testbench files were changed by this correction.
 
 Two board-neutral Quartus projects exist: the root project selects `rv32_fpga_demo_top`; the nested I²C project selects `rv32_mmio_i2c_demo_top`. Neither project has a selected FPGA device, pin map, I/O standards or SDC clock constraints. No Quartus Analysis & Synthesis/Fitter/TimeQuest/SOF or physical board test is claimed. Actual Questa execution is also not evidenced; CI checks DO-script paths statically only.
 
@@ -229,7 +231,7 @@ A third freestanding GCC workload and Icarus integration test have been added. I
 - **UART ISR:** RX وTX_DONE وأسباب الأخطاء المذكورة مثبتة ببرنامج C GCC وMachine ISR؛ لا تصفها بعد الآن بأنها غير مثبتة.
 - **Simultaneous IRQ:** external + I2C DONE + UART RX نجحت في السيناريو المختبر. الدليل يخص مستويات/مصادر pending مستمرة كما نفذها الاختبار، ولا يثبت التقاط نبضات external القصيرة.
 - **FENCE:** اختبار FENCE محافظ global ordering point ناجح؛ FENCE.I غير مدعومة خارج Zifencei وتبقى illegal.
-- **PC-host:** استمارة تسجيل مشروع التخرج 2026/2027 تحدد ستة مخرجات ولا تذكر PC-host protocol/client كبند مستقل. لذلك لا يصنف PC-host كفجوة إلزامية؛ يبقى تحسيناً اختيارياً ما لم يصدر تكليف أكاديمي إضافي مكتوب. UART debugging/data transfer هو المتطلب المسجل.
+- **PC-host:** واجهة تحكم PC للتواصل مع المستشعرات مذكورة صراحة ضمن المخرجات المطلوبة. وجود UART لا يثبت اكتمال واجهة التحكم؛ يلزم بروتوكول موثق وعميل PC واختبار end-to-end.
 - **Capability discovery:** `misa=0` مقصود وفق contract الحالي، لكن آلية platform feature discovery البديلة ما زالت تحتاج اتفاقاً وتوثيقاً واختبار C قبل اعتمادها.
 - **FPGA/physical sensor:** نموذج FPGA على DE10-Lite والحساس المادي اختياريان ومشروطان بتوفر العتاد. CI FPGA demo هو RTL simulation وليس Quartus Fitter/TimeQuest أو تشغيل لوحة فعلية.
 - **Evidence boundary:** Verilator/Yosys/Sail/DII وformal CSA checks أدلة ضمن حدود وظائفها؛ ليست ACT certification ولا formal proof شاملاً للمعالج.
@@ -252,10 +254,22 @@ Artifacts expiration recorded: 2027-03-09. Preserve copies before expiry.
 
 ### Work remaining — ranked by requirement risk
 
-1. Define the external IRQ contract (level vs edge/pulse). Only if short pulses are required, design pending/event capture and prove sub-cycle, one-cycle, repeated, masked, in-service and simultaneous cases.
+1. Implement and verify the required PC-control interface: define an approved host protocol, frame/command/response/error semantics, implement a PC client or formal host BFM, and add end-to-end tests through CPU MMIO to the sensor/peripherals. UART presence alone does not close this requirement.
 2. Agree a non-standard platform capability descriptor/ROM manifest because `misa=0`; then add RTL/software tests. Do not add CSR or change misa without a reviewed contract.
 3. Build a unified waveform/evidence catalog with exact VCD names, commands, parameters, expected PASS text, CI run/SHA and artifact ID.
 4. Review reset, MMIO decode, bus faults, I2C timeout/stuck/stretching/arbitration scope, UART back-to-back/overrun/clear behavior, pending IRQ after MRET, parameter boundaries and synthesis warnings.
 5. FPGA bring-up only if hardware becomes available and the optional path is selected.
 
 No RTL was changed by this documentation refresh. A new CI run should validate the documentation/mirror guard after this commit.
+
+
+## Current verified checkpoint — CI #766 (9 December 2026)
+
+- Exact branch HEAD: `b246b493adbd95423d1c56f6987c233c6cf7c70e`.
+- CI #766 run `48354218855`: completed/success; all seven jobs PASS.
+- Icarus job `148482819253`: completed; exact log includes 54-entry ISA guard, 113 validation rows, 13 required files, RV32M/ALU/trap/CSR/FENCE/UART/I2C/IRQ and GCC G1/G2/G3 PASS markers.
+- Artifacts: library snapshot `16310920111`; Icarus log `16309947782`; GCC G1 `16309807775`; GCC G2 `16310147524`; GCC G3 UART ISR `16308484759`. All were unexpired at the time of this audit; retain them before the recorded expiry.
+- PR #17 remains Draft/Open/Not merged; base remains `feature/mmio-i2c-controller`.
+- Requirement interpretation correction: PC control interface is a required deliverable in the registration form; it is not optional. The protocol/client/end-to-end test remain open.
+- External IRQ contract is level-sensitive and synchronized in the core. Do not classify short-pulse capture as a defect unless the specification is deliberately expanded.
+- The earlier stale statements in this document that GCC/ISR or PC-host are unverified/optional are superseded by this current section and the detailed evidence above.
