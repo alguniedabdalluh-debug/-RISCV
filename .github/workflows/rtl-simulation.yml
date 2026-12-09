@@ -175,20 +175,6 @@ jobs:
       - name: Compile RV32 MMIO I2C system integration test
         run: |
           iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_rv32_mmio_i2c_demo_top             -o build/rv32_mmio_i2c_demo_sim             rtl/rv32m_booth_radix4.sv             rtl/rv32im_zicsr_singlecycle_core.sv             rtl/i2c_master_mmio.sv             rtl/uart_mmio.sv             rtl/rv32_mmio_i2c_demo_top.sv             tb/tb_rv32_mmio_i2c_demo_top.sv
-            build/pc_control.log
-            build/pc_control.vcd
-            firmware/pc_control_imem.hex
-            firmware/pc_control_dmem.hex
-            tb/tb_pc_control.sv
-            docs/PC_CONTROL_PROTOCOL_V1.md
-            host/README.md
-            host/rv32pc/**
-            tests/pc_control/**
-            firmware/pc_control/**
-            firmware/c_baremetal/linker_pc_control.ld
-            firmware/Makefile.pccontrol
-            scripts/check_pc_control_image.py
-            scripts/write_zero_memhex.py
       - name: Run CPU firmware, sensor model, IRQ and MRET integration
         run: |
           set -o pipefail
@@ -401,6 +387,20 @@ jobs:
             tb/tb_uart_mmio.sv
             tb/tb_i2c_default_divider.sv
             tb/tb_rv32_mmio_i2c_demo_top.sv
+            build/pc_control.log
+            build/pc_control.vcd
+            firmware/pc_control_imem.hex
+            firmware/pc_control_dmem.hex
+            tb/tb_pc_control.sv
+            docs/PC_CONTROL_PROTOCOL_V1.md
+            host/README.md
+            host/rv32pc/**
+            tests/pc_control/**
+            firmware/pc_control/**
+            firmware/c_baremetal/linker_pc_control.ld
+            firmware/Makefile.pccontrol
+            scripts/check_pc_control_image.py
+            scripts/write_zero_memhex.py
             build/pc_control.log
             build/pc_control.vcd
             firmware/pc_control_imem.hex
