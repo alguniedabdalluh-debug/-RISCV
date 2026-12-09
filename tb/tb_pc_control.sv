@@ -51,7 +51,7 @@ module tb_pc_control;
   wire sensor_sda_drive_low;
   tri1 scl;tri1 sda;
   logic [7:0] tx_bytes[0:23],rx_bytes[0:23];
-  integer tx_length,trap_count=0;
+  integer tx_length,trap_count=0;\n  logic [7:0] uart_rx_sample;
   assign scl=scl_drive_low?1'b0:1'bz;
   assign sda=(sda_drive_low||sensor_sda_drive_low)?1'b0:1'bz;
   always #10 clk=~clk;
@@ -85,9 +85,9 @@ module tb_pc_control;
     integer b;
     begin uart_rx=0;repeat(CLKS_PER_BIT)@(posedge clk);for(b=0;b<8;b=b+1)begin uart_rx=v[b];repeat(CLKS_PER_BIT)@(posedge clk);end uart_rx=1;repeat(CLKS_PER_BIT)@(posedge clk);end
   endtask
-  task automatic receive_uart_byte(output logic [7:0] v);
+  task automatic receive_uart_byte;
     integer b;
-    begin wait(uart_tx===0);repeat(CLKS_PER_BIT+CLKS_PER_BIT/2)@(posedge clk);for(b=0;b<8;b=b+1)begin v[b]=uart_tx;repeat(CLKS_PER_BIT)@(posedge clk);end if(uart_tx!==1)$fatal(1,"bad UART stop bit");repeat(CLKS_PER_BIT/2)@(posedge clk);end
+    begin wait(uart_tx===0);repeat(CLKS_PER_BIT+CLKS_PER_BIT/2)@(posedge clk);for(b=0;b<8;b=b+1)begin uart_rx_sample[b]=uart_tx;repeat(CLKS_PER_BIT)@(posedge clk);end if(uart_tx!==1)$fatal(1,"bad UART stop bit");repeat(CLKS_PER_BIT/2)@(posedge clk);end
   endtask
   task automatic send_frame(input logic [7:0] cmd,input logic [7:0] seq_id,
     input integer len,input logic [7:0] p0,input logic [7:0] p1,input logic [7:0] p2,input logic corrupt);
@@ -103,12 +103,12 @@ module tb_pc_control;
     input integer plen,input logic [7:0] status,input logic [7:0] data0);
     reg [15:0] c;integer n;
     begin
-      for(n=0;n<6;n=n+1)receive_uart_byte(rx_bytes[n]);
+      for(n=0;n<6;n=n+1)begin receive_uart_byte();rx_bytes[n]=uart_rx_sample;end
       if(rx_bytes[0]!==8'hA5||rx_bytes[1]!==8'h5A||rx_bytes[2]!==1||
          rx_bytes[3]!== (cmd|8'h80)||rx_bytes[4]!==seq_id||rx_bytes[5]!==plen)
         $fatal(1,"PC response header mismatch cmd=%02h seq=%02h len=%0d",cmd,seq_id,rx_bytes[5]);
-      for(n=0;n<plen;n=n+1)receive_uart_byte(rx_bytes[6+n]);
-      receive_uart_byte(rx_bytes[6+plen]);receive_uart_byte(rx_bytes[7+plen]);
+      for(n=0;n<plen;n=n+1)begin receive_uart_byte();rx_bytes[6+n]=uart_rx_sample;end
+      receive_uart_byte();rx_bytes[6+plen]=uart_rx_sample;receive_uart_byte();rx_bytes[7+plen]=uart_rx_sample;
       c=crc_rx(4+plen);
       if({rx_bytes[7+plen],rx_bytes[6+plen]}!==c)$fatal(1,"PC response CRC mismatch");
       if(rx_bytes[6]!==status)$fatal(1,"PC status expected %02h got %02h",status,rx_bytes[6]);
