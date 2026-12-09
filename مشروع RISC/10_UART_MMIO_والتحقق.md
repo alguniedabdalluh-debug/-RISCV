@@ -189,3 +189,16 @@ The test also checks UART configuration, CPU registers, sticky error flags, IRQ 
 ## 11. إعادة التحقق على الرأس الحالي — CI #749
 
 أعاد Icarus ضمن [CI #749](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48014136690) تشغيل UART polling واختبار ISR المتزامن بنجاح على الرأس `db08937aac2aa71e05133dd114a162e7bba3ad66`. اكتملت الوظائف السبع كلها. يبقى نطاق المقاطعة مثبتاً لمسار RX فقط؛ مقاطعات TX_DONE والأخطاء لم تدخل بعد في Firmware ISR regression.
+
+
+## Authoritative update — CI #760 (9 December 2026)
+
+The previous snapshot above is historical. The latest completed exact-code verification is [CI #760](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48340964873), 7/7 jobs PASS on `1cd884c50cadc5cd65300092da6a8c3e23f579da`. The Icarus job passed all 70 steps, including the GNU RISC-V GCC build and execution of three freestanding C programs:
+
+- G1: 13 UART bytes, DMEM load/store, RV32M arithmetic, PASS marker; 2,334 retired instructions.
+- G2: behavioral sensor value `0x5A`, START/WRITE/RESTART/READ/NACK/STOP, DONE IRQ/W1C/MRET, 15 UART bytes; 24,412 retired instructions.
+- G3: UART RX/TX_DONE/FRAME/OVERRUN/CONFIG/TX_OVERRUN Machine ISR, RX read-clear, W1C, seven Machine traps and 17 UART TX bytes; 4,340 retired instructions. Artifact `rv32im-gcc-baremetal-uart-isr-evidence`, ID `16301534746`.
+
+The same run passed simultaneous external + I²C DONE + UART RX service through the combined MEIP line, fetch-fault-over-interrupt priority, UART/I²C protocol regressions, and the integrity guard: 13 library files, 54 ISA entries, 113 validation rows, synchronized CSV copies and valid README links. CI artifacts include the library snapshot (ID `16303817324`) and full Icarus log (ID `16303887206`).
+
+Scope remains bounded RTL simulation and the stated lint/structural/reference checks. This does not prove short external pulse capture/event FIFO, a PC host client/protocol, physical UART, physical sensor, Quartus fit/TimeQuest/SOF or board operation. FPGA board and physical sensor remain optional under the registration form. PR #17 remains Draft/Open/Not merged on base `feature/mmio-i2c-controller`.
