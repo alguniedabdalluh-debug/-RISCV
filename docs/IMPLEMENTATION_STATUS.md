@@ -1,9 +1,9 @@
 # حالة التنفيذ الهندسية — RV32IM Graduation Project
-**آخر تحديث موثق:** 9 ديسمبر 2026  
+**آخر تحديث موثق:** 9 ديسمبر 2026 — CI #760  
 **الفرع:** `audit/engineering-audit-2026-12-08`  
-**آخر تحقق CI كامل موثق:** CI #755 — 7/7 على الرأس `dd09591483ae17dac3543e1e73907ccf75d6f7dc` (run ID `48327766772`).  
+**آخر تحقق CI كامل موثق:** CI #760 — 7/7 على الرأس `1cd884c50cadc5cd65300092da6a8c3e23f579da` (run ID `48340964873`).  
 **آخر تعديل RTL وظيفي:** سياسة fetch-access-fault-over-MEI في commit `b7553ae2921cbff50ad063b47a86a230ec1375f3`؛ وتم تصحيح توقيت الاختبار في `15e3f5ac80d77656c32b2e558b37bb8effb00e1c`. تحديثات `9b7f...` و`b885...` توثيقية/تعليقات فقط ولا تغير منطق RTL التنفيذي.  
-**Latest full CI:** #755 — 7/7 jobs PASS  
+**Latest full CI:** #760 — 7/7 jobs PASS  
 **Prior UART RX recovery CI:** #712 — 7/7 jobs PASS  
 **PR:** #17 Draft / Open / Not merged
 
@@ -11,9 +11,9 @@
 
 ## 1. الخلاصة التنفيذية
 
-يوجد أساس RTL رقمي لمعالج 32-bit single-cycle RV32IM مع Zicsr وMachine-mode traps/interrupts وذاكرة محلية وMMIO I²C وUART. مصفوفة ISA تضم 54 مدخلاً (40 RV32I و8 RV32M و6 Zicsr). CI #755 نجح 7/7 على الرأس `dd09591483ae17dac3543e1e73907ccf75d6f7dc`. أعاد Icarus التحقق من مسارات المعالج وCSR وFENCE وRV32M/ALU وذاكرة MMIO وUART وI²C والمقاطعات، وأثبت بناء وتشغيل برنامجي C bare-metal بواسطة GNU RISC-V GCC: G1 لاختبارات DMEM وRV32M وUART، وG2 لقراءة الحساس `0x5A` عبر CPU MMIO وخدمة DONE ISR باستخدام W1C وMRET. حارس المكتبة تحقق من 13 ملفاً، و54 مدخلاً ISA، و112 صف تحقق متزامناً.
+يوجد أساس RTL رقمي لمعالج 32-bit single-cycle RV32IM مع Zicsr وMachine-mode traps/interrupts وذاكرة محلية وMMIO I²C وUART. مصفوفة ISA تضم 54 مدخلاً (40 RV32I و8 RV32M و6 Zicsr). CI #760 نجح 7/7 على الرأس `1cd884c50cadc5cd65300092da6a8c3e23f579da`. أعاد Icarus التحقق من مسارات المعالج وCSR وFENCE وRV32M/ALU وذاكرة MMIO وUART وI²C والمقاطعات، وأثبت بناء وتشغيل ثلاثة برامج C bare-metal بواسطة GNU RISC-V GCC: G1 لاختبارات DMEM وRV32M وUART، وG2 لقراءة الحساس النموذجي `0x5A` وخدمة DONE ISR، وG3 لخدمة مقاطعات UART RX/TX_DONE/الأخطاء عبر Machine ISR. حارس المكتبة تحقق من 13 ملفاً، و54 مدخلاً ISA، و113 صف تحقق، وتطابق نسختي CSV والروابط الداخلية.
 
-المشروع **ليس مكتمل المطابقة بعد**؛ ثبت مسار UART RX Machine-mode ISR واختبار تزامن مصادر ext/I²C/UART ذات المستوى المستمر. لم تُختبر بعد مقاطعات UART TX_DONE والأخطاء، ولا التقاط النبضات الخارجية القصيرة. لم يعتمد بعد PC-host protocol/client، كما تبقى تغطية UART TX_DONE/error ISR والتقاط النبضات الخارجية القصيرة فجوات منفصلة. لا يوجد إثبات تشغيل فعلي على FPGA أو حساس مادي، وهذا المسار اختياري وفق استمارة التسجيل.
+المشروع **ليس مكتمل المطابقة بعد**؛ ثبتت الآن مقاطعات UART RX وTX_DONE والأخطاء ضمن برنامج GCC C ISR، واختبار تزامن مصادر ext/I²C/UART ذات المستوى المستمر. ما زال التقاط النبضات الخارجية القصيرة غير مثبت. لم يعتمد بعد PC-host protocol/client، كما تبقى تغطية UART TX_DONE/error ISR والتقاط النبضات الخارجية القصيرة فجوات منفصلة. لا يوجد إثبات تشغيل فعلي على FPGA أو حساس مادي، وهذا المسار اختياري وفق استمارة التسجيل.
 
 ## 2. حالة وحدات النظام
 
@@ -24,12 +24,12 @@
 | RV32M | MUL/MULH/MULHSU/MULHU/DIV/DIVU/REM/REMU مع Booth radix-4 multiplier | 100,000 full-core checks (12,500 operand pairs × 8 operations) في سجل سابق موثق، واختبارات unit/differential إضافية | منفذ ومختبر ضمن حدود المتجهات المحددة |
 | ISA capability discovery | `misa` returns zero by explicit implementation contract; `mconfigptr=0` and no platform configuration structure is published | `tb_mandatory_machine_csrs.sv` passes on CI #749 for zero reads and ignored MISA write; no alternate feature manifest is implemented | Open platform/software contract; define and test a machine-readable feature manifest, ROM descriptor or other agreed mechanism |
 | Zicsr | CSRRW/CSRRS/CSRRC/CSRRWI/CSRRSI/CSRRCI | CSR access/permission/counter/interrupt regressions وDII/Sail | منفذ ومختبر ضمن التغطية الحالية |
-| Machine traps/interrupts | CSR وmtvec/mepc/mcause/mtval/mstatus/mie/mip ومسار MRET؛ ext_irq متزامن | trap/interrupt regressions، CPU/I²C integration، واختبار تزامن ext+I²C+UART RX المعاد في CI #749 | UART RX ISR ومستويات المصادر المستمرة مثبتة؛ TX_DONE/error ISR والنبضات الخارجية القصيرة لم تثبت |
+| Machine traps/interrupts | CSR وmtvec/mepc/mcause/mtval/mstatus/mie/mip ومسار MRET؛ ext_irq متزامن | trap/interrupt regressions، CPU/I²C integration، واختبار تزامن ext+I²C+UART RX المعاد في CI #749 | UART RX/TX_DONE/error ISR ومستويات المصادر المستمرة مثبتة؛ النبضات الخارجية القصيرة لم تثبت |
 | I²C controller | MMIO controller مع START/Repeated START/STOP، ACK/NACK، clock stretching، timeout، IRQ/W1C | Standalone I²C BFM + CPU sensor integration؛ القيمة 0x5A وصلت إلى x5 | ناجح في المحاكاة الرقمية مع Sensor BFM |
 | UART peripheral | 8N1 TX/RX، LSB-first، baud divider، status، error flags، IRQ/W1C، RX synchronizer/recovery | `tb/tb_uart_mmio.sv` وPASS UART في CI #712 | ناجح كاختبار وحدة |
-| CPU ↔ UART MMIO | برنامج RV32I polling TX/RX واختبار UART RX ISR منفصل ضمن top الكامل | `tb_cpu_uart_mmio.sv` و`tb_irq_source_concurrency.sv`؛ CI #749 | polling TX/RX وRX ISR وتزامن مستويات المصادر مثبتة؛ TX_DONE/error ISR ما زالت مفتوحة |
+| CPU ↔ UART MMIO | برنامج RV32I polling TX/RX واختبار UART RX ISR منفصل ضمن top الكامل | `tb_cpu_uart_mmio.sv` و`tb_irq_source_concurrency.sv`؛ CI #749 | polling TX/RX وRX/TX_DONE/error ISR وتزامن مستويات المصادر مثبتة؛ النبضات الخارجية القصيرة ما زالت مفتوحة |
 | PC host interface | لم يعتمد بروتوكول/صياغة الواجهة بعد | لا يوجد PC client أو رسالة/تسلسل طلب/استجابة معتمد | غير مكتمل |
-| C bare-metal/GCC | صورتا C freestanding مبنيتان بـ `riscv64-unknown-elf-gcc`؛ startup/linker وIMEM/DMEM images منفصلة | CI #755: G1 DMEM/RV32M/UART PASS؛ G2 قراءة الحساس `0x5A`، START/RESTART/NACK/STOP، DONE ISR/W1C/MRET، 15 UART bytes؛ لا trap loss | متحقق بالمحاكاة الرقمية مع sensor BFM؛ لا يثبت FPGA مادي |
+| C bare-metal/GCC | صورتا C freestanding مبنيتان بـ `riscv64-unknown-elf-gcc`؛ startup/linker وIMEM/DMEM images منفصلة | CI #760: G1 PASS؛ G2 قراءة الحساس النموذجي `0x5A` مع DONE ISR/W1C/MRET؛ G3 UART RX/TX_DONE/error ISR، سبع مرات Trap و17 بايت TX | متحقق بالمحاكاة الرقمية مع sensor BFM؛ لا يثبت FPGA مادي |
 | waveforms | توجد VCDs لاختبارات مختارة؛ CI يحفظ أدلة سجلات/محاكاة | testbenches وCI؛ يجب تنظيم artifact catalog موحد | جزئي / يحتاج فهرسة تسليم نهائية |
 | FPGA board | لا يوجد target part/pinout/Quartus fit/TimeQuest/SOF/board test | Yosys generic checks فقط | غير منفذ؛ وهو اختياري في الاستمارة |
 
@@ -199,3 +199,16 @@ Acceptance options should be evaluated with the project supervisor: a fixed docu
 ## G3 — UART Machine-mode TX_DONE and error-source ISR (candidate, verification pending)
 
 A third freestanding GCC workload and Icarus integration test have been added. It deliberately exercises seven CPU-level Machine-mode services: RX_VALID/DATA read-clear, TX_DONE, FRAME_ERROR, combined RX_VALID+RX_OVERRUN while MIE is masked, CONFIG_ERROR, TX_OVERRUN while TX is busy, and a pending TX_DONE unmasked after the overrun ISR. The direct vector is `0x80000800`; test memory is 1024-word IMEM and 64-word DMEM. A local LLVM/Clang build passed ELF32/RISC-V, RV32M instructions and the trap-vector image guard. This is static preflight only; G3 remains OPEN until exact-head GNU RISC-V GCC and Icarus execution passes all frame, counter, W1C, MRET and RAM-marker assertions.
+
+
+## 12. آخر تحقق شامل — CI #760 (9 ديسمبر 2026)
+
+- الرأس المختبر: `1cd884c50cadc5cd65300092da6a8c3e23f579da` على الفرع `audit/engineering-audit-2026-12-08`؛ جميع الوظائف السبع نجحت: Icarus، Verilator، Yosys، formal CSA invariant، FPGA demo simulation، DII tandem، وSail RVFI-DII.
+- Icarus: أولوية fetch access fault على external IRQ؛ trap/CSR وMRET؛ FENCE؛ external IRQ masking؛ Zicsr/counters/MIP/write-intent؛ memory access faults؛ UART/I²C unit regressions؛ CPU polling UART؛ تزامن external+I²C DONE+UART RX؛ G1/G2/G3 GCC firmware.
+- G1: 13 UART bytes، DMEM load/store، MUL/DIVU/REMU، PASS marker، 2334 retired.
+- G2: sensor BFM value `0x5A`، START/WRITE/RESTART/READ/NACK/STOP، DONE IRQ/W1C/MRET، 15 UART bytes، 24412 retired.
+- G3: UART RX/TX_DONE/FRAME/OVERRUN/CONFIG/TX_OVERRUN ISR، RX read-clear، W1C، 7 Machine traps، 17 UART TX bytes، 4340 retired. Artifact ID `16301534746`.
+- Integrity guard: 13 library files، 54 ISA instructions، 113 validation rows، source/Arabic CSV synchronized، internal README links resolve.
+- Evidence artifacts: G1/G2/G3 ELF and simulation bundles، VCD waveforms، Icarus full log، project library snapshot، Yosys reports، DII/Sail logs. CI run: `48340964873`.
+
+حدود الاستنتاج: هذه نتائج محاكاة RTL وفحوص lint/structural/reference المحددة. لا تثبت physical UART أو PC client، ولا FPGA fit/TimeQuest/SOF/board operation، ولا sensor مادي. كما أن إثبات التزامن يخص مصادر level المستمرة على خط MEIP المجمّع، ولا يثبت التقاط نبضات خارجية قصيرة أو event FIFO.
