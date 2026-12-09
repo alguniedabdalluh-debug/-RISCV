@@ -2,7 +2,7 @@
 from __future__ import annotations
 from dataclasses import dataclass
 
-SOF = b"\\xA5\\x5A"
+SOF = bytes((0xA5, 0x5A))
 VERSION = 1
 MAX_PAYLOAD = 16
 HEADER_SIZE = 6
