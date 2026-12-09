@@ -1,6 +1,7 @@
 `timescale 1ns/1ps
 module pc_control_sensor_bfm(input logic scl,input logic sda,output logic sda_drive_low);
   logic [7:0] value;
+  logic expect_write=0;
   task automatic wait_start;
     begin : start_wait
       forever begin @(negedge sda); if(scl===1'b1) disable start_wait; end
@@ -33,9 +34,16 @@ module pc_control_sensor_bfm(input logic scl,input logic sda,output logic sda_dr
       if(value!==8'hA0)$fatal(1,"sensor expected A0, got %02h",value);
       ack();receive_byte(value);
       if(value!==8'h02)$fatal(1,"sensor expected register 02, got %02h",value);
-      ack();wait_start();receive_byte(value);
-      if(value!==8'hA1)$fatal(1,"sensor expected A1, got %02h",value);
-      ack();send_byte(8'h5A);wait_stop();
+      ack();
+      if(expect_write) begin
+        receive_byte(value);
+        if(value!==8'hC3)$fatal(1,"sensor expected write data C3, got %02h",value);
+        ack();wait_stop();expect_write=0;
+      end else begin
+        wait_start();receive_byte(value);
+        if(value!==8'hA1)$fatal(1,"sensor expected A1, got %02h",value);
+        ack();send_byte(8'h5A);wait_stop();
+      end
     end
   end
 endmodule
@@ -128,6 +136,9 @@ module tb_pc_control;
     send_frame(8'h10,8'h13,1,8'h50,0,0,0);expect_response(8'h10,8'h13,1,1,0);
     send_frame(8'h55,8'h14,0,0,0,0,0);expect_response(8'h55,8'h14,1,6,0);
     send_frame(8'h10,8'h15,2,8'h50,8'h02,0,0);expect_response(8'h10,8'h15,2,0,8'h5A);
+    sensor.expect_write=1;
+    send_frame(8'h11,8'h16,3,8'h50,8'h03,8'hC3,0);
+    expect_response(8'h11,8'h16,1,0,0);
     repeat(10)@(posedge clk);
     if(trap_count!=0)$fatal(1,"unexpected trap count %0d",trap_count);
     if(uart_irq_debug!==0||core_irq_debug!==0)$fatal(1,"polling profile unexpectedly asserted IRQ");
