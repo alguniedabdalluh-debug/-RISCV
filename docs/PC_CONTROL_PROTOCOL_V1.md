@@ -33,7 +33,7 @@ CRC parameters: polynomial `0x1021`, initial `0xFFFF`, no reflection, xorout `0x
 
 A response uses `TYPE = request TYPE | 0x80`; its payload begins with a one-byte status code. The response sequence matches the request sequence. There is no unsolicited event stream in v1.
 
-Maximum frame size is 24 bytes: 6-byte header + 16-byte payload + 2-byte CRC. Receiver searches for SOF, validates length before waiting for the rest, and validates CRC before dispatch. Bad CRC returns `BAD_CRC` when the header is usable. Invalid version returns `UNSUPPORTED`. Host decoder tolerates fragmented reads, noise before SOF and CRC failures.
+Maximum frame size is 24 bytes: 6-byte header + 16-byte payload + 2-byte CRC. Receiver searches for SOF, validates length before waiting for the rest, and validates CRC before dispatch. Firmware applies a 250,000-cycle inter-byte timeout (5 ms at the 50 MHz system-clock profile). If a partial frame receives no next byte before this deadline, it is discarded and the parser returns to SOF search; a subsequent complete frame can then be accepted normally. This is an inter-byte idle-gap timeout, not a maximum total frame-transmission time. Bad CRC returns `BAD_CRC` when the header is usable. Invalid version returns `UNSUPPORTED`. Host decoder tolerates fragmented reads, noise before SOF and CRC failures.
 
 ## 3. Command set
 
@@ -76,6 +76,7 @@ I2C profile 1 uses divider 249 for nominal 100 kHz at 50 MHz. Physical timing/el
 
 ## 7. Error and recovery policy
 
+- Incomplete frame: if no byte arrives for 250,000 system cycles (5 ms at 50 MHz), discard the partial frame and return to SOF search; the next complete frame can be received independently.
 - CRC failure: reject command; return BAD_CRC if header is parseable; do not touch I2C.
 - Unsupported command/version: return UNSUPPORTED.
 - Wrong command length: return BAD_LENGTH; do not touch I2C.
@@ -91,4 +92,4 @@ This is a local engineering control link, not an authenticated security protocol
 
 ## 9. Verification plan
 
-Host tests cover CRC check vector, empty/non-empty frames, fragmented reads, noise resynchronization, CRC rejection/recovery and payload bounds. Bare-metal GCC tests verify ELF32/RISC-V, linker memory bounds, generated IMEM/DMEM images and actual execution on the production CPU. System Icarus test must drive physical UART pins and observe responses while the I2C sensor BFM verifies the bus transaction. Required cases: PING, GET_INFO, sensor register read, malformed CRC, wrong length, unsupported command, NACK and timeout. No case is considered passed until its testbench/log and exact CI SHA are recorded.
+Host tests cover CRC check vector, empty/non-empty frames, fragmented reads, noise resynchronization, CRC rejection/recovery and payload bounds. Fake-serial client tests cover PING, GET_INFO, GET_STATUS, READ_REG, WRITE_REG, sequence/type mismatch, timeout, CRC failure, malformed status and command-specific response lengths. Bare-metal GCC tests verify ELF32/RISC-V, linker memory bounds, generated IMEM/DMEM images and actual execution on the production CPU. System Icarus test drives the UART pins and observes responses while the I2C sensor BFM verifies the bus transaction, including READ_REG, WRITE_REG data/ACK/STOP and truncated-frame timeout recovery. Required cases: PING, GET_INFO, sensor register read/write, malformed CRC, wrong length, unsupported command, NACK, timeout and incomplete-frame resynchronization. No case is considered passed until its testbench/log and exact CI SHA are recorded.
