@@ -212,3 +212,50 @@ A third freestanding GCC workload and Icarus integration test have been added. I
 - Evidence artifacts: G1/G2/G3 ELF and simulation bundles، VCD waveforms، Icarus full log، project library snapshot، Yosys reports، DII/Sail logs. CI run: `48340964873`.
 
 حدود الاستنتاج: هذه نتائج محاكاة RTL وفحوص lint/structural/reference المحددة. لا تثبت physical UART أو PC client، ولا FPGA fit/TimeQuest/SOF/board operation، ولا sensor مادي. كما أن إثبات التزامن يخص مصادر level المستمرة على خط MEIP المجمّع، ولا يثبت التقاط نبضات خارجية قصيرة أو event FIFO.
+
+
+---
+
+## الحالة المرجعية المحدثة — CI #765 (9 ديسمبر 2026)
+
+هذه الفقرة هي ملخص الحالة الأحدث لهذا المستند. الأقسام السابقة أدناه/أعلاه تحفظ سجلاً تاريخياً ولا تمثل آخر نقطة تحقق إذا ذكرت CI أقدم.
+
+- **Exact tested commit:** `2dc31d04d16394dd350f657a1956e92c41efcc78`.
+- **Workflow:** [CI #765](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48347209799), completed/success, **7/7 jobs PASS**.
+- **PR #17:** Draft/Open/Not merged؛ base `feature/mmio-i2c-controller`. لم يحدث merge أو تغيير base.
+- **ISA matrix:** 54 entries (40 RV32I + 8 RV32M + 6 Zicsr). MRET يبقى دعم trap-return منفصلاً ولا يضاف إلى العدد.
+- **Validation/library guard:** 113 validation rows، 13 required library files، نسختا CSV متزامنتان وروابط README الداخلية سليمة بحسب CI #765. لا يعني عدد الصفوف عدد ميزات مستقلة مكتملة.
+- **GCC C bare-metal:** G1 PASS (2,334 retired؛ 13 UART bytes)، G2 PASS (sensor BFM=0x5A؛ DONE IRQ/W1C/MRET؛ 15 UART bytes؛ 24,412 retired)، G3 PASS (RX/TX_DONE/FRAME/OVERRUN/CONFIG/TX_OVERRUN؛ 7 Machine traps؛ 17 UART TX bytes؛ 4,340 retired). كلها بناء GNU RISC-V GCC وتنفيذ على RTL simulation.
+- **UART ISR:** RX وTX_DONE وأسباب الأخطاء المذكورة مثبتة ببرنامج C GCC وMachine ISR؛ لا تصفها بعد الآن بأنها غير مثبتة.
+- **Simultaneous IRQ:** external + I2C DONE + UART RX نجحت في السيناريو المختبر. الدليل يخص مستويات/مصادر pending مستمرة كما نفذها الاختبار، ولا يثبت التقاط نبضات external القصيرة.
+- **FENCE:** اختبار FENCE محافظ global ordering point ناجح؛ FENCE.I غير مدعومة خارج Zifencei وتبقى illegal.
+- **PC-host:** استمارة تسجيل مشروع التخرج 2026/2027 تحدد ستة مخرجات ولا تذكر PC-host protocol/client كبند مستقل. لذلك لا يصنف PC-host كفجوة إلزامية؛ يبقى تحسيناً اختيارياً ما لم يصدر تكليف أكاديمي إضافي مكتوب. UART debugging/data transfer هو المتطلب المسجل.
+- **Capability discovery:** `misa=0` مقصود وفق contract الحالي، لكن آلية platform feature discovery البديلة ما زالت تحتاج اتفاقاً وتوثيقاً واختبار C قبل اعتمادها.
+- **FPGA/physical sensor:** نموذج FPGA على DE10-Lite والحساس المادي اختياريان ومشروطان بتوفر العتاد. CI FPGA demo هو RTL simulation وليس Quartus Fitter/TimeQuest أو تشغيل لوحة فعلية.
+- **Evidence boundary:** Verilator/Yosys/Sail/DII وformal CSA checks أدلة ضمن حدود وظائفها؛ ليست ACT certification ولا formal proof شاملاً للمعالج.
+
+### Artifacts — CI #765
+
+| Evidence | Artifact ID | SHA-256 / ملاحظة |
+|---|---:|---|
+| Project library snapshot | 16307655786 | `03463a0cc1f6bb539042a8daa875e2a7f526336d0d8e92eb15782908979f5560` |
+| Icarus simulation log | 16307835542 | `2f2bfbc2f08b100aff6655083d8157503dc7dbfe846b3e9932151840a8844334` |
+| GCC G1 bare-metal | 16307870002 | `67223de933867829a1a8b14bb822e68a807f1084b61e37f2851fc9246dd270c7` |
+| GCC G2 I2C | 16305254686 | `5e6ea187a94bd891f41447f4d59591cd64325f0a6fc522f21085fa799a86cafc` |
+| GCC G3 UART ISR | 16307905025 | `81d96198c16ba2225bad75bbaf018f9f0a90781571b2d8afff40c788e1294869` |
+| Yosys synthesis reports | 16306621351 | Structural checks only |
+| FPGA demo system | 16306591383 | RTL simulation only |
+| Sail RVFI-DII reference | 16306327404 | Reference scope only |
+| Direct DII tandem logs | 16305788947 | Reference scope only |
+
+Artifacts expiration recorded: 2027-03-09. Preserve copies before expiry.
+
+### Work remaining — ranked by requirement risk
+
+1. Define the external IRQ contract (level vs edge/pulse). Only if short pulses are required, design pending/event capture and prove sub-cycle, one-cycle, repeated, masked, in-service and simultaneous cases.
+2. Agree a non-standard platform capability descriptor/ROM manifest because `misa=0`; then add RTL/software tests. Do not add CSR or change misa without a reviewed contract.
+3. Build a unified waveform/evidence catalog with exact VCD names, commands, parameters, expected PASS text, CI run/SHA and artifact ID.
+4. Review reset, MMIO decode, bus faults, I2C timeout/stuck/stretching/arbitration scope, UART back-to-back/overrun/clear behavior, pending IRQ after MRET, parameter boundaries and synthesis warnings.
+5. FPGA bring-up only if hardware becomes available and the optional path is selected.
+
+No RTL was changed by this documentation refresh. A new CI run should validate the documentation/mirror guard after this commit.
