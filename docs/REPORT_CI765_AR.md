@@ -76,3 +76,5 @@ Expiry recorded by GitHub: 2027-03-09. Download and preserve artifacts before ex
 ## 9. نقطة الاستمرار
 
 ابدأ بتحديد مواصفة external IRQ وبديل platform capability discovery، ثم أنشئ waveform/evidence catalog، ثم نفذ robustness tests محددة وأدخلها إلى CI. لا تغير ISA count أو CSR contract أو PC-host scope دون موافقة. لا تدمج PR #17 ولا تغير base branch.  
+> **تنبيه تاريخي — تم استبدال هذا التقرير:** هذا الملف يسجل CI #765 على SHA `2dc31d04d16394dd350f657a1956e92c41efcc78`. التقرير الأحدث هو [REPORT_CI768_AR.md](REPORT_CI768_AR.md)، ويصحح خصوصاً قراءة متطلب PC: واجهة تحكم PC للتواصل مع المستشعرات منصوص عليها في الاستمارة الرسمية وهي متطلب أساسي مفتوح، وليست اختيارية. الحالة الأحدث CI #768 = 7/7 على SHA `f782fb7d3f1737bcd4a2551f41b5610437163af0`. احتفظ بهذا الملف كسجل تاريخي ولا تستخدمه كمرجع الحالة الحالية.
+
