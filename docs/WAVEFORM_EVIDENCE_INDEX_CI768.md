@@ -42,3 +42,32 @@ The Icarus upload step explicitly includes `build/*.vcd` and `build/*.fst`; thes
 - تزامن IRQ يثبت level/pending scenarios فقط؛ لا يثبت التقاط نبضة external قصيرة.
 - I2C sensor هو behavioral BFM، وليس حساساً مادياً.
 - CI #768 لا يثبت Quartus أو FPGA board programming.
+
+
+## 5. فحص محتويات VCD بعد تنزيل artifact CI #768
+تم تنزيل artifact `iverilog-simulation-log` رقم `16309283835` وفحص ZIP فعلياً. احتوى على **13 ملف VCD** وملف FST واحد. جميع ملفات VCD تحمل `$timescale 1ps`. الأرقام التالية مأخوذة من رؤوس الملفات وآخر timestamp، وليست تقديرات:
+
+| الملف | متغيرات VCD | آخر timestamp (ps) | آخر زمن (µs) |
+|---|---:|---:|---:|
+| `core_smoke.vcd` | 123 | 456,000 | 0.456 |
+| `trap_csr.vcd` | 123 | 2,866,000 | 2.866 |
+| `fence.vcd` | 91 | 426,000 | 0.426 |
+| `booth_radix4.vcd` | 26 | 1,024,000 | 1.024 |
+| `booth_roundtrip.vcd` | 26 | 1,024,000 | 1.024 |
+| `uart_mmio.vcd` | 55 | 22,940,000 | 22.940 |
+| `i2c_master_mmio.vcd` | 69 | 33,040,000 | 33.040 |
+| `rv32_mmio_i2c_demo.vcd` | 246 | 433,210,000 | 433.210 |
+| `cpu_uart_mmio.vcd` | 238 | 3,565,000 | 3.565 |
+| `irq_source_concurrency.vcd` | 249 | 49,791,000 | 49.791 |
+| `c_baremetal_gcc.vcd` | 242 | 23,405,000 | 23.405 |
+| `c_baremetal_i2c_gcc.vcd` | 253 | 488,390,000 | 488.390 |
+| `c_baremetal_uart_irq_gcc.vcd` | 242 | 87,070,000 | 87.070 |
+
+أسماء إشارات top-level التي ظهرت في الرؤوس:
+- Core/trap: `clk`, `reset_n`, `pc_debug`, `imem_addr`, `imem_rdata`, `dmem_addr`, `dmem_rdata`, `dmem_wdata`, `dmem_wstrb`, `trap_taken`, `ext_irq`, `imem_access_fault`, `dmem_access_fault`, `retire_count_debug`.
+- UART: `uart_tx`, `uart_rx`, `uart_irq_debug`, `mmio_addr`, `mmio_wdata`, `mmio_rdata`, `mmio_wstrb`, `irq`.
+- I2C: `scl`, `sda`, `scl_drive_low`, `sda_drive_low`, `sensor_done`, `sensor_sda_drive_low`, `i2c_irq_debug`.
+- IRQ integration: `core_irq_debug`, `ext_irq`, `i2c_irq_debug`, `uart_irq_debug`, `trap_debug`, `pc_debug`, `retired_count_debug`.
+- GCC integration: `PASS_MAGIC`, `retired_count_debug`, `pc_debug`, `uart_tx`, `trap_debug` إضافة إلى إشارات I2C في G2.
+
+تم التحقق أيضاً من وجود `build/trap_csr.vcd` داخل ZIP، وليس فقط من رسالة dumpfile في log. موجة trap_csr تسجل 123 متغيراً حتى 2.866 µs، ويتضمن الاختبار 264 retirement-monitor events (239 retired و25 traps). لم يتم بعد توثيق جميع الإشارات الداخلية المتداخلة أو رسم time-window لكل حدث؛ ذلك يتطلب تحليل موجة موجة عند الحاجة.
