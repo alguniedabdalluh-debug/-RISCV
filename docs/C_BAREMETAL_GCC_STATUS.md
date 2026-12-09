@@ -36,8 +36,11 @@ This first image is intentionally freestanding and no-libc. It demonstrates exec
 - This is bounded RTL simulation evidence, not a physical UART/PC/FPGA test.
 
 
-## G2 — CPU-driven I2C sensor transaction (candidate; verification pending)
+## G2 — CPU-driven I2C sensor transaction (verified in CI #755)
 
-The separate `main_i2c.c` image is designed to run the complete sensor transaction from C using the production CPU MMIO port. It configures target 7-bit address `0x50`, writes register pointer `0x02`, issues repeated START, reads one byte with final NACK, issues STOP, enables DONE interrupt, and waits for an ISR to W1C-clear the cause before MRET. The direct-mode vector is fixed at `0x800007C0`; the ISR preserves `t0/t1` and stack state.
+The separate `main_i2c.c` image performs the sensor transaction from C through the production CPU MMIO port. CI #755 verified GNU GCC build and Icarus execution on the exact commit, including sensor value `0x5A`, repeated START, final NACK, STOP, one Machine-mode DONE interrupt, W1C/MRET, and the 15-byte UART banner. The direct-mode vector is `0x800007C0`; the ISR preserves `t0/t1` and stack state. Detailed evidence is recorded in `docs/C_BAREMETAL_I2C_STATUS.md` and the synchronized validation matrix.
 
-The static LLVM/Clang cross-target build passes as an early compiler/linker check: ELF32/RISC-V entry `0x80000000`, IMEM image 512 words, DMEM image 64 words, visible MUL/DIVU/REMU, and `trap_entry` at the required vector. This is **not** GNU GCC or Icarus acceptance. G2 remains OPEN until the workflow builds with GNU RISC-V GCC and the self-checking testbench observes the real CPU-originated I2C sequence, sensor value `0x5A`, exactly one Machine external interrupt, W1C/MRET completion, no trap loss, and the expected 15 UART bytes.
+
+## G1 revalidated with G2 in CI #755
+
+The original G1 C program was rebuilt and executed again in the same Icarus job as G2. Its exact success line was `PASS C BARE-METAL GCC: 13 UART bytes, DMEM data load/store, RV32M MUL/DIVU/REMU, PASS marker, retired=2334`. New artifact `rv32im-gcc-baremetal-evidence`, ID `16298061052`, SHA-256 `61095b0cb3a639ed4bcce8d49f3526fdaf60dc815307988511ef6670ec7c6be5`.

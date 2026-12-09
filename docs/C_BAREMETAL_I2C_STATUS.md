@@ -1,29 +1,26 @@
 # G2 — C bare-metal I2C sensor access
 
-Status: OPEN — implementation candidate; exact-head GNU GCC/Icarus verification pending.
+Status: PASS — GNU RISC-V GCC build and CPU/MMIO/I2C/sensor/interrupt/UART simulation verified in GitHub Actions CI #755.
 
-## Design
+## Exact verification record
 
-The application in \`firmware/c_baremetal/main_i2c.c\` drives the I2C controller through the production CPU data port. The behavioral sensor BFM is attached only to the resolved open-drain SCL/SDA pins; it does not write the DUT's MMIO registers.
+- Workflow: [CI #755](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48327766772), all 7 jobs PASS.
+- Tested commit: `dd09591483ae17dac3543e1e73907ccf75d6f7dc`.
+- Icarus job: `148387464476`, 68/68 steps PASS; G2 build/test/artifact steps 61–64 all PASS.
+- Compiler: GNU `riscv64-unknown-elf-gcc`, target `-march=rv32im_zicsr -mabi=ilp32`.
+- Image: ELF32, little-endian RISC-V, entry `0x80000000`; IMEM 512 words and DMEM 64 words; direct trap handler `trap_entry` at `0x800007C0`; disassembly includes MUL/DIVU/REMU/MRET.
+- Sensor transaction: the stateful behavioral BFM verified START, write address `0xA0`, register pointer `0x02`, repeated START, read address `0xA1`, one byte read, final NACK and STOP. The CPU reads `0x5A` from sensor register `0x02`.
+- Interrupt: one Machine external interrupt (`mcause=0x8000000B)); ISR preserves caller temporary registers, clears I2C DONE through W1C at IRQ_STATUS bit 1, waits for the synchronized interrupt level to deassert and returns with MRET. The test confirms MIE restored, no lost/retriggered level, and released SCL/SDA after STOP.
+- CPU / memory checks: scratch DMEM stores/loads, expected RV32M MUL/DIVU/REMU values, cleared I2C STATUS/IRQ_STATUS, PASS marker `0xC0DEC0DE`, and no unexpected trap.
+- UART: all 15 bytes of `RV32 I2C PASS\\r\\n` decoded correctly; TX ready/TX_DONE and no UART error flags.
+- Exact result: `PASS C BARE-METAL I2C GCC: sensor=0x5A, START/WRITE/RESTART/READ/NACK/STOP, DONE IRQ/W1C/MRET, 15 UART bytes, no trap loss; retired=24412`.
 
-Sequence:
-1. Configure mtvec at \`0x800007C0\`, MEIE and global MIE.
-2. Configure the I2C controller, divider 249 and 7-bit target \`0x50\`.
-3. START; transmit address-W; write sensor pointer \`0x02\`.
-4. Repeated START; transmit address-R; receive one byte; NACK the final byte; STOP.
-5. Enable DONE interrupt. The ISR preserves \`t0/t1\`, W1C-clears IRQ_STATUS bit 1, allows interrupt synchronizer deassertion, and executes MRET.
-6. Confirm sensor value \`0x5A\`, cleared I2C status and exactly one MEIP trap, then report \`RV32 I2C PASS\\r\\n\` over UART.
+## Evidence artifact
 
-## Verification candidate
+Artifact `rv32im-gcc-baremetal-i2c-evidence`, ID `16297966226`, SHA-256 `75f73103e151cefcbba8aaba7d6eedd51faf77986206504f13f8ff76503ca429`.
 
-- \`firmware/c_baremetal/Makefile.i2c\`: ELF and memory-image build for 512-word IMEM and 64-word DMEM.
-- \`firmware/c_baremetal/linker_i2c.ld\`: IMEM text and direct-mode trap slot, separate DMEM sections, stack collision guard based on \`__bss_end\`.
-- \`firmware/c_baremetal/trap_i2c.S\`: register-preserving I2C DONE ISR.
-- \`tb/tb_c_baremetal_i2c_gcc.sv\`: SCL/SDA sensor BFM integration, UART frame monitor, Machine interrupt and RAM assertions.
-- \`scripts/check_rv32_baremetal_image.py --trap-entry 0x800007C0\`: ELF32, ISA, memory depth and trap-vector guard.
-
-A local LLVM/Clang cross-target check passed; this is not GNU GCC/RTL acceptance. G2 remains OPEN until GitHub Actions builds the image using GNU RISC-V GCC and the Icarus testbench prints \`PASS C BARE-METAL I2C GCC\` on the exact tested commit.
+Contains the ELF, linker MAP, disassembly, ELF section/header report, 512-word IMEM HEX, 64-word DMEM HEX, Icarus log and VCD waveform (about 20.9 MB uncompressed).
 
 ## Scope boundary
 
-This is digital behavioral-sensor simulation only. It does not prove a physical I2C sensor, board-level open-drain pads, pin assignments, Quartus fit/timing or DE10-Lite operation.
+This is a bounded digital RTL simulation with an I2C sensor behavioral model (BFM). It is not a physical sensor transaction or FPGA/DE10-Lite demonstration. It does not prove analog rise/fall times, pull-up sizing, electrical compatibility, Quartus fitting, timing closure, board pin assignment, physical UART/PC or a defined PC-host application protocol.
