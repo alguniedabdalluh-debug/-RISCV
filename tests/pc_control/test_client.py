@@ -43,7 +43,7 @@ class FakeSerial:
         return result
 
 
-def response(request, payload=b"\\x00", *, command=None, sequence=None, version=1):
+def response(request, payload=b"\x00", *, command=None, sequence=None, version=1):
     """Encode a matching response, with fields overridable for negative tests."""
     return encode_frame(
         Frame(
@@ -59,11 +59,11 @@ class SerialClientTests(unittest.TestCase):
     def test_all_public_commands_with_fragmented_serial_reads(self):
         def responder(request):
             replies = {
-                0x01: b"\\x00",
-                0x02: b"\\x00\\x01\\x36\\x07\\x10\\x01",
-                0x12: b"\\x00\\x02\\x04\\x08",
-                0x10: b"\\x00\\x5A",
-                0x11: b"\\x00",
+                0x01: b"\x00",
+                0x02: b"\x00\x01\x36\x07\x10\x01",
+                0x12: b"\x00\x02\x04\x08",
+                0x10: b"\x00\x5A",
+                0x11: b"\x00",
             }
             return response(request, replies[request.message_type])
 
@@ -71,8 +71,8 @@ class SerialClientTests(unittest.TestCase):
         client = SerialClient(port, timeout=0.2)
 
         self.assertEqual(client.ping(), b"")
-        self.assertEqual(client.info(), b"\\x01\\x36\\x07\\x10\\x01")
-        self.assertEqual(client.status(), b"\\x02\\x04\\x08")
+        self.assertEqual(client.info(), b"\x01\x36\x07\x10\x01")
+        self.assertEqual(client.status(), b"\x02\x04\x08")
         self.assertEqual(client.read_i2c_register(0x50, 0x03), 0x5A)
         self.assertIsNone(client.write_i2c_register(0x50, 0x03, 0xC3))
 
@@ -87,8 +87,8 @@ class SerialClientTests(unittest.TestCase):
                 (0x01, 0, b""),
                 (0x02, 1, b""),
                 (0x12, 2, b""),
-                (0x10, 3, b"\\x50\\x03"),
-                (0x11, 4, b"\\x50\\x03\\xC3"),
+                (0x10, 3, b"\x50\x03"),
+                (0x11, 4, b"\x50\x03\xC3"),
             ],
         )
 
@@ -96,10 +96,10 @@ class SerialClientTests(unittest.TestCase):
         def responder(request):
             stale = response(
                 request,
-                b"\\x00",
+                b"\x00",
                 sequence=(request.sequence + 1) & 0xFF,
             )
-            matching = response(request, b"\\x00")
+            matching = response(request, b"\x00")
             return stale + matching
 
         client = SerialClient(FakeSerial(responder), timeout=0.1)
@@ -107,7 +107,7 @@ class SerialClientTests(unittest.TestCase):
 
     def test_wrong_response_type_is_ignored_until_timeout(self):
         port = FakeSerial(
-            lambda request: response(request, b"\\x00", command=0xFE)
+            lambda request: response(request, b"\x00", command=0xFE)
         )
         client = SerialClient(port, timeout=0.01)
 
@@ -122,7 +122,7 @@ class SerialClientTests(unittest.TestCase):
 
     def test_crc_corrupt_reply_is_rejected(self):
         def responder(request):
-            corrupt = bytearray(response(request, b"\\x00"))
+            corrupt = bytearray(response(request, b"\x00"))
             corrupt[-1] ^= 0x01
             return bytes(corrupt)
 
@@ -144,7 +144,7 @@ class SerialClientTests(unittest.TestCase):
 
     def test_device_error_status_raises_protocol_error(self):
         client = SerialClient(
-            FakeSerial(lambda request: response(request, b"\\x03")),
+            FakeSerial(lambda request: response(request, b"\x03")),
             timeout=0.1,
         )
 
@@ -153,7 +153,7 @@ class SerialClientTests(unittest.TestCase):
 
     def test_read_response_length_must_be_exactly_one_byte(self):
         client = SerialClient(
-            FakeSerial(lambda request: response(request, b"\\x00\\x5A\\x99")),
+            FakeSerial(lambda request: response(request, b"\x00\x5A\x99")),
             timeout=0.1,
         )
 
@@ -162,7 +162,7 @@ class SerialClientTests(unittest.TestCase):
 
     def test_write_response_must_not_contain_data(self):
         client = SerialClient(
-            FakeSerial(lambda request: response(request, b"\\x00\\x77")),
+            FakeSerial(lambda request: response(request, b"\x00\x77")),
             timeout=0.1,
         )
 
