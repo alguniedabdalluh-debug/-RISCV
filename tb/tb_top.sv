@@ -40,6 +40,8 @@ module tb_top;
   if(!ok)begin $display("FAIL %0s pc=%h",label,pc_debug);$fatal(1);end
  endtask
  initial begin
+    $dumpfile("build/core_smoke.vcd");
+    $dumpvars(0, tb_top);
   for(i=0;i<128;i=i+1)begin imem[i]=32'h00000013;dmem[i]=0;end
   imem[0]=I(10,0,0,1,7'b0010011);       // ADDI x1,10
   imem[1]=I(3,0,0,2,7'b0010011);        // ADDI x2,3
