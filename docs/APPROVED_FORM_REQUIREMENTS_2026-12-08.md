@@ -105,3 +105,10 @@
 - أُضيف `rtl/uart_mmio.sv` و`firmware/i2c_mmio_demo.hex` إلى `quartus_simulation/quartus/RISCV_I2C_Demo.qsf` لأن top-level `rv32_mmio_i2c_demo_top` يستدعي وحدة UART ويستخدم صورة I²C firmware.
 - المشروع الجذري `RISCV_FPGA_Demo.qpf/.qsf` يستهدف `rv32_fpga_demo_top` (ذاكرة ROM/RAM وLED). المشروع المتداخل `quartus_simulation/quartus/RISCV_I2C_Demo.qpf/.qsf` يستهدف `rv32_mmio_i2c_demo_top` (CPU + I²C + UART).
 - كلا المشروعين لا يحددان DEVICE أو أرجل PIN أو I/O standards أو SDC. لم يُشغّل Quartus Fitter/TimeQuest أو تُولّد SOF أو تُبرمج لوحة فعلية. النموذج الفيزيائي اختياري ومشروط بتوفر العتاد حسب الاستمارة.
+
+
+## PC-control interface decision and current implementation state
+
+The team has selected USB-to-UART as the PC transport. The PC sends framed commands; the RV32IM firmware validates them and performs sensor access through the existing I2C MMIO controller. The processor remains the sole I2C bus master. Protocol v1 and the command allow-list are defined in `docs/PC_CONTROL_PROTOCOL_V1.md`.
+
+At this commit, the protocol specification, host client, bare-metal C firmware, image checker, and end-to-end Icarus regression are being added to CI. The requirement remains **in progress** until the exact-head run proves host tests, GNU RISC-V GCC build, and the CPU/UART/I2C/sensor BFM round trip. USB-serial hardware and a physical sensor are not claimed tested.
