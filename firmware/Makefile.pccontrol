@@ -1,0 +1,39 @@
+CROSS_COMPILE ?= riscv64-unknown-elf-
+CC=$(CROSS_COMPILE)gcc
+OBJCOPY=$(CROSS_COMPILE)objcopy
+OBJDUMP=$(CROSS_COMPILE)objdump
+READELF=$(CROSS_COMPILE)readelf
+PYTHON?=python3
+BUILD_DIR?=build/pc_control
+ELF=$(BUILD_DIR)/rv32im_pc_control.elf
+IMEM_BIN=$(BUILD_DIR)/imem.bin
+IMEM_HEX=firmware/pc_control_imem.hex
+DMEM_HEX=firmware/pc_control_dmem.hex
+DISASM=$(BUILD_DIR)/rv32im_pc_control.dis
+ELF_INFO=$(BUILD_DIR)/elf_header.txt
+ARCH=-march=rv32im_zicsr -mabi=ilp32 -mno-relax -msmall-data-limit=0
+CFLAGS=$(ARCH) -ffreestanding -fno-builtin -fno-pic -fno-pie -fno-stack-protector -fno-common -ffunction-sections -fdata-sections -Wall -Wextra -Werror -Os
+LDFLAGS=$(ARCH) -nostdlib -nostartfiles -nodefaultlibs -Wl,--no-relax -Wl,--build-id=none -Wl,--gc-sections -Wl,-T,firmware/c_baremetal/linker_pc_control.ld -Wl,-Map,$(BUILD_DIR)/rv32im_pc_control.map
+.PHONY: all verify clean
+all: verify
+$(BUILD_DIR):
+	mkdir -p $@
+$(ELF): firmware/c_baremetal/start.S firmware/pc_control/main_pc_control.c firmware/c_baremetal/linker_pc_control.ld | $(BUILD_DIR)
+	$(CC) $(CFLAGS) -c firmware/c_baremetal/start.S -o $(BUILD_DIR)/start.o
+	$(CC) $(CFLAGS) -c firmware/pc_control/main_pc_control.c -o $(BUILD_DIR)/main.o
+	$(CC) $(LDFLAGS) $(BUILD_DIR)/start.o $(BUILD_DIR)/main.o -o $@
+$(IMEM_BIN): $(ELF)
+	$(OBJCOPY) -O binary --only-section=.text $< $@
+$(IMEM_HEX): $(IMEM_BIN)
+	$(PYTHON) scripts/bin_to_memhex.py $< $@ --words 512 --fill 0x00000013 --require-aligned
+$(DMEM_HEX): $(ELF)
+	$(PYTHON) scripts/write_zero_memhex.py $@ --words 64
+$(DISASM): $(ELF)
+	$(OBJDUMP) -d -M no-aliases $< > $@
+$(ELF_INFO): $(ELF)
+	$(READELF) -h -S -l $< > $@
+verify: $(ELF) $(IMEM_HEX) $(DMEM_HEX) $(DISASM) $(ELF_INFO)
+	$(PYTHON) scripts/check_pc_control_image.py --elf-info $(ELF_INFO) --disassembly $(DISASM) --imem $(IMEM_HEX) --dmem $(DMEM_HEX) --imem-words 512 --dmem-words 64
+	@echo "PASS RV32IM PC-control GCC cross-build: $(ELF)"
+clean:
+	rm -rf $(BUILD_DIR) $(IMEM_HEX) $(DMEM_HEX)
