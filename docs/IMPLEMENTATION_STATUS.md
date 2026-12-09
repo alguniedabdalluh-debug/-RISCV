@@ -1,3 +1,8 @@
+> **تحديث الحالة — 9 ديسمبر 2026، CI #768:** الرأس `f782fb7d3f1737bcd4a2551f41b5610437163af0` اجتاز CI #768 بنتيجة 7/7 (run ID `48357850397`). تمت إعادة اختبارات Icarus/Verilator/Yosys/Formal CSA/DII/Sail/FPGA-demo على هذا الرأس. سجل Icarus يؤكد Trap/CSR/FENCE، UART/I2C، تزامن IRQ، وبناء وتشغيل GCC G1/G2/G3. الملفات المرجعية الجديدة: `docs/REPORT_CI768_AR.md` و`docs/PACKAGE_DOWNLOAD_CI768.md` و`docs/WAVEFORM_EVIDENCE_INDEX_CI768.md`.  
+> **تصحيح متطلب:** واجهة تحكم PC للتواصل مع المستشعرات متطلب أساسي صريح في استمارة التسجيل؛ لا يغلقه وجود UART. يلزم protocol/client/end-to-end.  
+> **حدود:** لا ادعاء بالتقاط external IRQ pulses قصيرة، ولا Quartus/board/sensor physical pass، ولا ACT/full-core formal proof. PR #17 يبقى Draft/Open/Not merged وعلى base `feature/mmio-i2c-controller`.  
+> هذا التحديث أحدث من أي رأس أو CI تاريخي موصوف في متن المستند أدناه؛ احتفظ بالتاريخ دون اعتباره الحالة الحية.
+
 # حالة التنفيذ الهندسية — RV32IM Graduation Project
 **آخر تحديث موثق:** 9 ديسمبر 2026 — CI #766  
 **الفرع:** `audit/engineering-audit-2026-12-08`  
