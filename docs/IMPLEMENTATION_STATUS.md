@@ -194,3 +194,8 @@ Acceptance options should be evaluated with the project supervisor: a fixed docu
 - سجل النجاح: `PASS C BARE-METAL I2C GCC: sensor=0x5A, START/WRITE/RESTART/READ/NACK/STOP, DONE IRQ/W1C/MRET, 15 UART bytes, no trap loss; retired=24412`.
 - artifact `rv32im-gcc-baremetal-i2c-evidence`، ID `16297966226`، SHA-256 `75f73103e151cefcbba8aaba7d6eedd51faf77986206504f13f8ff76503ca429`، ويتضمن ELF/MAP/disassembly/ELF header/IMEM HEX/DMEM HEX/VCD/log.
 - **حدود الدليل:** محاكاة RTL مع BFM لحساس سلوكي؛ لا تثبت حساساً مادياً أو Quartus أو FPGA أو واجهة PC، ونتائج I²C الرقمية لا تقيس خصائص كهربائية على اللوحة.
+
+
+## G3 — UART Machine-mode TX_DONE and error-source ISR (candidate, verification pending)
+
+A third freestanding GCC workload and Icarus integration test have been added. It deliberately exercises seven CPU-level Machine-mode services: RX_VALID/DATA read-clear, TX_DONE, FRAME_ERROR, combined RX_VALID+RX_OVERRUN while MIE is masked, CONFIG_ERROR, TX_OVERRUN while TX is busy, and a pending TX_DONE unmasked after the overrun ISR. The direct vector is `0x80000800`; test memory is 1024-word IMEM and 64-word DMEM. A local LLVM/Clang build passed ELF32/RISC-V, RV32M instructions and the trap-vector image guard. This is static preflight only; G3 remains OPEN until exact-head GNU RISC-V GCC and Icarus execution passes all frame, counter, W1C, MRET and RAM-marker assertions.
