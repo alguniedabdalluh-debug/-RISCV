@@ -117,7 +117,7 @@ module tb_pc_control;
   endtask
 
   initial begin
-    $dumpfile("build/pc_control.vcd");$dumpvars(0,tb_pc_control);
+    $dumpfile("build/pc_control.vcd");$dumpvars(1,tb_pc_control);
     repeat(8)@(posedge clk);reset_n=1;
     wait(dut.u_uart.ctrl_reg===2'b11);repeat(8)@(posedge clk);
     send_frame(8'h01,8'h10,0,0,0,0,0);expect_response(8'h01,8'h10,1,0,0);
