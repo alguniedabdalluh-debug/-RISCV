@@ -69,3 +69,8 @@ Whenever an instruction is added, removed or changes semantics:
 6. do not relabel unsupported extensions as supported.
 
 The 54-instruction baseline belongs only to the 32-bit RISC-V graduation project. It must never be mixed with the independent 16-bit, 14-instruction CPU project.
+
+
+## 5. Latest exact-head verification — CI #800 (9 December 2026)
+
+[CI #800](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48382234441) passed 7/7 on exact head `98a3fa941a988ce31aee968a8a981aa656556552`. The ISA guard again confirmed exactly 54 entries: 40 RV32I including FENCE, eight RV32M and six Zicsr. Icarus completed all 77 workflow steps, including the trap/CSR/FENCE regressions and the full peripheral/software integration. This is regression evidence, not ACT certification or an exhaustive formal proof.

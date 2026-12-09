@@ -64,3 +64,10 @@ The evidence is bounded RTL simulation/lint/generic synthesis structure. It does
 - `tb/tb_i2c_master_mmio.sv`
 - `tb/tb_i2c_default_divider.sv`
 - `.github/workflows/rtl-simulation.yml`
+
+
+## 2026-12-09 — verified follow-up on exact CI #800 head
+
+The I²C START/STOP SDA-release hardening and UART IRQ_EN reserved-bit correction were both included in the tested head `98a3fa941a988ce31aee968a8a981aa656556552`. [CI #800](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48382234441) passed 7/7 jobs with 77/77 Icarus steps. The integrity guard reported 13 required files, 54 instructions and 117 validation rows with synchronized CSVs. The same run passed CPU/GCC I²C and UART ISR programs, the 14 PC protocol/client tests, and PC-control sensor-BFM end-to-end. See artifacts `16325765932` (Icarus log), `16323672747` (PC-control), `16325470773` (UART ISR), `16325440844` (I²C GCC) and `16324022336` (library snapshot).
+
+All evidence is digital simulation/static checks. Physical connection, physical sensor, board programming and Quartus timing/fit remain unverified.

@@ -93,3 +93,15 @@ This is a local engineering control link, not an authenticated security protocol
 ## 9. Verification plan
 
 Host tests cover CRC check vector, empty/non-empty frames, fragmented reads, noise resynchronization, CRC rejection/recovery and payload bounds. Fake-serial client tests cover PING, GET_INFO, GET_STATUS, READ_REG, WRITE_REG, sequence/type mismatch, timeout, CRC failure, malformed status and command-specific response lengths. Bare-metal GCC tests verify ELF32/RISC-V, linker memory bounds, generated IMEM/DMEM images and actual execution on the production CPU. System Icarus test drives the UART pins and observes responses while the I2C sensor BFM verifies the bus transaction, including READ_REG, WRITE_REG data/ACK/STOP and truncated-frame timeout recovery. Required cases: PING, GET_INFO, sensor register read/write, malformed CRC, wrong length, unsupported command, NACK, timeout and incomplete-frame resynchronization. No case is considered passed until its testbench/log and exact CI SHA are recorded.
+
+
+## 10. Verified implementation and end-to-end regression — CI #800 (9 December 2026)
+
+The PC-control stack passed on exact tested head `98a3fa941a988ce31aee968a8a981aa656556552` in [CI #800](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48382234441), 7/7 jobs.
+
+- Host unit tests: 14 total (nine FakeSerial/SerialClient and five protocol tests), all passed.
+- Firmware: GNU `riscv64-unknown-elf-gcc` bare-metal build and ELF/image verification passed.
+- End-to-end: the production RV32IM core receives the framed UART command, executes I²C through MMIO and responds over UART. The test reads sensor-BFM register 0x02 as 0x5A, writes 0xC3 to register 0x03 and checks ACK/STOP.
+- Parser robustness: a partial request is discarded after the 250,000-cycle inter-byte timeout; the following PING is parsed and its response passes sequence/status/CRC checks.
+
+Icarus prints `PASS PC CONTROL`. Evidence package `rv32im-pc-control-evidence`: artifact ID `16323672747`. This proves the host client at FakeSerial/unit level and the CPU/UART/I²C data path in RTL simulation. It does **not** prove an actual PC/USB-to-UART cable, physical sensor, or FPGA board deployment.

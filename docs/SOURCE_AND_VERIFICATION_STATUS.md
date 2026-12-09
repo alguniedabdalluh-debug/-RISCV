@@ -1,3 +1,20 @@
+# الحالة الحالية المعتمدة — 9 ديسمبر 2026
+
+**التحديث الحاكم — CI #800، 9 ديسمبر 2026:** الرأس المختبر `98a3fa941a988ce31aee968a8a981aa656556552` اجتاز الوظائف السبع كلها (7/7) في [تشغيل GitHub Actions 48382234441](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48382234441). وظيفة Icarus أكملت خطواتها الـ77 دون إخفاق. فحص المكتبة تحقق من 13 ملفاً مطلوباً و54 تعليمة و117 صف تحقق، مع تطابق نسختي CSV وسلامة روابط README.
+
+**ما تم إثباته على الرأس المختبر:**
+- RV32IM/CSR/Trap/FENCE والعمليات RV32M، مع اختبار أولوية fetch-fault على MEI وجميع اختبارات الكتابة المقصودة إلى CSR.
+- UART مستقل 8N1، واختبار IRQ_EN: كتابة 0xF8 إلى البتات المحجوزة ثم التأكد من قراءة صفر وعدم وجود IRQ، ثم قراءة 0x07 للبتات الثلاثة المسموحة.
+- UART polling، وتزامن external/I²C/UART RX، وبرنامج C مترجم بـGNU RISC-V GCC يخدم RX وTX_DONE وأخطاء UART عبر Machine ISR.
+- I²C: START/Repeated START/STOP وACK/NACK وClock Stretching والمهلة وW1C وmid-byte reset وحساب divider، مع احتجاز SDA في حالتي Repeated START وSTOP.
+- GCC bare-metal: G1 arithmetic/UART، وG2 I²C sensor-BFM/DONE ISR/MRET، وG3 UART interrupt ISR.
+- PC-control: 14 اختبار Python (9 FakeSerial/Client + 5 protocol)، بناء firmware بـGNU RISC-V GCC، ثم CPU/UART/I²C end-to-end مع READ_REG=0x5A وWRITE_REG=0xC3 وACK/STOP، واستعادة parser بعد إطار مبتور.
+- Verilator strict lint، وYosys structural، وFormal Booth CSA invariant، وDII/Sail RVFI-DII، وFPGA demo simulation.
+
+**حدود الإثبات:** نتائج Icarus وGCC تستخدم RTL simulation وBFMs؛ لا تثبت وصلة USB-to-UART حقيقية أو حساساً مادياً أو برمجة لوحة FPGA. لم يثبت Quartus Fitter أو TimeQuest أو SOF أو قياساً كهربائياً. لا يثبت Formal CSA صحة المعالج كاملة. PR #17 يبقى Draft/Open/Not merged وعلى base `feature/mmio-i2c-controller`.
+
+---
+
 # Source and verification status — current audited snapshot
 **Updated:** 8 December 2026  
 **Branch:** `audit/engineering-audit-2026-12-08`  

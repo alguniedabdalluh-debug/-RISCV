@@ -1,3 +1,39 @@
+# ملخص تسليم هندسي محدث — CI #800
+
+**التحديث الحاكم — CI #800، 9 ديسمبر 2026:** الرأس المختبر `98a3fa941a988ce31aee968a8a981aa656556552` اجتاز الوظائف السبع كلها (7/7) في [تشغيل GitHub Actions 48382234441](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48382234441). وظيفة Icarus أكملت خطواتها الـ77 دون إخفاق. فحص المكتبة تحقق من 13 ملفاً مطلوباً و54 تعليمة و117 صف تحقق، مع تطابق نسختي CSV وسلامة روابط README.
+
+**ما تم إثباته على الرأس المختبر:**
+- RV32IM/CSR/Trap/FENCE والعمليات RV32M، مع اختبار أولوية fetch-fault على MEI وجميع اختبارات الكتابة المقصودة إلى CSR.
+- UART مستقل 8N1، واختبار IRQ_EN: كتابة 0xF8 إلى البتات المحجوزة ثم التأكد من قراءة صفر وعدم وجود IRQ، ثم قراءة 0x07 للبتات الثلاثة المسموحة.
+- UART polling، وتزامن external/I²C/UART RX، وبرنامج C مترجم بـGNU RISC-V GCC يخدم RX وTX_DONE وأخطاء UART عبر Machine ISR.
+- I²C: START/Repeated START/STOP وACK/NACK وClock Stretching والمهلة وW1C وmid-byte reset وحساب divider، مع احتجاز SDA في حالتي Repeated START وSTOP.
+- GCC bare-metal: G1 arithmetic/UART، وG2 I²C sensor-BFM/DONE ISR/MRET، وG3 UART interrupt ISR.
+- PC-control: 14 اختبار Python (9 FakeSerial/Client + 5 protocol)، بناء firmware بـGNU RISC-V GCC، ثم CPU/UART/I²C end-to-end مع READ_REG=0x5A وWRITE_REG=0xC3 وACK/STOP، واستعادة parser بعد إطار مبتور.
+- Verilator strict lint، وYosys structural، وFormal Booth CSA invariant، وDII/Sail RVFI-DII، وFPGA demo simulation.
+
+**حدود الإثبات:** نتائج Icarus وGCC تستخدم RTL simulation وBFMs؛ لا تثبت وصلة USB-to-UART حقيقية أو حساساً مادياً أو برمجة لوحة FPGA. لم يثبت Quartus Fitter أو TimeQuest أو SOF أو قياساً كهربائياً. لا يثبت Formal CSA صحة المعالج كاملة. PR #17 يبقى Draft/Open/Not merged وعلى base `feature/mmio-i2c-controller`.
+
+## الأدلة والملفات الناتجة
+
+- سجل Icarus الكامل: artifact `16325765932`.
+- PC-control ELF/images/log/VCD: artifact `16323672747`.
+- GCC UART ISR: artifact `16325470773`.
+- GCC I²C ISR/sensor BFM: artifact `16325440844`.
+- تقارير Yosys: artifact `16325320426`.
+- نسخة المكتبة: artifact `16324022336`.
+
+## متابعات ما زالت خارج نطاق الإثبات
+
+1. إثبات الاتصال الفعلي مع PC عبر USB-to-UART لا يزال اختبار عتاد منفصلاً؛ FakeSerial وUART BFM لا يمثلان وصلة مادية.
+2. الحساس المستخدم في الاختبارات نموذج سلوكي؛ لم تختبر استجابة حساس حقيقي أو الجهد أو pull-up أو rise-time.
+3. لم ينفذ Quartus Fitter/TimeQuest/SOF أو اختبار لوحة. اللوحة والحساس الماديان يظلان مشروطين بتوفر العتاد.
+4. خط MEIP المركب والتحقق منه يثبتان مستويات IRQ المستمرة، لا التقاط نبضات قصيرة أو event FIFO.
+5. `misa=0` لا يزال اختياراً للسجل غير المنفذ؛ يجب توثيق mechanism غير معيارية لاكتشاف قدرات المنصة قبل اعتمادها في software.
+
+
+
+---
+
 # Engineering Handoff — RISC-V RV32IM Graduation Project
 **Snapshot date:** 8 December 2026  
 **Latest exact-head CI verification:** `db08937aac2aa71e05133dd114a162e7bba3ad66` (CI #749, 7/7)  

@@ -203,3 +203,10 @@ The controller now requires synchronized SCL=HIGH and SDA=HIGH before it complet
 `tb/tb_i2c_master_mmio.sv` adds two directed regressions: SDA held LOW during repeated START, and SDA held LOW during STOP release. Each verifies timeout without a spurious edge and a subsequent fresh-START recovery after the external line is released. The I2C standalone regression and divider check passed on exact source head `1dd93ec0b6d50e4329453fed2dd619f71858cd0a`, CI #799 (run `48380081112`, all seven jobs PASS). Its Icarus log contains `PASS I2C MMIO master` and `PASS I2C default divider`; the full PC-control sensor BFM test also prints `PASS PC CONTROL`.
 
 This is digital BFM evidence only. Bus-clear clock pulses for a permanently stuck SDA line remain outside v1; the controller times out and releases its own drive-low outputs but does not attempt nine recovery clocks. No physical sensor or electrical timing claim is made.
+
+
+## 14. Exact-head I²C revalidation — CI #800 (9 December 2026)
+
+The full [CI #800 run](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48382234441) passed 7/7 on exact tested head `98a3fa941a988ce31aee968a8a981aa656556552`. Icarus re-executed the standalone I²C protocol regression, the default-divider rounding check, CPU/sensor-BFM IRQ integration, and the GCC C I²C sensor/DONE ISR/MRET test. The protocol log marker covers START/repeated START/STOP, seven-bit address W/R, ACK/NACK, 16 seeded writes, clock stretching, idle and active timeout recovery, IRQ W1C and mid-byte reset. The held-SDA repeated-START and STOP-release checks also passed on this exact head.
+
+The C I²C test read model value 0x5A and emitted the expected 15 UART bytes after DONE/W1C/MRET. Evidence remains behavioral sensor BFM only; no physical sensor/electrical test is claimed. Full Icarus log artifact `16325765932`; GCC I²C evidence artifact `16325440844`.

@@ -188,3 +188,12 @@ CI #749 passed all seven jobs on `db08937aac2aa71e05133dd114a162e7bba3ad66`. Its
 The documented register map implements exactly three IRQ_EN controls: bit 0 RX_VALID, bit 1 TX_DONE, and bit 2 aggregate error. Bits [7:3] are reserved and read as zero; writes to those bits are ignored. The previous RTL kept a six-bit storage register even though bits [5:3] did not control any interrupt source. The register is now three bits wide and the read/write paths are explicitly masked to [2:0].
 
 `tb/tb_uart_mmio.sv` now writes `0xF8` to IRQ_EN and requires zero readback and no IRQ side effect, then writes `0x07` and checks all three implemented enables read back correctly. This new regression is pending full CI validation on the next exact source head; no passing claim is made before that run completes.
+
+
+## 13. Authoritative exact-head verification — CI #800 (9 December 2026)
+
+The full [CI #800 run](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48382234441) passed 7/7 on exact tested head `98a3fa941a988ce31aee968a8a981aa656556552`. The Icarus job completed 77/77 steps. It reran the standalone UART 8N1 regression and specifically validated the IRQ_EN width correction: write 0xF8, require zero readback and no IRQ, then write 0x07 and require all three implemented enable bits to read back.
+
+The same run passed CPU UART polling, simultaneous external/I²C/UART RX service, and the GNU RISC-V GCC UART Machine-ISR application: RX/TX_DONE/framing/overrun/config/TX-overrun causes, DATA read-clear, sticky W1C, seven Machine traps and 17 UART TX bytes. This supersedes the earlier RX-ISR-only historical status. Full Icarus log artifact: `16325765932`; GCC UART ISR evidence: `16325470773`.
+
+This is RTL simulation with serial BFM, not a physical USB-to-UART link. It does not prove short external IRQ pulse capture or event FIFO.

@@ -1,3 +1,13 @@
+> **الحالة الحاكمة — 9 ديسمبر 2026 / CI #800:** `98a3fa941a988ce31aee968a8a981aa656556552` اجتاز 7/7 وظائف؛ Icarus 77/77؛ 54 تعليمة؛ 117 صف تحقق. تم اعتماد PC-control وGCC C bare-metal وUART RX/TX_DONE/error Machine ISR واختبار IRQ_EN المحجوز وI²C held-SDA regression في المحاكاة الرقمية. التفاصيل والسجلات في [CI #800](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48382234441).
+>
+> لا تعني هذه النتيجة تشغيل عتاد فعلي أو Quartus fit/TimeQuest أو اتصال PC مادي. PR #17 ما زال Draft/Open/Not merged وعلى base `feature/mmio-i2c-controller`.
+
+---
+
+
+
+---
+
 > **تحديث الحالة — 9 ديسمبر 2026، CI #768:** الرأس `f782fb7d3f1737bcd4a2551f41b5610437163af0` اجتاز CI #768 بنتيجة 7/7 (run ID `48357850397`). تمت إعادة اختبارات Icarus/Verilator/Yosys/Formal CSA/DII/Sail/FPGA-demo على هذا الرأس. سجل Icarus يؤكد Trap/CSR/FENCE، UART/I2C، تزامن IRQ، وبناء وتشغيل GCC G1/G2/G3. الملفات المرجعية الجديدة: `docs/REPORT_CI768_AR.md` و`docs/PACKAGE_DOWNLOAD_CI768.md` و`docs/WAVEFORM_EVIDENCE_INDEX_CI768.md`.  
 > **تصحيح متطلب:** واجهة تحكم PC للتواصل مع المستشعرات متطلب أساسي صريح في استمارة التسجيل؛ لا يغلقه وجود UART. يلزم protocol/client/end-to-end.  
 > **حدود:** لا ادعاء بالتقاط external IRQ pulses قصيرة، ولا Quartus/board/sensor physical pass، ولا ACT/full-core formal proof. PR #17 يبقى Draft/Open/Not merged وعلى base `feature/mmio-i2c-controller`.  
