@@ -141,10 +141,11 @@ module tb_pc_control;
     send_frame(8'h11,8'h16,3,8'h50,8'h03,8'hC3,0);
     expect_response(8'h11,8'h16,1,0,0);
     repeat(10)@(posedge clk);
+    if(sensor.expect_write!==0)$fatal(1,"PC WRITE_REG BFM did not observe STOP");
     if(trap_count!=0)$fatal(1,"unexpected trap count %0d",trap_count);
     if(uart_irq_debug!==0||core_irq_debug!==0)$fatal(1,"polling profile unexpectedly asserted IRQ");
     if(scl!==1||sda!==1)$fatal(1,"I2C bus not released after PC request");
-    $display("PASS PC CONTROL: UART framed PING/INFO, CRC rejection, length/command errors, PC-to-CPU-to-I2C sensor read and CRC-checked response");
+    $display("PASS PC CONTROL: UART framed PING/INFO, CRC rejection, length/command errors, PC-to-CPU-to-I2C READ_REG=0x5A and WRITE_REG[0x03]=0xC3 with ACK/STOP, CRC-checked responses");
     $finish;
   end
   initial begin #200_000_000;$fatal(1,"PC-control E2E timeout pc=%08h retired=%0d",pc_debug,retired_count_debug);end
