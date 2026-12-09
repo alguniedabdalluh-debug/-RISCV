@@ -33,7 +33,8 @@ module pc_control_sensor_bfm(input logic scl,input logic sda,output logic sda_dr
       wait_start();receive_byte(value);
       if(value!==8'hA0)$fatal(1,"sensor expected A0, got %02h",value);
       ack();receive_byte(value);
-      if(value!==8'h02)$fatal(1,"sensor expected register 02, got %02h",value);
+      if(value!==(expect_write?8'h03:8'h02))
+        $fatal(1,"sensor register mismatch expected %02h, got %02h",expect_write?8'h03:8'h02,value);
       ack();
       if(expect_write) begin
         receive_byte(value);
