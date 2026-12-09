@@ -24,3 +24,8 @@ Contains the ELF, linker MAP, disassembly, ELF section/header report, 512-word I
 ## Scope boundary
 
 This is a bounded digital RTL simulation with an I2C sensor behavioral model (BFM). It is not a physical sensor transaction or FPGA/DE10-Lite demonstration. It does not prove analog rise/fall times, pull-up sizing, electrical compatibility, Quartus fitting, timing closure, board pin assignment, physical UART/PC or a defined PC-host application protocol.
+
+
+## Latest revalidation — CI #760
+
+G2 was rebuilt and executed again on exact tested head `1cd884c50cadc5cd65300092da6a8c3e23f579da` in [CI #760](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48340964873). Exact result remained `PASS C BARE-METAL I2C GCC: sensor=0x5A, START/WRITE/RESTART/READ/NACK/STOP, DONE IRQ/W1C/MRET, 15 UART bytes, no trap loss; retired=24412`. Latest G2 bundle is artifact `rv32im-gcc-baremetal-i2c-evidence`, ID `16301524657`. The sensor is a behavioral BFM; no physical sensor/FPGA claim is made.
