@@ -8,11 +8,11 @@ class ProtocolTests(unittest.TestCase):
         for frame in (Frame(1, 0), Frame(0x10, 0xFE, bytes((0x50, 0x02))), Frame(0x91, 3, bytes(range(16)))):
             self.assertEqual(FrameDecoder().feed(encode_frame(frame)), [frame])
     def test_fragmented_stream_and_noise(self):
-        packet = encode_frame(Frame(0x10, 9, b"\\x50\\x02"))
+        self.assertEqual(decoder.feed(packet[4:]), [Frame(0x10, 9, bytes((0x50, 0x02)))])
         decoder = FrameDecoder()
-        self.assertEqual(decoder.feed(b"noise\\xA5"), [])
+        self.assertEqual(decoder.feed(b"noise" + bytes((0xA5,))), [])
         self.assertEqual(decoder.feed(packet[1:4]), [])
-        self.assertEqual(decoder.feed(packet[4:]), [Frame(0x10, 9, b"\\x50\\x02")])
+        self.assertEqual(decoder.feed(packet[4:]), [Frame(0x10, 9, bytes((0x50, 0x02)))])
     def test_bad_crc_recovers(self):
         bad = bytearray(encode_frame(Frame(1, 1))); bad[-1] ^= 0x80
         decoder = FrameDecoder()
