@@ -88,6 +88,8 @@ module tb_trap_csr;
   endtask
 
   initial begin
+    $dumpfile("build/trap_csr.vcd");
+    $dumpvars(0, tb_trap_csr);
     for(i=0;i<128;i=i+1) begin imem[i]=32'h00000013; dmem[i]=0; end
 
     run_trap_case(32'h00000073,32'd11,32'd0,"ECALL");
