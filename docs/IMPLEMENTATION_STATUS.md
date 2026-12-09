@@ -1,9 +1,9 @@
 # حالة التنفيذ الهندسية — RV32IM Graduation Project
 **آخر تحديث موثق:** 9 ديسمبر 2026  
 **الفرع:** `audit/engineering-audit-2026-12-08`  
-**آخر تحقق CI كامل موثق:** CI #753 — 7/7 على الرأس `96c5a47e364a03bceea4112a8f63e4e4042126a8` (run ID `48322280842`).  
+**آخر تحقق CI كامل موثق:** CI #754 — 7/7 على الرأس `ca1064996d532aa6caae9af540de252c5a20d74d` (run ID `48324149562`).  
 **آخر تعديل RTL وظيفي:** سياسة fetch-access-fault-over-MEI في commit `b7553ae2921cbff50ad063b47a86a230ec1375f3`؛ وتم تصحيح توقيت الاختبار في `15e3f5ac80d77656c32b2e558b37bb8effb00e1c`. تحديثات `9b7f...` و`b885...` توثيقية/تعليقات فقط ولا تغير منطق RTL التنفيذي.  
-**Latest full CI:** #753 — 7/7 jobs PASS  
+**Latest full CI:** #754 — 7/7 jobs PASS  
 **Prior UART RX recovery CI:** #712 — 7/7 jobs PASS  
 **PR:** #17 Draft / Open / Not merged
 
@@ -188,3 +188,12 @@ The compiler sanity check completed locally with LLVM/Clang targeting `riscv32-u
 - **تنفيذ البرنامج:** Icarus طابق 13 بايت UART 8N1، تحميل/تخزين DMEM، نتائج MUL/DIVU/REMU، علامة `0xC0DEC0DE`، جاهزية TX وTX_DONE، عدم وجود أخطاء UART أو trap. رسالة النجاح: `PASS C BARE-METAL GCC: 13 UART bytes, DMEM data load/store, RV32M MUL/DIVU/REMU, PASS marker, retired=2334`.
 - **الأثر:** artifact `rv32im-gcc-baremetal-evidence`، ID `16295435068`، digest SHA-256 `b611616d7903dd13dd2729fe229c895e0394e5d2414b1c633ca0e5605994e61d`؛ يحتوي ELF/MAP/disassembly/IMEM HEX/DMEM HEX/VCD/log.
 - **الحدود:** هذا إثبات برنامج C مترجم ينفذ في RTL simulation. لا يثبت physical UART/PC، ولا Quartus/FPGA/لوحة أو حساس فعلي. لا يزال PC-host protocol مفتوحاً، كما لا تزال تغطية TX_DONE/error ISR مطلوبة.
+
+
+## G2 — C bare-metal I2C sensor access (candidate, verification pending)
+
+A second compiler-driven application and self-checking testbench candidate have been added. The application uses only CPU stores/loads through the existing single-cycle MMIO port to configure the I2C controller and perform START/address-W/register-pointer/repeated-START/address-R/read-final-NACK/STOP. It then enables the sticky DONE interrupt, takes one MEIP trap, W1C-clears the I2C cause in a direct-mode ISR at `0x800007C0`, executes MRET, and reports the sensor byte on UART.
+
+- Local static cross-target sanity build with LLVM/Clang passed: ELF32/RISC-V entry `0x80000000`; 512-word IMEM and 64-word DMEM images; MUL/DIVU/REMU present; trap entry found at `0x800007C0`.
+- The linker guard was corrected to compare the DMEM end symbol with the DMEM stack limit; the trap vector is in IMEM and must not influence the DMEM stack bound.
+- G2 is **not yet verified**. GNU RISC-V GCC and Icarus execution on the exact candidate commit must pass before status changes to PASS. Physical sensor/FPGA operation remains a separate optional hardware milestone.

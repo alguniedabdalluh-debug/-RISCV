@@ -251,6 +251,40 @@ jobs:
             build/c_baremetal_gcc.vcd
           if-no-files-found: ignore
 
+      - name: Build GNU RISC-V GCC C firmware for I2C sensor and Machine ISR
+        run: make -f firmware/c_baremetal/Makefile.i2c verify
+      - name: Compile C-driven I2C sensor and interrupt integration test
+        run: |
+          iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_c_baremetal_i2c_gcc \
+            -o build/c_baremetal_i2c_gcc_sim \
+            rtl/rv32m_booth_radix4.sv \
+            rtl/rv32im_zicsr_singlecycle_core.sv \
+            rtl/i2c_master_mmio.sv \
+            rtl/uart_mmio.sv \
+            rtl/rv32_mmio_i2c_demo_top.sv \
+            tb/tb_rv32_mmio_i2c_demo_top.sv \
+            tb/tb_c_baremetal_i2c_gcc.sv
+      - name: Run GCC-compiled C sensor transaction, DONE ISR, W1C and MRET
+        run: |
+          set -o pipefail
+          vvp build/c_baremetal_i2c_gcc_sim | tee build/c_baremetal_i2c_gcc.log
+          test -s build/c_baremetal_i2c_gcc.vcd
+      - name: Upload GCC C/I2C ELF, memory images and simulation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rv32im-gcc-baremetal-i2c-evidence
+          path: |
+            build/c_baremetal_i2c/rv32im_c_i2c_demo.elf
+            build/c_baremetal_i2c/rv32im_c_i2c_demo.map
+            build/c_baremetal_i2c/rv32im_c_i2c_demo.dis
+            build/c_baremetal_i2c/elf_header.txt
+            build/c_baremetal_i2c/imem.hex
+            build/c_baremetal_i2c/dmem.hex
+            build/c_baremetal_i2c_gcc.log
+            build/c_baremetal_i2c_gcc.vcd
+          if-no-files-found: ignore
+
       - name: Upload simulation log
         if: always()
         uses: actions/upload-artifact@v4

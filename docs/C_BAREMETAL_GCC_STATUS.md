@@ -34,3 +34,10 @@ This first image is intentionally freestanding and no-libc. It demonstrates exec
 - Simulation checks the 13 UART bytes `RV32 C PASS\r\n`, DMEM store/load, expected arithmetic results, RAM marker `0xC0DEC0DE`, UART ready/TX_DONE/no error flags and no trap.
 - Artifact: [rv32im-gcc-baremetal-evidence](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48322280842/artifacts/16295435068), ID `16295435068`, SHA-256 `b611616d7903dd13dd2729fe229c895e0394e5d2414b1c633ca0e5605994e61d`.
 - This is bounded RTL simulation evidence, not a physical UART/PC/FPGA test.
+
+
+## G2 — CPU-driven I2C sensor transaction (candidate; verification pending)
+
+The separate `main_i2c.c` image is designed to run the complete sensor transaction from C using the production CPU MMIO port. It configures target 7-bit address `0x50`, writes register pointer `0x02`, issues repeated START, reads one byte with final NACK, issues STOP, enables DONE interrupt, and waits for an ISR to W1C-clear the cause before MRET. The direct-mode vector is fixed at `0x800007C0`; the ISR preserves `t0/t1` and stack state.
+
+The static LLVM/Clang cross-target build passes as an early compiler/linker check: ELF32/RISC-V entry `0x80000000`, IMEM image 512 words, DMEM image 64 words, visible MUL/DIVU/REMU, and `trap_entry` at the required vector. This is **not** GNU GCC or Icarus acceptance. G2 remains OPEN until the workflow builds with GNU RISC-V GCC and the self-checking testbench observes the real CPU-originated I2C sequence, sensor value `0x5A`, exactly one Machine external interrupt, W1C/MRET completion, no trap loss, and the expected 15 UART bytes.
