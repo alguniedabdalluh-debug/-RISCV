@@ -426,6 +426,37 @@ module tb_i2c_master_mmio;
     if (rx_value[7:0] !== 8'hC3)
       $fatal(1, "Second read data mismatch: expected C3, got %h", rx_value);
 
+    // A STOP is not complete until both released open-drain lines resolve HIGH.
+    // Hold SDA LOW through STOP_RELEASE and ensure the controller times out
+    // rather than clearing BUS_ACTIVE without a physical STOP edge.
+    begin : stop_sda_stuck_regression
+      integer stops_before_stuck_sda;
+      stops_before_stuck_sda = stop_count;
+      slave_sda_drive_low = 1'b1;
+      issue_command(32'd2);
+      wait_done();
+      mmio_read(8'h04, status_value);
+      if (!status_value[3] || status_value[5] ||
+          (stop_count != stops_before_stuck_sda))
+        $fatal(1, "STOP must time out without SDA release; STATUS=%h STOPs=%0d before=%0d",
+               status_value, stop_count, stops_before_stuck_sda);
+
+      // Release SDA while SCL is held LOW to avoid an artificial STOP edge.
+      slave_scl_drive_low = 1'b1;
+      slave_sda_drive_low = 1'b0;
+      repeat (3) @(posedge clk);
+      slave_scl_drive_low = 1'b0;
+      repeat (3) @(posedge clk);
+      mmio_write(8'h20, 32'h0000000A); // W1C: DONE + TIMEOUT
+
+      // Bus ownership was dropped on timeout; recover with a fresh START.
+      issue_command(32'd1);
+      wait_done();
+      mmio_read(8'h04, status_value);
+      if (!status_value[5] || status_value[3])
+        $fatal(1, "Fresh START after STOP timeout did not recover; STATUS=%h", status_value);
+    end
+
     // STOP: SDA rises while SCL is high and the controller releases the bus.
     issue_command(32'd2);
     wait_done();

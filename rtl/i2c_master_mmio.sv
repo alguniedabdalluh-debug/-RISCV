@@ -93,7 +93,8 @@ module i2c_master_mmio #(
   // while SCL is HIGH before the controller creates the falling SDA edge.
   assign wait_for_sda_high =
       (state == ST_START_WAIT) ||
-      (state == ST_RESTART_WAIT_HIGH);
+      (state == ST_RESTART_WAIT_HIGH) ||
+      (state == ST_STOP_RELEASE);
   assign wait_for_scl =
       (state == ST_START_WAIT) ||
       (state == ST_START_SDA) ||
