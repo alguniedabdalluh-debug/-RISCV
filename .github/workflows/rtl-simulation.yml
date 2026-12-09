@@ -401,20 +401,6 @@ jobs:
             firmware/Makefile.pccontrol
             scripts/check_pc_control_image.py
             scripts/write_zero_memhex.py
-            build/pc_control.log
-            build/pc_control.vcd
-            firmware/pc_control_imem.hex
-            firmware/pc_control_dmem.hex
-            tb/tb_pc_control.sv
-            docs/PC_CONTROL_PROTOCOL_V1.md
-            host/README.md
-            host/rv32pc/**
-            tests/pc_control/**
-            firmware/pc_control/**
-            firmware/c_baremetal/linker_pc_control.ld
-            firmware/Makefile.pccontrol
-            scripts/check_pc_control_image.py
-            scripts/write_zero_memhex.py
           if-no-files-found: ignore
 
       - name: Upload latest RISC project library snapshot
