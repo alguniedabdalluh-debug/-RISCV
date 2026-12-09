@@ -55,7 +55,7 @@ static void wait_counter(volatile u32 *counter,u32 expected,u32 fail_code) {
 static void uart_putc(u8 c) {
     while (UART_STATUS&1u) { } UART_DATA=c; while (UART_STATUS&1u) { }
 }
-static const char banner[]="UART IRQ PASS\\r\\n";
+static const char banner[]="UART IRQ PASS\r\n";
 __attribute__((noinline)) static u32 multiply_probe(u32 a,u32 b) { return a*b; }
 __attribute__((noinline)) static u32 divide_probe(u32 a,u32 b) { return a/b; }
 __attribute__((noinline)) static u32 remainder_probe(u32 a,u32 b) { return a%b; }
@@ -112,7 +112,7 @@ int main(void) {
     if(UART_STATUS&0xFCu) publish_failure(15u);
 
     UART_IRQ_EN=5u;
-    for(spin=0;banner[spin]!='\\0';++spin) uart_putc((u8)banner[spin]);
+    for(spin=0;banner[spin]!='\0';++spin) uart_putc((u8)banner[spin]);
     UART_IRQ_STATUS=IRQ_TX_DONE;
     if((UART_IRQ_STATUS&0x3Fu)||(UART_STATUS&0xFCu)) publish_failure(16u);
 
