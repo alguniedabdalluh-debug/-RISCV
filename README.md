@@ -1,3 +1,13 @@
+## أحدث لقطة موثقة — CI #768 (9 ديسمبر 2026)
+
+- الرأس المختبر: `f782fb7d3f1737bcd4a2551f41b5610437163af0`.
+- [CI #768](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48357850397): 7/7 jobs PASS على الرأس نفسه.
+- G1/G2/G3 GCC C bare-metal، UART Machine ISR، I2C sensor BFM، وsimultaneous IRQ regression اجتازت Icarus.
+- فهرس التقرير: [REPORT_CI768_AR.md](docs/REPORT_CI768_AR.md)؛ الحزمة: [PACKAGE_DOWNLOAD_CI768.md](docs/PACKAGE_DOWNLOAD_CI768.md)؛ الموجات: [WAVEFORM_EVIDENCE_INDEX_CI768.md](docs/WAVEFORM_EVIDENCE_INDEX_CI768.md).
+- PC control interface متطلب أساسي في استمارة التسجيل؛ UART وحده لا يثبت اكتماله. لا يوجد protocol/client/end-to-end بعد.
+- PR #17 ما زال Draft/Open/Not merged وقاعدته `feature/mmio-i2c-controller`.
+- ما يلي من أقسام هذا README يتضمن تاريخاً سابقاً؛ عند التعارض، اعتمد هذه اللقطة والوثائق المرتبطة بها.
+
 # RISC-V RV32IM Graduation Project
 
 **Project:** Design and Simulation of a 32-bit RISC-V RV32IM Microcontroller with Hardware Interrupts and I²C Sensor Communication.
