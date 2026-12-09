@@ -278,3 +278,10 @@ No RTL was changed by this documentation refresh. A new CI run should validate t
 - Requirement interpretation correction: PC control interface is a required deliverable in the registration form; it is not optional. The protocol/client/end-to-end test remain open.
 - External IRQ contract is level-sensitive and synchronized in the core. Do not classify short-pulse capture as a defect unless the specification is deliberately expanded.
 - The earlier stale statements in this document that GCC/ISR or PC-host are unverified/optional are superseded by this current section and the detailed evidence above.
+
+
+## PC-control implementation — 9 December 2026
+
+**Architecture decision:** use USB-to-UART as the PC transport; keep the CPU as the only I2C bus master. The PC cannot write arbitrary MMIO or drive bus pins. Protocol v1 defines SOF, version, command, sequence, payload length, CRC-16/CCITT-FALSE, bounded commands and status responses. Host software is under `host/rv32pc`; bare-metal firmware is under `firmware/pc_control`; the system-level UART/I2C test is `tb/tb_pc_control.sv`.
+
+**Verification gate:** host framing tests, GCC firmware ELF/image audit and real CPU + UART pins + I2C sensor BFM regression have been added to the Icarus workflow. This feature remains **pending exact-head CI** until the updated run completes successfully. Physical USB-to-serial and sensor validation is separate and optional hardware work. Protocol v1 has no authentication; CRC is error detection only.
