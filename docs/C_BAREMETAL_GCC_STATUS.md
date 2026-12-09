@@ -44,3 +44,8 @@ The separate `main_i2c.c` image performs the sensor transaction from C through t
 ## G1 revalidated with G2 in CI #755
 
 The original G1 C program was rebuilt and executed again in the same Icarus job as G2. Its exact success line was `PASS C BARE-METAL GCC: 13 UART bytes, DMEM data load/store, RV32M MUL/DIVU/REMU, PASS marker, retired=2334`. New artifact `rv32im-gcc-baremetal-evidence`, ID `16298061052`, SHA-256 `61095b0cb3a639ed4bcce8d49f3526fdaf60dc815307988511ef6670ec7c6be5`.
+
+
+## Latest revalidation — CI #760
+
+G1 was rebuilt and executed again on exact tested head `1cd884c50cadc5cd65300092da6a8c3e23f579da` in [CI #760](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48340964873). Exact result remained `PASS C BARE-METAL GCC: 13 UART bytes, DMEM data load/store, RV32M MUL/DIVU/REMU, PASS marker, retired=2334`. Latest G1 bundle is included in artifact `rv32im-gcc-baremetal-evidence`, ID `16304241834`. The same run also passed G2 and G3; see the I²C and UART ISR status documents. This remains RTL simulation, not physical hardware validation.
