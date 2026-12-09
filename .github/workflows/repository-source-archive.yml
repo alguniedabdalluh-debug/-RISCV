@@ -1,0 +1,45 @@
+name: repository-source-archive
+
+on:
+  push:
+    branches:
+      - audit/engineering-audit-2026-12-08
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact source revision
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Package every tracked repository file
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="repository-source-${GITHUB_SHA}.zip"
+          mkdir -p dist
+          while IFS= read -r -d '' file; do
+            mkdir -p "dist/$(dirname "$file")"
+            cp -p "$file" "dist/$file"
+          done < <(git ls-files -z)
+          (
+            cd dist
+            zip -qr "../$archive" .
+          )
+          sha256sum "$archive" > "${archive}.sha256"
+
+      - name: Upload complete repository snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-repository-source-${{ github.sha }}
+          path: |
+            repository-source-${{ github.sha }}.zip
+            repository-source-${{ github.sha }}.zip.sha256
+          if-no-files-found: error
+          retention-days: 30
