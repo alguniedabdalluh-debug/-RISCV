@@ -1,9 +1,9 @@
 # حالة التنفيذ الهندسية — RV32IM Graduation Project
-**آخر تحديث موثق:** 8 ديسمبر 2026  
+**آخر تحديث موثق:** 9 ديسمبر 2026  
 **الفرع:** `audit/engineering-audit-2026-12-08`  
-**آخر تحقق CI كامل موثق:** CI #749 — 7/7 على الرأس `db08937aac2aa71e05133dd114a162e7bba3ad66` (run ID `48014136690`).  
+**آخر تحقق CI كامل موثق:** CI #753 — 7/7 على الرأس `96c5a47e364a03bceea4112a8f63e4e4042126a8` (run ID `48322280842`).  
 **آخر تعديل RTL وظيفي:** سياسة fetch-access-fault-over-MEI في commit `b7553ae2921cbff50ad063b47a86a230ec1375f3`؛ وتم تصحيح توقيت الاختبار في `15e3f5ac80d77656c32b2e558b37bb8effb00e1c`. تحديثات `9b7f...` و`b885...` توثيقية/تعليقات فقط ولا تغير منطق RTL التنفيذي.  
-**Latest full CI:** #749 — 7/7 jobs PASS  
+**Latest full CI:** #753 — 7/7 jobs PASS  
 **Prior UART RX recovery CI:** #712 — 7/7 jobs PASS  
 **PR:** #17 Draft / Open / Not merged
 
@@ -11,9 +11,9 @@
 
 ## 1. الخلاصة التنفيذية
 
-يوجد أساس RTL رقمي لمعالج 32-bit single-cycle RV32IM مع Zicsr وMachine-mode traps/interrupts وذاكرة محلية وMMIO I²C وUART. مصفوفة ISA تضم 54 مدخلاً (40 RV32I و8 RV32M و6 Zicsr). CI #749 نجح 7/7 على الرأس `db08937aac2aa71e05133dd114a162e7bba3ad66`. أعاد Icarus التحقق من mandatory machine CSRs وعمليات Zicsr الست وكتابة CSR، وmemory faults وFENCE وRV32M/ALU stress وI²C وUART polling واختبار تزامن ext/I²C/UART RX. حارس المكتبة تحقق من 13 ملفاً، و54 مدخلاً ISA، و110 صفوف تحقق مع تزامن نسخ CSV.
+يوجد أساس RTL رقمي لمعالج 32-bit single-cycle RV32IM مع Zicsr وMachine-mode traps/interrupts وذاكرة محلية وMMIO I²C وUART. مصفوفة ISA تضم 54 مدخلاً (40 RV32I و8 RV32M و6 Zicsr). CI #753 نجح 7/7 على الرأس `96c5a47e364a03bceea4112a8f63e4e4042126a8`. أعاد Icarus التحقق من mandatory machine CSRs وعمليات Zicsr الست وكتابة CSR، وmemory faults وFENCE وRV32M/ALU stress وI²C وUART polling واختبار تزامن ext/I²C/UART RX، وأضاف بناء GNU RISC-V GCC وتشغيل برنامج C bare-metal فعلي على النواة. حارس المكتبة تحقق من 13 ملفاً، و54 مدخلاً ISA، و111 صف تحقق مع تزامن نسخ CSV.
 
-المشروع **ليس مكتمل المطابقة بعد**؛ ثبت مسار UART RX Machine-mode ISR واختبار تزامن مصادر ext/I²C/UART ذات المستوى المستمر. لم تُختبر بعد مقاطعات UART TX_DONE والأخطاء، ولا التقاط النبضات الخارجية القصيرة. كما لم يعتمد PC-host protocol/client، ولم يثبت تطبيق C bare-metal مبني فعلياً عبر RISC-V GCC. لا يوجد إثبات تشغيل فعلي على FPGA أو حساس مادي، وهذا المسار اختياري وفق استمارة التسجيل.
+المشروع **ليس مكتمل المطابقة بعد**؛ ثبت مسار UART RX Machine-mode ISR واختبار تزامن مصادر ext/I²C/UART ذات المستوى المستمر. لم تُختبر بعد مقاطعات UART TX_DONE والأخطاء، ولا التقاط النبضات الخارجية القصيرة. كما لم يعتمد PC-host protocol/client، ولم تثبت مقاطعات UART TX_DONE والأخطاء أو التقاط النبضات الخارجية القصيرة. لا يوجد إثبات تشغيل فعلي على FPGA أو حساس مادي، وهذا المسار اختياري وفق استمارة التسجيل.
 
 ## 2. حالة وحدات النظام
 
@@ -29,7 +29,7 @@
 | UART peripheral | 8N1 TX/RX، LSB-first، baud divider، status، error flags، IRQ/W1C، RX synchronizer/recovery | `tb/tb_uart_mmio.sv` وPASS UART في CI #712 | ناجح كاختبار وحدة |
 | CPU ↔ UART MMIO | برنامج RV32I polling TX/RX واختبار UART RX ISR منفصل ضمن top الكامل | `tb_cpu_uart_mmio.sv` و`tb_irq_source_concurrency.sv`؛ CI #749 | polling TX/RX وRX ISR وتزامن مستويات المصادر مثبتة؛ TX_DONE/error ISR ما زالت مفتوحة |
 | PC host interface | لم يعتمد بروتوكول/صياغة الواجهة بعد | لا يوجد PC client أو رسالة/تسلسل طلب/استجابة معتمد | غير مكتمل |
-| C bare-metal/GCC | صورة I²C demo ذات 66 كلمة مولدة بأداة تعليمات خاصة | لا يوجد بناء C بواسطة RISC-V GCC مثبت في المستودع الحالي | غير مكتمل |
+| C bare-metal/GCC | صورة freestanding C مبنية بـ `riscv64-unknown-elf-gcc`؛ startup/linker وIMEM/DMEM images منفصلة | CI #753: ELF32/RISC-V، entry `0x80000000`، MUL/DIVU/REMU، 13 UART bytes، DMEM store/load، PASS marker، no trap؛ job 148367773466 | متحقق بالمحاكاة الرقمية؛ لا يثبت FPGA مادي |
 | waveforms | توجد VCDs لاختبارات مختارة؛ CI يحفظ أدلة سجلات/محاكاة | testbenches وCI؛ يجب تنظيم artifact catalog موحد | جزئي / يحتاج فهرسة تسليم نهائية |
 | FPGA board | لا يوجد target part/pinout/Quartus fit/TimeQuest/SOF/board test | Yosys generic checks فقط | غير منفذ؛ وهو اختياري في الاستمارة |
 
@@ -177,3 +177,14 @@ Acceptance options should be evaluated with the project supervisor: a fixed docu
 A first compiler-produced C image has been added in `firmware/c_baremetal/`, including reset startup, a linker script with distinct IMEM/DMEM address windows, little-endian memory-image conversion, ELF/disassembly checks, and an Icarus integration testbench. The test exercises DMEM store/load, RV32M MUL/DIVU/REMU, the initialized C banner in `.rodata`, UART 8N1 transmission, UART completion/error status, and a RAM PASS marker.
 
 The compiler sanity check completed locally with LLVM/Clang targeting `riscv32-unknown-elf`; this is not GNU GCC evidence. G1 remains **OPEN** until GitHub Actions installs `gcc-riscv64-unknown-elf`, builds the ELF/MAP/HEX images, executes the image in Icarus, observes the expected 13 UART bytes and data-memory markers, confirms no trap, and uploads the VCD/log artifacts. The top-level DMEM aperture is an optional parameter whose default remains the legacy `0x80000000`; only this dedicated C integration test selects `0x90000000`.
+
+
+## G1 — bare-metal C بواسطة GNU RISC-V GCC (مكتمل بالمحاكاة)
+
+- **الحالة:** PASS في CI #753 على SHA الدقيق `96c5a47e364a03bceea4112a8f63e4e4042126a8`.
+- **التشغيل:** [GitHub Actions #753](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48322280842)، 7/7 وظائف PASS. وظيفة Icarus: 64/64 خطوة PASS.
+- **بناء البرنامج:** `riscv64-unknown-elf-gcc -march=rv32im_zicsr -mabi=ilp32`; أنتج `rv32im_c_demo.elf` وMAP وdisassembly وELF header وصور IMEM/DMEM.
+- **فحص الصورة:** ELF32 little-endian RISC-V، entry `0x80000000`، تعليمات MUL/DIVU/REMU في disassembly، IMEM 128 كلمة، DMEM 64 كلمة.
+- **تنفيذ البرنامج:** Icarus طابق 13 بايت UART 8N1، تحميل/تخزين DMEM، نتائج MUL/DIVU/REMU، علامة `0xC0DEC0DE`، جاهزية TX وTX_DONE، عدم وجود أخطاء UART أو trap. رسالة النجاح: `PASS C BARE-METAL GCC: 13 UART bytes, DMEM data load/store, RV32M MUL/DIVU/REMU, PASS marker, retired=2334`.
+- **الأثر:** artifact `rv32im-gcc-baremetal-evidence`، ID `16295435068`، digest SHA-256 `b611616d7903dd13dd2729fe229c895e0394e5d2414b1c633ca0e5605994e61d`؛ يحتوي ELF/MAP/disassembly/IMEM HEX/DMEM HEX/VCD/log.
+- **الحدود:** هذا إثبات برنامج C مترجم ينفذ في RTL simulation. لا يثبت physical UART/PC، ولا Quartus/FPGA/لوحة أو حساس فعلي. لا يزال PC-host protocol مفتوحاً، كما لا تزال تغطية TX_DONE/error ISR مطلوبة.

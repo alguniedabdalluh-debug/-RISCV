@@ -1,6 +1,6 @@
 # G1 — RISC-V GCC bare-metal C bring-up
 
-Status: implementation candidate added; awaiting exact-head GitHub Actions verification.
+Status: PASS — GNU RISC-V GCC build and RTL execution verified in GitHub Actions CI #753 on exact head `96c5a47e364a03bceea4112a8f63e4e4042126a8`.
 
 ## Why this milestone exists
 
@@ -17,8 +17,20 @@ The approved graduation requirements call for a real C bare-metal application bu
 
 ## Acceptance gate
 
-Do not mark G1 complete until the `rv32im-c-baremetal` CI job passes on the exact current PR-head commit, produces the ELF/MAP/disassembly/IMEM/DMEM artifacts, and the Icarus testbench prints `PASS C BARE-METAL GCC`.
+G1 acceptance gate passed in CI #753 (run `48322280842`): the GNU cross-build completed, the ELF/ISA/image audit passed, and Icarus printed `PASS C BARE-METAL GCC: 13 UART bytes, DMEM data load/store, RV32M MUL/DIVU/REMU, PASS marker, retired=2334`.
 
 ## Scope limits
 
 This first image is intentionally freestanding and no-libc. It demonstrates execution of C compiled by GNU RISC-V GCC and required RV32IM operations on the existing integration top. It does not yet provide a complete C standard-library environment, interrupt-driven C runtime, PC-host protocol, or physical FPGA validation.
+
+
+## Exact verification evidence
+
+- Workflow: [CI #753](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48322280842) — 7/7 jobs PASS.
+- Tested commit: `96c5a47e364a03bceea4112a8f63e4e4042126a8`.
+- Icarus job: `148367773466`, steps 57–60 all PASS.
+- Toolchain: GNU `riscv64-unknown-elf-gcc`; target `-march=rv32im_zicsr -mabi=ilp32`.
+- The ELF is ELF32/RISC-V, entry `0x80000000`; disassembly contains `mul`, `divu`, `remu`; images are exactly 128 IMEM words and 64 DMEM words.
+- Simulation checks the 13 UART bytes `RV32 C PASS\r\n`, DMEM store/load, expected arithmetic results, RAM marker `0xC0DEC0DE`, UART ready/TX_DONE/no error flags and no trap.
+- Artifact: [rv32im-gcc-baremetal-evidence](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48322280842/artifacts/16295435068), ID `16295435068`, SHA-256 `b611616d7903dd13dd2729fe229c895e0394e5d2414b1c633ca0e5605994e61d`.
+- This is bounded RTL simulation evidence, not a physical UART/PC/FPGA test.
