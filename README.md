@@ -71,3 +71,8 @@ A freestanding C image and Icarus integration test are being added to cover CPU-
 ## Latest exact-head regression — CI #760
 
 All seven workflow jobs passed on `1cd884c50cadc5cd65300092da6a8c3e23f579da`. Icarus also verified fetch-fault-over-interrupt priority, the three-source external/I²C/UART concurrency test, G1/G2/G3 GNU GCC C workloads, and the 113-row library integrity guard. Artifacts include `project-risc-library-snapshot` (ID `16303817324`), `iverilog-simulation-log` (ID `16303887206`), G1/G2/G3 ELF and waveform evidence, Yosys reports, and DII/Sail reference logs. See [CI #760](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48340964873).
+
+
+## PC control interface — implementation baseline
+
+The PC-control requirement is being implemented as a framed UART/USB-serial command interface. The PC is a request initiator; RV32 firmware validates requests and performs bounded I2C register operations through the existing MMIO master. The CPU remains the sole I2C controller. Protocol v1, host CLI and verification plan: [PC_CONTROL_PROTOCOL_V1.md](docs/PC_CONTROL_PROTOCOL_V1.md). This is an in-progress implementation gate until the exact-head GCC build and end-to-end Icarus test pass; do not report PC-host acceptance before CI evidence.
