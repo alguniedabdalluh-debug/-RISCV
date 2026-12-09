@@ -4,11 +4,11 @@
 
 ## أحدث حالة موثقة
 
-- التاريخ: 8 ديسمبر 2026.
+- التاريخ: 9 ديسمبر 2026.
 - فرع التدقيق: `audit/engineering-audit-2026-12-08`.
-- آخر رأس اجتاز CI كاملاً (RTL + مكتبة): `b885156d42ad8f397b3326707949beabf37e46b0`، CI #735 — **7/7 PASS**.
+- آخر رأس اجتاز CI كاملاً (RTL + مكتبة): `1cd884c50cadc5cd65300092da6a8c3e23f579da`، CI #760 — **7/7 PASS**.
 - آخر تغيير RTL وظيفي: `b7553ae2921cbff50ad063b47a86a230ec1375f3` (fetch-fault-over-MEI policy)؛ اختبار التزامن المصحح في `15e3f5ac80d77656c32b2e558b37bb8effb00e1c`.
-- سجل Icarus في CI #735 يؤكد PASS FENCE وUART MMIO وCPU/MMIO/I²C/الحساس/المقاطعة وCPU-driven UART polling (TX=0xA5، RX=0x3C، read-to-clear، RAM PASS marker؛ IRQ_EN=0).
+- سجل Icarus في CI #760 يؤكد PASS FENCE وUART MMIO وCPU/MMIO/I²C/الحساس/المقاطعة وCPU UART polling، وبرامج GCC C الثلاثة G1/G2/G3، واختبار تزامن external+I²C+UART RX.
 - طلب PR #17 ما زال Draft وغير مدمج؛ لا تنسب هذا الرأس إلى `main`.
 - مصفوفة ISA: **54 مدخلاً** = 40 RV32I (تشمل FENCE) + 8 RV32M + 6 Zicsr. MRET خارج العد، وFENCE.I غير مدعوم لأنه من Zifencei.
 
@@ -32,14 +32,14 @@
 | المتطلب | الوضع |
 |---|---|
 | RV32I + RV32M RTL | موجود، وFENCE أضيفت واجتازت CI #712 |
-| Machine-mode interrupt | مسار CPU/I²C مثبت؛ اختبار UART ISR وتزامن المصادر مطلوب |
+| Machine-mode interrupt | مسار CPU/I²C وUART RX/TX_DONE/error ISR وتزامن المصادر المستمرة مثبت بالمحاكاة |
 | I²C | تكامل رقمي مع Sensor BFM ناجح |
-| UART | اختبار الوحدة وربط top وتكامل CPU polling TX/RX ناجحة؛ اختبار UART ISR والتزامن بين مصادر IRQ ما زالا مفتوحين |
+| UART | اختبار الوحدة وCPU polling وGCC C Machine ISR لأسباب RX/TX_DONE/error وتزامن مصادر IRQ ناجحة بالمحاكاة |
 | PC host interface | لم يحدد البروتوكول بعد |
-| Bare-metal C عبر RISC-V GCC | غير مكتمل؛ صورة demo الحالية ليست C/GCC |
+| Bare-metal C عبر RISC-V GCC | G1/G2/G3: بناء GNU GCC وتنفيذ C على RTL ناجح في CI #760 |
 | FPGA/حساس مادي | اختياري وفق الاستمارة، ولم ينفذ |
 
-## وثائق الحالة المرجعية
+## أحدث أدلة CI #760\n\n- التشغيل: [CI #760 — 7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48340964873).\n- الرأس: `1cd884c50cadc5cd65300092da6a8c3e23f579da`.\n- حارس المكتبة: 13 ملفاً، 54 تعليمة، 113 صف تحقق، تطابق CSV، وروابط README سليمة.\n- G3: سبع خدمات Machine ISR، RX read-clear، W1C، 17 بايت TX، 4340 تعليمة متقاعدة. Artifact: `16301534746`.\n- لقطة المكتبة المرفوعة في CI: artifact `project-risc-library-snapshot`، ID `16303817324`.\n\n## وثائق الحالة المرجعية
 
 تظل وثائق الجذر هي مصادر الحالة المعتمدة:
 - `docs/APPROVED_FORM_REQUIREMENTS_2026-12-08.md`
