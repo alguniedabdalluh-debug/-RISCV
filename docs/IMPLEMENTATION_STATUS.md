@@ -170,3 +170,10 @@ Acceptance options should be evaluated with the project supervisor: a fixed docu
 - CI #749 is a verification rerun on a documentation-only head; commits `f5e5f39a5efe41b51da34705a8f4cdbac53243b1` and `db08937aac2aa71e05133dd114a162e7bba3ad66` changed documentation/matrix records, not RTL behavior.
 - `misa=0` remains the deliberate RTL behavior. Its read/write behavior passed, but software ISA-capability discovery remains an open platform contract because no alternate machine-readable descriptor has been defined.
 - PR #17 remains Draft/Open/Not merged, based on `feature/mmio-i2c-controller`, not `main`.
+
+
+## G1 candidate — freestanding C application (verification pending)
+
+A first compiler-produced C image has been added in `firmware/c_baremetal/`, including reset startup, a linker script with distinct IMEM/DMEM address windows, little-endian memory-image conversion, ELF/disassembly checks, and an Icarus integration testbench. The test exercises DMEM store/load, RV32M MUL/DIVU/REMU, the initialized C banner in `.rodata`, UART 8N1 transmission, UART completion/error status, and a RAM PASS marker.
+
+The compiler sanity check completed locally with LLVM/Clang targeting `riscv32-unknown-elf`; this is not GNU GCC evidence. G1 remains **OPEN** until GitHub Actions installs `gcc-riscv64-unknown-elf`, builds the ELF/MAP/HEX images, executes the image in Icarus, observes the expected 13 UART bytes and data-memory markers, confirms no trap, and uploads the VCD/log artifacts. The top-level DMEM aperture is an optional parameter whose default remains the legacy `0x80000000`; only this dedicated C integration test selects `0x90000000`.

@@ -50,7 +50,7 @@ clock-period assignment until the exact board and FPGA part are selected.
 
 The processor RTL remains a single-cycle core. I2C does not add a wait-state or ready/valid bus. A separate wrapper, \`rtl/rv32_mmio_i2c_demo_top.sv\`, decodes:
 - I2C MMIO: \`0x40000000 .. 0x40000020\`, word-aligned registers.
-- Local data RAM: \`0x80000000\`, 64 words (256 bytes) in this I2C demonstration wrapper.
+- Local data RAM: \`DMEM_BASE\` (default \`0x80000000\`), 64 words (256 bytes) in this I2C demonstration wrapper. The optional \`DMEM_BASE\` parameter permits a distinct data aperture for a compiler-produced ELF image without changing existing firmware defaults.
 - Instruction ROM: \`RESET_PC=0x80000000\`, 128 words in the I2C demonstration wrapper.
 
 MMIO read data is combinational; writes are sampled through the existing data write strobes. The serial bus operation is a background FSM inside \`i2c_master_mmio\`. CPU software issues a command and polls STATUS or enables the level-sensitive peripheral interrupt. This preserves the existing core data-port timing contract.

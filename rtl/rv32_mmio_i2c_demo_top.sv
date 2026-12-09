@@ -3,6 +3,9 @@
 // The CPU core remains unchanged; both serial engines run in independent FSMs.
 module rv32_mmio_i2c_demo_top #(
   parameter logic [31:0] RESET_PC = 32'h80000000,
+  // Optional separate DMEM aperture for compiler-produced ELF sections.
+  // The default preserves every existing demo firmware address.
+  parameter logic [31:0] DMEM_BASE = 32'h80000000,
   parameter integer IMEM_WORDS = 128,
   // Number of initialized words in IMEM_INIT_FILE. Keep this distinct from
   // ROM capacity so short firmware images do not trigger $readmemh warnings.
@@ -12,7 +15,9 @@ module rv32_mmio_i2c_demo_top #(
   parameter integer I2C_HZ = 100_000,
   parameter integer I2C_TIMEOUT_CYCLES = 100_000,
   parameter integer UART_BAUD_RATE = 115_200,
-  parameter IMEM_INIT_FILE = "firmware/i2c_mmio_demo.hex"
+  parameter IMEM_INIT_FILE = "firmware/i2c_mmio_demo.hex",
+  // Optional separate DMEM preload for initialized data/rodata images.
+  parameter DMEM_INIT_FILE = ""
 ) (
   input  logic        clk,
   input  logic        reset_n,
@@ -35,7 +40,7 @@ module rv32_mmio_i2c_demo_top #(
   localparam logic [31:0] I2C_LAST_WORD_BASE = 32'h40000020;
   localparam logic [31:0] UART_BASE = 32'h40000100;
   localparam logic [31:0] UART_LAST_WORD_BASE = 32'h40000114;
-  localparam logic [31:0] RAM_BASE = 32'h80000000;
+  localparam logic [31:0] RAM_BASE = DMEM_BASE;
   localparam logic [31:0] NOP = 32'h00000013;
 
   (* romstyle = "logic" *) logic [31:0] imem [0:IMEM_WORDS-1];
@@ -84,6 +89,10 @@ module rv32_mmio_i2c_demo_top #(
     for (init_index = 0; init_index < DMEM_WORDS; init_index = init_index + 1)
       dmem[init_index] = 32'b0;
     $readmemh(IMEM_INIT_FILE, imem, 0, IMEM_INIT_WORDS - 1);
+    // IMEM and DMEM are physically separate arrays. Preserve zero-init unless
+    // a compiler-produced image explicitly supplies a separate data preload.
+    if (DMEM_INIT_FILE != "")
+      $readmemh(DMEM_INIT_FILE, dmem, 0, DMEM_WORDS - 1);
   end
 
   assign imem_access_fault = !((imem_addr >= RESET_PC) &&

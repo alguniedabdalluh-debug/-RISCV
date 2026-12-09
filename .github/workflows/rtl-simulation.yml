@@ -26,7 +26,7 @@ jobs:
       - name: Install Icarus Verilog
         run: |
           sudo apt-get update
-          sudo apt-get install -y iverilog gtkwave
+          sudo apt-get install -y iverilog gtkwave gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf
       - name: Compile SystemVerilog
         run: |
           mkdir -p build
@@ -217,6 +217,39 @@ jobs:
         run: |
           set -o pipefail
           vvp build/irq_source_concurrency_sim | tee build/irq_source_concurrency.log
+
+      - name: Build freestanding C firmware with GNU RISC-V GCC
+        run: make -f firmware/c_baremetal/Makefile verify
+      - name: Compile GCC C firmware integration test
+        run: |
+          iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_c_baremetal_gcc \
+            -o build/c_baremetal_gcc_sim \
+            rtl/rv32m_booth_radix4.sv \
+            rtl/rv32im_zicsr_singlecycle_core.sv \
+            rtl/i2c_master_mmio.sv \
+            rtl/uart_mmio.sv \
+            rtl/rv32_mmio_i2c_demo_top.sv \
+            tb/tb_c_baremetal_gcc.sv
+      - name: Run real GCC-compiled C on the RV32IM core
+        run: |
+          set -o pipefail
+          vvp build/c_baremetal_gcc_sim | tee build/c_baremetal_gcc.log
+          test -s build/c_baremetal_gcc.vcd
+      - name: Upload GCC bare-metal ELF, map, disassembly and simulation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rv32im-gcc-baremetal-evidence
+          path: |
+            build/c_baremetal/rv32im_c_demo.elf
+            build/c_baremetal/rv32im_c_demo.map
+            build/c_baremetal/rv32im_c_demo.dis
+            build/c_baremetal/elf_header.txt
+            build/c_baremetal/imem.hex
+            build/c_baremetal/dmem.hex
+            build/c_baremetal_gcc.log
+            build/c_baremetal_gcc.vcd
+          if-no-files-found: ignore
 
       - name: Upload simulation log
         if: always()

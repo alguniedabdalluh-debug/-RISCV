@@ -25,6 +25,7 @@ Still open: ISA-capability discovery for the deliberate `misa=0` implementation;
 
 - [Approved-form requirements and acceptance status](docs/APPROVED_FORM_REQUIREMENTS_2026-12-08.md)
 - [Implementation status](docs/IMPLEMENTATION_STATUS.md)
+- [G1 bare-metal C/GCC bring-up status](docs/C_BAREMETAL_GCC_STATUS.md)
 - [Full engineering handoff](docs/PROJECT_HANDOFF_2026-12-08.md)
 - [Architecture and interface](docs/ARCHITECTURE_AND_INTERFACE.md)
 - [ISA baseline and FENCE decision](docs/ISA_BASELINE.md)
@@ -39,3 +40,8 @@ Still open: ISA-capability discovery for the deliberate `misa=0` implementation;
 CI #749 validated the documented snapshot `db08937aac2aa71e05133dd114a162e7bba3ad66`; later audit-branch commits in this refresh are documentation/matrix-only. These results belong to the draft audit branch, not to `main`. They are not a RISC-V ACT certification, complete formal proof of the core, physical sensor test, Intel Quartus Fitter/TimeQuest result, or FPGA bitstream/board operation. The FPGA-demo job is a digital simulation/structural target. Actual Questa `vlog/vsim` execution has not been established. The combined interrupt is a level OR, not a per-source priority controller or event FIFO. Do not report the audit branch as merged into `main`.
 
 The RTL deliberately returns zero from `misa`. Its CSR access behavior is tested, but the separate non-standard platform mechanism required for software capability discovery has not yet been specified. Do not replace `misa=0` with a nonzero value without an explicit architectural decision.
+
+
+## G1 — bare-metal C bring-up candidate (verification pending)
+
+A freestanding C image, RV32 startup, linker script, separate IMEM/DMEM image generation and a CPU+UART integration test have been added under `firmware/c_baremetal/`. The local LLVM/Clang cross-target sanity build produced an ELF32 RISC-V image and passed the static image/ISA checks. **This does not yet satisfy the required GNU RISC-V GCC build or RTL simulation.** The acceptance gate is the exact-head GitHub Actions run using `gcc-riscv64-unknown-elf`; G1 remains open until the compiled C image executes and the expected UART/RAM evidence passes.
