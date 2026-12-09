@@ -175,6 +175,20 @@ jobs:
       - name: Compile RV32 MMIO I2C system integration test
         run: |
           iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_rv32_mmio_i2c_demo_top             -o build/rv32_mmio_i2c_demo_sim             rtl/rv32m_booth_radix4.sv             rtl/rv32im_zicsr_singlecycle_core.sv             rtl/i2c_master_mmio.sv             rtl/uart_mmio.sv             rtl/rv32_mmio_i2c_demo_top.sv             tb/tb_rv32_mmio_i2c_demo_top.sv
+            build/pc_control.log
+            build/pc_control.vcd
+            firmware/pc_control_imem.hex
+            firmware/pc_control_dmem.hex
+            tb/tb_pc_control.sv
+            docs/PC_CONTROL_PROTOCOL_V1.md
+            host/README.md
+            host/rv32pc/**
+            tests/pc_control/**
+            firmware/pc_control/**
+            firmware/c_baremetal/linker_pc_control.ld
+            firmware/Makefile.pccontrol
+            scripts/check_pc_control_image.py
+            scripts/write_zero_memhex.py
       - name: Run CPU firmware, sensor model, IRQ and MRET integration
         run: |
           set -o pipefail
@@ -318,6 +332,41 @@ jobs:
             build/c_baremetal_uart_irq_gcc.vcd
           if-no-files-found: ignore
 
+      - name: Test PC-control host framing, CRC and stream recovery
+        run: PYTHONPATH=host python3 -m unittest discover -s tests/pc_control -v
+      - name: Build GNU RISC-V GCC PC-control firmware
+        run: make -f firmware/Makefile.pccontrol verify
+      - name: Compile PC-control CPU/UART/I2C end-to-end testbench
+        run: |
+          iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_pc_control \
+            -o build/pc_control_sim \
+            rtl/rv32m_booth_radix4.sv \
+            rtl/rv32im_zicsr_singlecycle_core.sv \
+            rtl/i2c_master_mmio.sv \
+            rtl/uart_mmio.sv \
+            rtl/rv32_mmio_i2c_demo_top.sv \
+            tb/tb_pc_control.sv
+      - name: Run PC-to-CPU-to-I2C sensor protocol regression
+        run: |
+          set -o pipefail
+          vvp build/pc_control_sim | tee build/pc_control.log
+          test -s build/pc_control.vcd
+      - name: Upload PC-control GCC firmware and end-to-end evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rv32im-pc-control-evidence
+          path: |
+            build/pc_control/rv32im_pc_control.elf
+            build/pc_control/rv32im_pc_control.map
+            build/pc_control/rv32im_pc_control.dis
+            build/pc_control/elf_header.txt
+            firmware/pc_control_imem.hex
+            firmware/pc_control_dmem.hex
+            build/pc_control.log
+            build/pc_control.vcd
+          if-no-files-found: ignore
+
       - name: Upload simulation log
         if: always()
         uses: actions/upload-artifact@v4
@@ -365,6 +414,16 @@ jobs:
             docs/ARCHITECTURE_AND_INTERFACE.md
             docs/I2C_MMIO_INTERFACE.md
             docs/UART_MMIO_INTERFACE.md
+            docs/PC_CONTROL_PROTOCOL_V1.md
+            host/README.md
+            host/rv32pc/**
+            tests/pc_control/**
+            firmware/pc_control/**
+            firmware/c_baremetal/linker_pc_control.ld
+            firmware/Makefile.pccontrol
+            scripts/check_pc_control_image.py
+            scripts/write_zero_memhex.py
+            tb/tb_pc_control.sv
             docs/CPU_UART_INTEGRATION.md
             docs/ENGINEERING_CHANGELOG_2026-12-08_I2C.md
             docs/PROJECT_HANDOFF_2026-12-08.md
