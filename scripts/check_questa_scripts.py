@@ -144,6 +144,10 @@ for name in SCRIPTS:
     top, tb_path, pass_marker = EXPECTED_TOPS[name]
     if f"$work_lib.{top}" not in source:
         fail(f"{name}: expected elaborated top $work_lib.{top} not found")
+    if re.search(r"(?m)^vsim\s+[^\n]*\bwork\.", source):
+        fail(f"{name}: vsim elaborates from shared global work instead of its private library")
+    if not re.search(r"(?m)^vsim\s+-wlf\s+build/[^\s]+\s+[^\n]*\$work_lib\.", source):
+        fail(f"{name}: vsim must write a test-specific WLF and elaborate from the private library")
     if pass_marker not in source:
         fail(f"{name}: expected PASS marker is missing from the DO script")
 
