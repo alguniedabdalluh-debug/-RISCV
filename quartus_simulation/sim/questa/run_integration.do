@@ -1,5 +1,8 @@
 # Run from the repository root:
 # vsim -c -do quartus_simulation/sim/questa/run_integration.do
+#
+# This test has a private work library. It never consumes stale modules from
+# another test or a previous manual Questa session.
 
 onerror {puts stderr "ERROR: Questa command failed"; quit -code 1}
 onElabError {puts stderr "ERROR: Questa elaboration failed"; quit -code 1}
@@ -9,10 +12,15 @@ transcript file build/questa_integration.log
 transcript on
 onfinish final
 
+set work_lib build/questa_work_integration
+file delete -force $work_lib
+vlib $work_lib
+
 set required_files [list \
   rtl/rv32m_booth_radix4.sv \
   rtl/rv32im_zicsr_singlecycle_core.sv \
   rtl/i2c_master_mmio.sv \
+  rtl/uart_mmio.sv \
   rtl/rv32_mmio_i2c_demo_top.sv \
   tb/tb_rv32_mmio_i2c_demo_top.sv \
   firmware/i2c_mmio_demo.hex]
@@ -23,14 +31,14 @@ foreach path $required_files {
     quit -code 2
   }
 }
-if {![file exists work]} {vlib work}
-vlog -sv -work work \
+vlog -sv -work $work_lib \
   rtl/rv32m_booth_radix4.sv \
   rtl/rv32im_zicsr_singlecycle_core.sv \
   rtl/i2c_master_mmio.sv \
+  rtl/uart_mmio.sv \
   rtl/rv32_mmio_i2c_demo_top.sv \
   tb/tb_rv32_mmio_i2c_demo_top.sv
-vsim -wlf build/rv32_i2c_integration.wlf -voptargs=+acc work.tb_rv32_mmio_i2c_demo_top
+vsim -wlf build/rv32_i2c_integration.wlf -voptargs=+acc $work_lib.tb_rv32_mmio_i2c_demo_top
 log -r /*
 run -all
 
