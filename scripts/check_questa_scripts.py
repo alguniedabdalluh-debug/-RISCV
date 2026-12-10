@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Static consistency checks for the repository's Questa DO scripts.
 
-This does not execute Questa or prove simulator compatibility. It verifies
-that scripts are self-contained from the repository-root working directory,
-their source/firmware paths exist, and the aggregate runner isolates tests.
+This checker does not execute Questa. It verifies each test's explicit RTL
+compile dependency set, testbench/top pairing, firmware/source paths, clean
+test-specific work-library isolation, and aggregate process orchestration.
 """
 from pathlib import Path
 import re
@@ -20,17 +20,68 @@ SCRIPTS = [
     "run_fpga_demo.do",
 ]
 EXPECTED_TOPS = {
-    "run_i2c.do": ("tb_i2c_master_mmio", "tb/tb_i2c_master_mmio.sv", "PASS I2C MMIO master:"),
-    "run_integration.do": ("tb_rv32_mmio_i2c_demo_top", "tb/tb_rv32_mmio_i2c_demo_top.sv", "PASS RV32 MMIO/I2C integration:"),
-    "run_core_smoke.do": ("tb_top", "tb/tb_top.sv", "PASS: RV32IM/Zicsr directed smoke test"),
-    "run_fpga_demo.do": ("tb_fpga_demo_top", "tb/tb_fpga_demo_top.sv", "PASS FPGA compact demo:"),
+    "run_i2c.do": (
+        "tb_i2c_master_mmio",
+        "tb/tb_i2c_master_mmio.sv",
+        "PASS I2C MMIO master:",
+    ),
+    "run_integration.do": (
+        "tb_rv32_mmio_i2c_demo_top",
+        "tb/tb_rv32_mmio_i2c_demo_top.sv",
+        "PASS RV32 MMIO/I2C integration:",
+    ),
+    "run_core_smoke.do": (
+        "tb_top",
+        "tb/tb_top.sv",
+        "PASS: RV32IM/Zicsr directed smoke test",
+    ),
+    "run_fpga_demo.do": (
+        "tb_fpga_demo_top",
+        "tb/tb_fpga_demo_top.sv",
+        "PASS FPGA compact demo:",
+    ),
 }
+# Explicit dependency closure for the modules instantiated by each test top.
+# Keeping this map independent from the DO files is what lets the checker
+# detect a missing source (e.g. uart_mmio.sv) instead of trusting the script.
+EXPECTED_RTL = {
+    "run_i2c.do": {
+        "rtl/i2c_master_mmio.sv",
+    },
+    "run_integration.do": {
+        "rtl/rv32m_booth_radix4.sv",
+        "rtl/rv32im_zicsr_singlecycle_core.sv",
+        "rtl/i2c_master_mmio.sv",
+        "rtl/uart_mmio.sv",
+        "rtl/rv32_mmio_i2c_demo_top.sv",
+    },
+    "run_core_smoke.do": {
+        "rtl/rv32m_booth_radix4.sv",
+        "rtl/rv32im_zicsr_singlecycle_core.sv",
+        "tb/rv32_retirement_trace_monitor.sv",
+    },
+    "run_fpga_demo.do": {
+        "rtl/rv32m_booth_radix4.sv",
+        "rtl/rv32im_zicsr_singlecycle_core.sv",
+        "rtl/rv32_fpga_demo_top.sv",
+    },
+}
+EXPECTED_WORK_LIBS = {
+    "run_i2c.do": "build/questa_work_i2c",
+    "run_integration.do": "build/questa_work_integration",
+    "run_core_smoke.do": "build/questa_work_core_smoke",
+    "run_fpga_demo.do": "build/questa_work_fpga_demo",
+}
+
 errors = []
+
 
 def fail(message: str) -> None:
     errors.append(message)
 
+
 def logical_commands(source: str):
+    """Join Tcl backslash-continued lines before inspecting vlog commands."""
     pending = ""
     for raw in source.splitlines():
         line = raw.rstrip()
@@ -46,12 +97,14 @@ def logical_commands(source: str):
     if pending:
         yield pending.strip()
 
+
 for name in SCRIPTS:
     path = SCRIPT_DIR / name
     if not path.is_file():
         fail(f"missing script: {path.relative_to(ROOT)}")
         continue
     source = path.read_text(encoding="utf-8")
+
     for required in ("file mkdir build", "transcript file build/", "onerror", "onbreak", "quit"):
         if required not in source:
             fail(f"{name}: missing required command/text: {required}")
@@ -65,10 +118,36 @@ for name in SCRIPTS:
                 fail(f"run_all.do: missing child script {child}")
         continue
 
-    for required in ("run -all", "vsim -wlf build/", "onElabError", "onfinish final", "transcript file \"\"", "regexp -nocase", "PASS"):
+    for required in (
+        "run -all",
+        "vsim -wlf build/",
+        "onElabError",
+        "onfinish final",
+        'transcript file ""',
+        "regexp -nocase",
+        "PASS",
+    ):
         if required not in source:
             fail(f"{name}: missing required command/text: {required}")
 
+    expected_lib = EXPECTED_WORK_LIBS[name]
+    if f"set work_lib {expected_lib}" not in source:
+        fail(f"{name}: expected private work library {expected_lib} is not configured")
+    for required in ("file delete -force $work_lib", "vlib $work_lib", "-work $work_lib"):
+        if required not in source:
+            fail(f"{name}: missing clean isolated-library command: {required}")
+    if re.search(r"(?m)^if \{!?\[file exists work\]\}", source) or re.search(
+        r"(?m)^vlog .*?-work work(?:\\s|$)", source
+    ):
+        fail(f"{name}: shared global work library is still used")
+
+    top, tb_path, pass_marker = EXPECTED_TOPS[name]
+    if f"$work_lib.{top}" not in source:
+        fail(f"{name}: expected elaborated top $work_lib.{top} not found")
+    if pass_marker not in source:
+        fail(f"{name}: expected PASS marker is missing from the DO script")
+
+    compiled_sources = set()
     for command in logical_commands(source):
         if not command.startswith("vlog "):
             continue
@@ -85,24 +164,31 @@ for name in SCRIPTS:
             if token == "-work":
                 skip_next = True
                 continue
-            if token.startswith("-") or token == "work":
+            if token.startswith("-") or token == "$work_lib":
                 continue
-            if token.endswith((".sv", ".v")) and not (ROOT / token).is_file():
-                fail(f"{name}: vlog source does not exist: {token}")
+            if token.endswith((".sv", ".v")):
+                compiled_sources.add(token)
+                if not (ROOT / token).is_file():
+                    fail(f"{name}: vlog source does not exist: {token}")
 
-    for referenced in re.findall(r"(?<![A-Za-z0-9_])(?:rtl|tb|firmware)/[A-Za-z0-9_./-]+\.(?:sv|hex)", source):
+    for dependency in sorted(EXPECTED_RTL[name]):
+        if dependency not in compiled_sources:
+            fail(f"{name}: required RTL dependency is not compiled: {dependency}")
+    if tb_path not in compiled_sources:
+        fail(f"{name}: testbench is not included in the vlog source list: {tb_path}")
+
+    for referenced in re.findall(
+        r"(?<![A-Za-z0-9_])(?:rtl|tb|firmware)/[A-Za-z0-9_./-]+\.(?:sv|hex)",
+        source,
+    ):
         if not (ROOT / referenced).is_file():
             fail(f"{name}: referenced project file does not exist: {referenced}")
 
-for name, (top, tb_path, pass_marker) in EXPECTED_TOPS.items():
-    source = (SCRIPT_DIR / name).read_text(encoding="utf-8") if (SCRIPT_DIR / name).is_file() else ""
-    if f"work.{top}" not in source:
-        fail(f"{name}: expected elaborated top work.{top} not found")
-    tb_source = ROOT / tb_path
-    if not tb_source.is_file():
+    tb_file = ROOT / tb_path
+    if not tb_file.is_file():
         fail(f"{name}: testbench source missing: {tb_path}")
     else:
-        tb_text = tb_source.read_text(encoding="utf-8")
+        tb_text = tb_file.read_text(encoding="utf-8")
         if not re.search(rf"\bmodule\s+{re.escape(top)}\b", tb_text):
             fail(f"{name}: expected testbench module {top} missing from {tb_path}")
         if pass_marker not in tb_text:
@@ -114,5 +200,9 @@ if errors:
         print(f" - {error}")
     sys.exit(1)
 
-print(f"PASS Questa script static validation: {len(SCRIPTS)} DO files, source paths, firmware paths, testbench tops, and isolated aggregate runner")
-print("NOTE: This is static validation only; run Questa separately for simulator evidence.")
+print(
+    "PASS Questa script static validation: "
+    f"{len(SCRIPTS)} DO files, independent RTL dependency closure, "
+    "testbench/top pairing, source/firmware paths, and clean isolated libraries"
+)
+print("NOTE: Static validation only; this does not invoke Questa or prove simulation results.")
