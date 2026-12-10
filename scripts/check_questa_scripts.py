@@ -137,7 +137,7 @@ for name in SCRIPTS:
         if required not in source:
             fail(f"{name}: missing clean isolated-library command: {required}")
     if re.search(r"(?m)^if \{!?\[file exists work\]\}", source) or re.search(
-        r"(?m)^vlog .*?-work work(?:\\s|$)", source
+        r"(?m)^vlog .*?-work work(?:\s|$)", source
     ):
         fail(f"{name}: shared global work library is still used")
 
