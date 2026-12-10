@@ -1,5 +1,7 @@
 # Run from the repository root:
 # vsim -c -do quartus_simulation/sim/questa/run_core_smoke.do
+#
+# Compile into a clean, test-specific library; do not reuse global work.
 
 onerror {puts stderr "ERROR: Questa command failed"; quit -code 1}
 onElabError {puts stderr "ERROR: Questa elaboration failed"; quit -code 1}
@@ -8,6 +10,10 @@ file mkdir build
 transcript file build/questa_core_smoke.log
 transcript on
 onfinish final
+
+set work_lib build/questa_work_core_smoke
+file delete -force $work_lib
+vlib $work_lib
 
 set required_files [list \
   rtl/rv32m_booth_radix4.sv \
@@ -21,13 +27,12 @@ foreach path $required_files {
     quit -code 2
   }
 }
-if {![file exists work]} {vlib work}
-vlog -sv -work work \
+vlog -sv -work $work_lib \
   rtl/rv32m_booth_radix4.sv \
   rtl/rv32im_zicsr_singlecycle_core.sv \
   tb/rv32_retirement_trace_monitor.sv \
   tb/tb_top.sv
-vsim -wlf build/core_smoke.wlf -voptargs=+acc work.tb_top
+vsim -wlf build/core_smoke.wlf -voptargs=+acc $work_lib.tb_top
 log -r /*
 run -all
 
