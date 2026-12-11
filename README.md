@@ -36,6 +36,13 @@
 - ملفات WLF الخمسة موجودة وغير فارغة؛ لم يثبت التدقيق فتحها كلها أو مراجعة موجاتها يدوياً.
 - تغييرات `onfinish` و`onbreak` وتعديل RAM process موثقة كتعديلات محلية. لا تعتبرها متزامنة مع RTL/DO في GitHub أو ZIP حتى تتم مراجعتها ودمجها عمداً.
 
+## مراجعة ggg-23 — ترجمة RTL دون تشغيل محاكاة وظيفية
+
+- تقرير التدقيق: [Questa ggg-23 RTL Compile Audit](docs/QUESTA_GGG23_RTL_COMPILE_AUDIT_2026-12-11_AR.md).
+- نجحت ترجمة مكتبات Questa/Altera ووحدات RTL الست الظاهرة في السجل باستخدام `vlog`، مع 0 errors و0 warnings.
+- لم يُحمّل testbench أو تصميم للمحاكاة؛ انتهى السجل بـ`No Design Loaded!` بعد أوامر `run`. لذلك التصنيف الصحيح هو **RTL compilation PASS / RTL functional simulation NOT RUN**، وليس Simulation PASS.
+- الخطوة التالية تحميل testbench صحيح صراحةً باستخدام `vsim` ثم تشغيله والتحقق من PASS/FAIL marker وسجل الموجات.
+
 ## حدود الإثبات — يجب إبقاؤها صريحة
 - فحوص QPF/QSF/SDC الساكنة وYosys generic synthesis لا تثبت Quartus Analysis & Synthesis أو Fitter أو TimeQuest أو Fmax.
 - محاكاة DE10-Lite wrapper مع BFM ليست برمجة لوحة فعلية أو اختبار حساس/USB-UART مادي.
