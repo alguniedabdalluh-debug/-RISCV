@@ -596,7 +596,7 @@ jobs:
           timeout 120s build/verilator_i2c/Vtb_i2c_master_mmio | tee build/verilator-i2c.log
       - name: Build CPU/I2C/UART integration regression with Verilator
         run: |
-          verilator --binary --timing -Wno-fatal --top-module tb_rv32_mmio_i2c_demo_top \
+          verilator --binary --timing --trace -Wno-fatal --top-module tb_rv32_mmio_i2c_demo_top \
             --Mdir build/verilator_i2c_system \
             rtl/rv32m_booth_radix4.sv \
             rtl/rv32im_zicsr_singlecycle_core.sv \
@@ -610,7 +610,7 @@ jobs:
           timeout 120s build/verilator_i2c_system/Vtb_rv32_mmio_i2c_demo_top | tee build/verilator-i2c-system.log
       - name: Build simultaneous IRQ integration regression with Verilator
         run: |
-          verilator --binary --timing -Wno-fatal --top-module tb_irq_source_concurrency \
+          verilator --binary --timing --trace -Wno-fatal --top-module tb_irq_source_concurrency \
             --Mdir build/verilator_irq \
             rtl/rv32m_booth_radix4.sv \
             rtl/rv32im_zicsr_singlecycle_core.sv \
