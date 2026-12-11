@@ -22,6 +22,7 @@ set required_files [list \
   rtl/i2c_master_mmio.sv \
   rtl/uart_mmio.sv \
   rtl/rv32_mmio_i2c_demo_top.sv \
+  tb/i2c_sensor_register_bfm.sv \
   tb/tb_rv32_mmio_i2c_demo_top.sv \
   firmware/i2c_mmio_demo.hex]
 foreach path $required_files {
@@ -37,6 +38,7 @@ vlog -sv -work $work_lib \
   rtl/i2c_master_mmio.sv \
   rtl/uart_mmio.sv \
   rtl/rv32_mmio_i2c_demo_top.sv \
+  tb/i2c_sensor_register_bfm.sv \
   tb/tb_rv32_mmio_i2c_demo_top.sv
 vsim -wlf build/rv32_i2c_integration.wlf -voptargs=+acc $work_lib.tb_rv32_mmio_i2c_demo_top
 log -r /*
