@@ -19,6 +19,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate Questa DO scripts and repository-relative dependencies
         run: python3 scripts/check_questa_scripts.py
+      - name: Validate both board-neutral Quartus projects and ROM paths
+        run: python3 scripts/check_quartus_project.py
+      - name: Test UTF-8 archive and package builders
+        run: python3 -m unittest discover -s tests -p 'test_package_builders.py' -v
       - name: Verify approved 54-instruction architecture matrix
         run: python3 scripts/check_instruction_matrix.py
       - name: Verify RISC project library contents and synchronized matrices
@@ -653,3 +657,54 @@ jobs:
             build/fpga-demo.log
             build/fpga-demo-yosys.log
           if-no-files-found: ignore
+
+
+  package-release:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'audit/engineering-audit-2026-12-08'
+    needs:
+      - iverilog-simulation
+      - dii-tandem-reference
+      - verilator-lint
+      - yosys-structural-check
+      - formal-csa-invariant
+      - fpga-demo-system
+      - sail-rvfi-dii-reference
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact tested branch head
+        uses: actions/checkout@v4
+        with:
+          ref: \${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+
+      - name: Download Icarus evidence from this workflow run
+        uses: actions/download-artifact@v4
+        with:
+          name: iverilog-simulation-log
+          path: ci-evidence/iverilog
+
+      - name: Re-run package preflight and unit tests
+        run: |
+          python3 scripts/check_instruction_matrix.py
+          python3 scripts/check_risc_library.py
+          python3 scripts/check_questa_scripts.py
+          python3 scripts/check_quartus_project.py
+          python3 -m unittest discover -s tests -p 'test_package_builders.py' -v
+
+      - name: Build exact-head Quartus/Questa package with Icarus logs and waveforms
+        run: |
+          mkdir -p dist
+          python3 scripts/build_quartus_questa_package.py \\
+            --output "dist/RV32IM_QUARTUS_QUESTA_CI_\${GITHUB_SHA}.zip" \\
+            --evidence-dir ci-evidence/iverilog \\
+            --head-sha "\${{ github.event.pull_request.head.sha }}"
+
+      - name: Upload package and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: rv32im-quartus-questa-package-\${{ github.event.pull_request.head.sha }}
+          path: |
+            dist/*.zip
+            dist/*.zip.sha256
+          if-no-files-found: error
+          retention-days: 90

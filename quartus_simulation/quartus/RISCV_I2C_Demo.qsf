@@ -10,3 +10,7 @@ set_global_assignment -name HEX_FILE ../../firmware/i2c_mmio_demo.hex
 set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
 # Deliberately omitted: DEVICE, PIN assignments, I/O standards, and SDC.
 # Select the exact board/device before adding physical constraints.
+
+# Explicit ROM initialization path for the nested I2C demo project.
+set_parameter -name IMEM_INIT_FILE "../../firmware/i2c_mmio_demo.hex"
+set_global_assignment -name NUM_PARALLEL_PROCESSORS 2

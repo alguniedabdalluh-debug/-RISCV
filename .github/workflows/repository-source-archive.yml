@@ -18,21 +18,14 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Package every tracked repository file
+      - name: Package every tracked repository file with UTF-8 paths
         shell: bash
         run: |
           set -euo pipefail
-          archive="repository-source-${GITHUB_SHA}.zip"
-          mkdir -p dist
-          while IFS= read -r -d '' file; do
-            mkdir -p "dist/$(dirname "$file")"
-            cp -p "$file" "dist/$file"
-          done < <(git ls-files -z)
-          (
-            cd dist
-            zip -qr "../$archive" .
-          )
-          sha256sum "$archive" > "${archive}.sha256"
+          archive="repository-source-\${GITHUB_SHA}.zip"
+          python3 scripts/archive_repository.py --output "$archive"
+          test -s "$archive"
+          test -s "\${archive}.sha256"
 
       - name: Upload complete repository snapshot
         uses: actions/upload-artifact@v4
