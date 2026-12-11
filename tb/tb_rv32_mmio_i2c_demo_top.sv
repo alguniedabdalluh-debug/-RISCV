@@ -123,14 +123,15 @@ module tb_rv32_mmio_i2c_demo_top;
   wire uart_tx;
   wire sensor_sda_drive_low;
   logic sensor_done;
-  tri1 scl;
-  tri1 sda;
+  // Ideal external pull-ups: the controller and sensor only pull LOW.
+  wire scl;
+  wire sda;
   integer trap_count = 0;
 
-  assign scl = scl_drive_low ? 1'b0 : 1'bz;
-  assign sda = (sda_drive_low || sensor_sda_drive_low) ? 1'b0 : 1'bz;
+  assign scl = scl_drive_low ? 1'b0 : 1'b1;
+  assign sda = (sda_drive_low || sensor_sda_drive_low) ? 1'b0 : 1'b1;
   always #10 clk = ~clk;
-  always @(posedge clk) if (trap_debug) trap_count = trap_count + 1;
+  always @(posedge clk) if (reset_n && trap_debug) trap_count = trap_count + 1;
 
   rv32_mmio_i2c_demo_top #(
     .RESET_PC(32'h80000000),
@@ -160,8 +161,10 @@ module tb_rv32_mmio_i2c_demo_top;
     reset_n = 1'b1;
 
     wait(sensor_done === 1'b1);
+    $display("INFO CPU/I2C: sensor transaction complete, x5=%08h", dut.u_core.x[5]);
     wait(trap_count == 1);
     repeat (12) @(posedge clk);
+    $display("INFO CPU/I2C: trap_count=%0d mcause=%08h pc=%08h", trap_count, dut.u_core.mcause, pc_debug);
 
     if (dut.u_core.x[5] !== 32'h0000005A)
       $fatal(1, "CPU did not load sensor register 0x02: x5=%08h", dut.u_core.x[5]);
