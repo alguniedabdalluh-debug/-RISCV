@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import subprocess
+import json
 import tempfile
 import unittest
 import zipfile
@@ -32,8 +33,10 @@ class PackageBuilderTests(unittest.TestCase):
             (root / "README.md").write_text("# test", encoding="utf-8")
             (root / "RISCV_FPGA_Demo.qpf").write_text("PROJECT_REVISION = test", encoding="utf-8")
             (root / "RISCV_FPGA_Demo.qsf").write_text("set_global_assignment -name TOP_LEVEL_ENTITY test", encoding="utf-8")
+            (root / "RISCV_DE10_LITE.qpf").write_text('PROJECT_REVISION = "RISCV_DE10_LITE"', encoding="utf-8")
+            (root / "RISCV_DE10_LITE.qsf").write_text("set_global_assignment -name DEVICE 10M50DAF484C7G", encoding="utf-8")
             (root / ".gitignore").write_text("build/", encoding="utf-8")
-            for name in [".github/workflows", "rtl", "tb", "firmware", "formal", "quartus_simulation", "مشروع RISC"]:
+            for name in [".github/workflows", "rtl", "tb", "firmware", "formal", "constraints", "quartus_simulation", "مشروع RISC"]:
                 (root / name).mkdir(parents=True)
             (root / ".github/workflows" / "release.yml").write_text("name: test", encoding="utf-8")
             (root / "quartus_simulation" / "starter.txt").write_text("starter", encoding="utf-8")
@@ -41,6 +44,7 @@ class PackageBuilderTests(unittest.TestCase):
             (root / "tb" / "tb_core.sv").write_text("module tb_core; endmodule", encoding="utf-8")
             (root / "firmware" / "demo.hex").write_text("prood", encoding="ascii")
             (root / "formal" / "proof.sv").write_text("module proof; endmodule", encoding="utf-8")
+            (root / "constraints" / "DE10_LITE.sdc").write_text("create_clock -period 20.000", encoding="utf-8")
             (root / "مشروع RISC" / "README.md").write_text("توثيق", encoding="utf-8")
             for rel in [
                 "scripts/check_instruction_matrix.py", "scripts/check_risc_library.py", "scripts/check_questa_scripts.py",
@@ -75,6 +79,11 @@ class PackageBuilderTests(unittest.TestCase):
                 self.assertIn("مشروع RISC/README.md", names)
                 self.assertIn("CI_EVIDENCE/uart_mmio.log", names)
                 self.assertIn("PACKAGE_MANIFEST.json", names)
+                self.assertIn("RISCV_DE10_LITE.qpf", names)
+                self.assertIn("RISCV_DE10_LITE.qsf", names)
+                self.assertIn("constraints/DE10_LITE.sdc", names)
+                manifest = json.loads(archive.read("PACKAGE_MANIFEST.json"))
+                self.assertTrue(any("DE10-Lite" in note for note in manifest["notes"]))
 
 
 if __name__ == "__main__":

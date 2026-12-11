@@ -12,6 +12,7 @@ transcript on
 
 set scripts [list \
   quartus_simulation/sim/questa/run_i2c.do \
+  quartus_simulation/sim/questa/run_i2c_filter.do \
   quartus_simulation/sim/questa/run_integration.do \
   quartus_simulation/sim/questa/run_core_smoke.do \
   quartus_simulation/sim/questa/run_fpga_demo.do]
@@ -36,5 +37,5 @@ foreach script $scripts {
   puts "Child output: $child_log"
 }
 
-puts "PASS: all four Questa test processes completed successfully"
+puts "PASS: all five Questa test processes completed successfully"
 quit -f

@@ -98,3 +98,12 @@ The PC-control requirement is being implemented as a framed UART/USB-serial comm
 ## DE10-Lite board target — exact device wrapper added
 
 The board-specific project is RISCV_DE10_LITE.qpf / RISCV_DE10_LITE.qsf, targeting Intel MAX 10 10M50DAF484C7G. The wrapper maps 50 MHz clock, active-low KEY0 reset, SW0 external IRQ, ten LEDs, Arduino UART D0/D1, and open-drain I2C SDA/SCL. A dedicated Icarus/Verilator regression exercises the board wrapper with the CPU sensor-read/interrupt/MRET scenario. Pin-level simulation is not a substitute for Quartus synthesis/Fitter/TimeQuest or physical board validation. See quartus_simulation/DE10_LITE_BOARD_TARGET_AR.md.
+
+
+## تحديث هندسي — 11 ديسمبر 2026 (DE10-Lite + I2C filtering)
+
+تم إعداد هدف DE10-Lite الفعلي على فرع hardening/hdl-cross-simulator-20261211، مع QPF/QSF مخصصين لجهاز 10M50DAF484C7G، وغلاف pin-level، وSDC بساعة 50MHz، واختبار HDL للوحة الافتراضية. أضيف مرشح SDA/SCL يرفض النبضات القصيرة، مع اختبار مستقل يعمل في Icarus وVerilator، وأضيف اختبار Questa مستقل إلى run_all.do.
+
+CI #842 اكتمل بنجاح على الرأس ec3548439ac11a9ecd813671c58856b4c460ea97: Icarus 80/80، Verilator 24/24، DE10-Lite wrapper 9/9، FPGA demo 10/10، Yosys 7/7، formal CSA invariant 6/6، DII 9/9، Sail RVFI-DII 8/8. Package-release كان skipped لأن الحدث push وليس PR.
+
+هذا لا يعني تشغيل Questa أو Quartus. يجب على المستخدم تشغيل Questa run_all.do، وفتح RISCV_DE10_LITE.qpf وتشغيل Analysis & Synthesis وFitter وTimeQuest ومراجعة المسارات غير المقيدة. لا توجد برمجة لوحة حقيقية أو قياسات فيزيائية مؤكدة.

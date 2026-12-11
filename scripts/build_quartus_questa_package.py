@@ -8,8 +8,8 @@ import json
 import zipfile
 from pathlib import Path
 
-ROOT_FILES = ["README.md", "RISCV_FPGA_Demo.qpf", "RISCV_FPGA_Demo.qsf", ".gitignore"]
-DIRECTORIES = [".github/workflows", "rtl", "tb", "firmware", "formal", "quartus_simulation", "مشروع RISC"]
+ROOT_FILES = ["README.md", "RISCV_FPGA_Demo.qpf", "RISCV_FPGA_Demo.qsf", "RISCV_DE10_LITE.qpf", "RISCV_DE10_LITE.qsf", ".gitignore"]
+DIRECTORIES = [".github/workflows", "rtl", "tb", "firmware", "formal", "constraints", "quartus_simulation", "مشروع RISC"]
 FILES = [
     "scripts/check_instruction_matrix.py",
     "scripts/check_risc_library.py",
@@ -89,10 +89,12 @@ def build_package(root: Path, output: Path, evidence_dir: Path | None, head_sha:
         "file_count": len(files) + 1,
         "evidence_included": evidence_dir is not None,
         "notes": [
-            "Contains the two board-neutral Quartus projects and all repository RTL/testbench/firmware trees.",
-            "Questa scripts are curated smoke/integration tests; they are not a claim that Questa ran.",
+            "Contains two generic board-neutral Quartus projects plus a DE10-Lite project targeting MAX 10 10M50DAF484C7G with board pin assignments and a 50 MHz SDC.",
+            "The DE10-Lite I2C pins are open-drain; external 3.3 V pull-ups and attached-device electrical review are required.",
+            "The SDC constrains the 50 MHz clock and asynchronous input synchronizers; external UART/I2C output delays remain to be reviewed for the actual connected hardware.",
+            "Questa scripts are curated smoke/integration tests, including I2C input spike filtering; they are not a claim that Questa ran.",
             "CI evidence files included here are from the source_head workflow run when supplied.",
-            "No board device, pinout, I/O standard or SDC is guessed.",
+            "No Quartus synthesis, fitter, timing sign-off or physical FPGA programming is claimed by packaging alone.",
         ],
     }
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:

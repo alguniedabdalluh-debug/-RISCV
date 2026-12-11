@@ -98,3 +98,39 @@ vsim -c -do quartus_simulation/sim/questa/run_all.do
 - **خارج نطاق هذا الإصلاح:** Quartus Fitter/TimeQuest، إعدادات اللوحة والأرجل، والاختبار الفيزيائي.
 
 لا تعتبر خطة Questa مغلقة بالكامل ولا تعتمد الحزمة للتسليم النهائي إلا بعد استيفاء بنود القسمين 5 و7 وإرفاق الأدلة الأصلية.
+
+
+---
+
+# تحديث 11 ديسمبر 2026 — مرشح I2C وهدف DE10-Lite والتحقق المتقاطع
+
+## التغييرات الجديدة
+- أضيف testbench مستقل tb_i2c_input_filter للتحقق من رفض نبضات 20ns و40ns على SDA/SCL عند ساعة 50MHz، ثم قبول LOW/HIGH المستقر.
+- أضيف run_i2c_filter.do إلى Questa وأُدرج في run_all.do؛ أصبح orchestration يشغّل خمسة اختبارات في عمليات مستقلة.
+- حدّث check_questa_scripts.py ليحقق من ملف الاختبار الجديد، اعتماديته، top، PASS marker، مكتبة العمل وWLF.
+- أضيف مشروع RISCV_DE10_LITE.qpf/.qsf، والغلاف rv32_de10_lite_top، وقيود constraints/DE10_LITE.sdc، واختبار board-wrapper.
+- حُدث package builder ليضم مشروع DE10-Lite وملف SDC، مع تحديث اختبارات بناء الحزمة.
+
+## نتائج CI على رأس المصدر ec3548439ac11a9ecd813671c58856b4c460ea97
+CI #842 مكتمل بنجاح:
+- Icarus: 80/80 خطوات، بما فيها I2C filter وPC-control end-to-end.
+- Verilator: 24/24.
+- DE10-Lite board wrapper: 9/9.
+- FPGA demo: 10/10.
+- Yosys structural: 7/7.
+- Formal Booth CSA invariant: 6/6.
+- DII tandem: 9/9.
+- Sail RVFI-DII: 8/8.
+- Package-release job كان skipped بسبب نوع الحدث، وليس failed.
+
+رابط التشغيل: https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48717216793
+
+## الحدود التي لا تزال مفتوحة
+- فحص Questa في CI ساكن فقط. يجب تشغيل run_all.do فعليًا على جهاز يحتوي Questa؛ لا توجد WLF جديدة مؤكدة.
+- فحص Quartus في CI ساكن لملفات QPF/QSF/SDC. لم ينفذ Quartus Analysis & Synthesis أو Fitter أو TimeQuest.
+- لم تتم برمجة DE10-Lite فعلية أو إجراء قياسات كهربائية. يلزم التحقق من pull-ups 3.3V، توصيل UART، تقارير الأرجل، unconstrained I/O paths، وtiming slack.
+- formal CSA يثبت invariant المحدد فقط، ولا يمثل formal proof كاملًا للنواة أو ISA.
+- DII/Sail مقارنة مرجعية لآثار RVFI-DII المتاحة، وليست بديلًا عن تشغيل مجموعة RISC-V ACT الرسمية الكاملة.
+
+## قرار الحالة
+أُغلقت إضافة مرشح I2C واختباراته الرقمية في Icarus وVerilator، وأُضيف مشروع DE10-Lite واختبار غلافه. لا يُعلن الإغلاق النهائي لمتطلبات Questa/Quartus/FPGA حتى تُرفق سجلات المحاكي وتقارير Quartus التي سينتجها المستخدم على جهازه.

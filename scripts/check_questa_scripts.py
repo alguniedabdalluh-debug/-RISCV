@@ -15,6 +15,7 @@ SCRIPT_DIR = ROOT / "quartus_simulation" / "sim" / "questa"
 SCRIPTS = [
     "run_all.do",
     "run_i2c.do",
+    "run_i2c_filter.do",
     "run_integration.do",
     "run_core_smoke.do",
     "run_fpga_demo.do",
@@ -24,6 +25,11 @@ EXPECTED_TOPS = {
         "tb_i2c_master_mmio",
         "tb/tb_i2c_master_mmio.sv",
         "PASS I2C MMIO master:",
+    ),
+    "run_i2c_filter.do": (
+        "tb_i2c_input_filter",
+        "tb/tb_i2c_input_filter.sv",
+        "PASS I2C input filter:",
     ),
     "run_integration.do": (
         "tb_rv32_mmio_i2c_demo_top",
@@ -48,6 +54,9 @@ EXPECTED_RTL = {
     "run_i2c.do": {
         "rtl/i2c_master_mmio.sv",
     },
+    "run_i2c_filter.do": {
+        "rtl/i2c_master_mmio.sv",
+    },
     "run_integration.do": {
         "rtl/rv32m_booth_radix4.sv",
         "rtl/rv32im_zicsr_singlecycle_core.sv",
@@ -69,6 +78,7 @@ EXPECTED_RTL = {
 }
 EXPECTED_WORK_LIBS = {
     "run_i2c.do": "build/questa_work_i2c",
+    "run_i2c_filter.do": "build/questa_work_i2c_filter",
     "run_integration.do": "build/questa_work_integration",
     "run_core_smoke.do": "build/questa_work_core_smoke",
     "run_fpga_demo.do": "build/questa_work_fpga_demo",
@@ -114,7 +124,7 @@ for name in SCRIPTS:
         for required in ("exec vsim -c -do", "catch", "quit -code 1"):
             if required not in source:
                 fail(f"run_all.do: missing process-isolation/error-check command: {required}")
-        for child in ("run_i2c.do", "run_integration.do", "run_core_smoke.do", "run_fpga_demo.do"):
+        for child in ("run_i2c.do", "run_i2c_filter.do", "run_integration.do", "run_core_smoke.do", "run_fpga_demo.do"):
             if child not in source:
                 fail(f"run_all.do: missing child script {child}")
         continue

@@ -31,17 +31,19 @@ vsim -c -do quartus_simulation/sim/questa/run_all.do
 
 يشغّل الملف الرئيسي كل اختبار في **عملية Questa مستقلة** وينتظر رمز خروجها قبل الانتقال إلى الاختبار التالي. هذا ضروري لأن testbenches تستخدم `$finish`، ووضع سطر الأوامر ينهي عملية المحاكي عند استدعائه. عند فشل أي عملية يتوقف المشغّل ويحدد ملف سجلها.
 
-الاختبارات الأربعة التي يشغّلها الملف الرئيسي:
+الاختبارات الخمسة التي يشغّلها الملف الرئيسي:
 
 1. `tb_i2c_master_mmio` — اختبار وحدة I2C المستقلة.
-2. `tb_rv32_mmio_i2c_demo_top` — تكامل CPU + MMIO + I2C + نموذج الحساس.
-3. `tb_top` — اختبار CPU الموجّه مع retirement trace.
-4. `tb_fpga_demo_top` — اختبار النظام التجريبي المختصر وذاكرة ROM/RAM.
+2. `tb_i2c_input_filter` — اختبار رفض نبضات SDA/SCL القصيرة وقبول المستويات المستقرة.
+3. `tb_rv32_mmio_i2c_demo_top` — تكامل CPU + MMIO + I2C + نموذج الحساس.
+4. `tb_top` — اختبار CPU الموجّه مع retirement trace.
+5. `tb_fpga_demo_top` — اختبار النظام التجريبي المختصر وذاكرة ROM/RAM.
 
 يمكن تشغيل اختبار منفرد:
 
 ```bash
 vsim -c -do quartus_simulation/sim/questa/run_i2c.do
+vsim -c -do quartus_simulation/sim/questa/run_i2c_filter.do
 vsim -c -do quartus_simulation/sim/questa/run_integration.do
 vsim -c -do quartus_simulation/sim/questa/run_core_smoke.do
 vsim -c -do quartus_simulation/sim/questa/run_fpga_demo.do
@@ -101,3 +103,10 @@ https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47953609231
 ملاحظة مرجعية: عند ساعة DE10-Lite البالغة 50MHz يستخدم مرشح SDA/SCL أربع عينات متتالية (80ns) لضمان رفض النبضات الأقصر من 50ns، وفق متطلب tSP لوضع Fast-mode في NXP UM10204. اختبار هذا المرشح مستقل ويعمل في Icarus وVerilator.
 
 فاحص ما قبل Quartus يتحقق الآن من المشروعين العامّين ومن مشروع DE10-Lite المستهدف: رقم الجهاز، 17 تعيينًا للأرجل، معايير I/O، مسار SDC، مصادر RTL وصورة firmware، بالإضافة إلى وجود سمات مزامنة CDC ومرشح I2C الرقمي.
+
+
+## تحديث 11 ديسمبر 2026 — مرشح I2C وهدف DE10-Lite
+
+أضيف اختبار Questa مستقل لمرشح SDA/SCL باسم run_i2c_filter.do، وأُدرج ضمن run_all.do ليصبح عدد عمليات Questa المنفصلة خمسًا. يتحقق الاختبار من رفض نبضات 20ns و40ns عند 50MHz وقبول التحولات المستقرة. فاحص check_questa_scripts.py يتحقق من الاعتماديات والـtop والمكتبة وWLF لهذا الاختبار أيضًا.
+
+حزمة المصدر المجمعة تشمل الآن RISCV_DE10_LITE.qpf/.qsf وconstraints/DE10_LITE.sdc، بالإضافة إلى مشروعي Quartus العامّين. لا يزال تشغيل Questa الفعلي وQuartus Analysis & Synthesis/Fitter/TimeQuest على جهاز المستخدم مطلوبًا؛ لم تُنتج هذه التحديثات سجل WLF فعليًا.
