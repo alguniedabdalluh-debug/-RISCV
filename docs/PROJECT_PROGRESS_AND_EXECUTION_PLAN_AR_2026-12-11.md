@@ -1,0 +1,148 @@
+# تقرير الحالة الهندسية ونسبة الإنجاز وخطة الإكمال — RV32IM
+
+**التاريخ:** 11 ديسمبر 2026  
+**مرجع أدلة RTL/CI:** \`f8c6b1117a7f2226f78e0a3d5af4131f2695ad71\` — CI #807، سبع وظائف ناجحة من سبع على هذا الرأس.  
+**فرع العمل:** \`audit/engineering-audit-2026-12-08\`  
+**PR #17:** Draft / Open / Not merged، والقاعدة \`feature/mmio-i2c-controller\` وليست \`main\`.
+
+> هذه نسبة هندسية موزونة للتصميم الرقمي، وليست شهادة اعتماد أو قياساً آلياً للتغطية. نتيجة CI #807 تخص مرجع RTL المذكور؛ commits الأحدث تضيف فحوص Quartus وأدوات الحزم ووثائق، ولا تعني تلقائياً إعادة تشغيل محاكيات HDL على تلك التعديلات. لم يُثبت تشغيل Questa أو Quartus الفعلي في هذه الجولة.
+
+## 1. الملخص التنفيذي
+
+وصل التصميم الرقمي إلى مرحلة متقدمة: نواة RV32IM/Zicsr، Machine-mode traps/interrupts/MRET، I²C وUART عبر MMIO، تكامل النظام، firmware C مبني فعلياً بـGNU RISC-V GCC، وبروتوكول PC-control خضعت لاختبارات رقمية. اجتازت وظائف CI #807 كلّها، بما فيها Icarus، Verilator، Yosys، إثبات Booth CSA المحدود، FPGA demo simulation، DII وSail tandem.
+
+تمت مراجعة نتائج الاختبارات المرفوعة من CI، وإعادة تشغيل فحوص Python وPC-control محلياً. أضيف فاحص ساكن لمشروعي Quartus الاثنين، وتصحيح لمسار تهيئة ROM في QSF المتداخل، وأدوات أرشفة UTF-8 وبناء حزمة ZIP تضم RTL وtestbenches والبرمجيات والوثائق وأدلة CI. لا يُدّعى تشغيل \`vsim/vlog\` أو Quartus Analysis & Synthesis/Fitter/TimeQuest؛ لا توجد WLF أو تقارير Quartus جديدة من تشغيل فعلي.
+
+## 2. النطاق المعتمد
+
+التصميم هو معالج/متحكم RISC-V بعرض 32 بت، وفق استمارة التسجيل:
+- 40 مدخلاً من RV32I، متضمنة FENCE.
+- 8 عمليات RV32M: MUL/MULH/MULHSU/MULHU/DIV/DIVU/REM/REMU.
+- 6 عمليات Zicsr. المجموع 54 مدخلاً فريداً.
+- MRET مسار privileged إضافي وخارج عدّ الـ54؛ FENCE.I خارج النطاق لأنه يتبع Zifencei.
+- Machine-mode CSRs/traps/interrupts، I²C للمستشعرات وUART للتصحيح ونقل البيانات.
+- برنامج bare-metal C وواجهة تحكم PC فوق UART.
+- النموذج الفيزيائي FPGA والحساس الفعلي مشروطان بتوفر العتاد؛ نجاح BFM ليس اختباراً مادياً.
+
+## 3. ما تم تصميمه
+
+### 3.1 النواة ومسار البيانات
+\`rtl/rv32im_zicsr_singlecycle_core.sv\` ينفذ datapath 32-bit، وPC، وملف سجلات x0–x31، وفك التعليمات والتحكم وALU والفروع والقفز وload/store lanes، وواجهات ذاكرة بقراءة combinational وكتابة متزامنة عند الحافة. هذه الذاكرة ملائمة لنموذج single-cycle الحالي، لكنها قد تحد من استنتاج block RAM متزامنة دون تغيير الكمون/البنية.
+
+### 3.2 RV32M وBooth
+\`rtl/rv32m_booth_radix4.sv\` يطبق modified radix-4 Booth وpartial products وcarry-save reduction وجامعاً نهائياً. القسمة والباقي جزء من datapath النواة. الاختبار الشكلي المتوفر يثبت invariant جمع محدداً لمرحلة CSA فقط، ولا يثبت كامل المضاعف أو المعالج.
+
+### 3.3 CSR وMachine mode
+توجد مسارات mstatus/mie/mtvec/mscratch/mepc/mcause/mtval وmip، وعدّادات mcycle/minstret، وصلاحيات CSR، والاستثناءات المتزامنة والمقاطعة الخارجية ومخرج MRET. سياسة \`misa=0\` قرار تنفيذ غير مكتمل من ناحية اكتشاف الخصائص البرمجية؛ يلزم توثيق mechanism المنصة. المقاطعة الخارجية متزامنة وlevel-sensitive، ولا يوجد إثبات لالتقاط نبضات قصيرة جداً أو event FIFO.
+
+### 3.4 I²C MMIO
+\`rtl/i2c_master_mmio.sv\` ينفذ master بعناوين 7-bit، وopen-drain (يسحب LOW أو يحرر الخط)، START وRepeated START وSTOP وWRITE/READ وACK/NACK وclock stretching وtimeouts وIRQ/W1C. قاعدة MMIO هي \`0x40000000\` ونطاق السجلات حتى \`0x40000020\`.
+
+### 3.5 UART MMIO
+\`rtl/uart_mmio.sv\` ينفذ 8N1 وTX/RX LSB-first وbaud divider وstatus/error flags وRX read-to-clear ومصادر interrupt sticky/W1C. قاعدة MMIO هي \`0x40000100\` ونطاق السجلات حتى \`0x40000114\`.
+
+### 3.6 تكامل النظام
+\`rtl/rv32_mmio_i2c_demo_top.sv\` يربط CPU وIMEM/DMEM وI²C وUART، ويجمع مصادر IRQ الخارجية وI²C وUART. \`rtl/rv32_fpga_demo_top.sv\` top تجريبي صغير للـFPGA؛ \`rtl/rv32_dii_endpoint_top.sv\` endpoint للتحقق المرجعي وليس top للوحة.
+
+### 3.7 التحكم من PC وبرمجيات C
+\`host/rv32pc/\` يحتوي client/protocol. Firmware على المعالج يقبل أوامر محددة ضمن whitelist ويتعامل مع المستشعر عبر I²C MMIO. بروتوكول v1 يستخدم framing وCRC16 CCITT-FALSE؛ CRC لا يوفر مصادقة تشفيرية، ولا يتيح البروتوكول الوصول العشوائي إلى MMIO أو التحكم المباشر في SCL/SDA.
+
+## 4. ما تم اختباره — CI #807
+
+| المجال | نتيجة الاختبار الموثقة |
+|---|---|
+| ISA/library integrity | 54 تعليمة فريدة؛ 13 ملف مكتبة مطلوب؛ 117 صف تحقق؛ ملفات CSV متزامنة وروابط README داخلية سليمة |
+| RV32I ALU full-core | 190,000 تحقق، بالإضافة إلى 800 مقارنة differential |
+| RV32M full-core | 100,000 تحقق عبر 12,500 زوج معاملات × 8 عمليات |
+| Booth arithmetic | 401,024 تحقق signedness عبر 100,256 زوج معاملات |
+| Decoder safety | 10,000 تعليمة عشوائية دون X/Z على إشارات التحكم المفحوصة |
+| Traps/CSR | 264 حدث مراقبة: 239 retirement و25 trap؛ مع أولوية fetch-fault وMRET |
+| FENCE | ترتيب محافظ وFENCE.TSO والـreserved encodings؛ FENCE.I تبقى غير مدعومة |
+| UART unit | 8N1 TX/RX، LSB-first، glitch rejection، framing/overrun، busy TX، baud validation وIRQ/W1C |
+| CPU-UART polling | TX=\`0xA5\` وRX=\`0x3C\`، read-to-clear وRAM pass markers |
+| UART Machine ISR | برنامج GCC C، 7 traps، RX/TX_DONE/FRAME/OVERRUN/CONFIG/TX_OVERRUN و17 بايت TX |
+| I²C protocol | START/Repeated START/STOP، 7-bit R/W، ACK/NACK، 16 seeded writes، stretching، timeout/recovery، W1C وreset mid-byte |
+| I²C divider | 50MHz/400kHz=62، 50MHz/100kHz=249، 1MHz/100kHz=4 |
+| CPU-I²C integration | Sensor BFM يعيد \`0x5A\` مع DONE IRQ/W1C/MRET |
+| GCC G1 | 2,334 retired، 13 UART bytes، DMEM load/store وMUL/DIVU/REMU |
+| GCC G2 | 24,412 retired، I²C sensor BFM=\`0x5A\`، ISR/W1C/MRET و15 UART bytes |
+| GCC G3 | 4,340 retired، 7 traps، UART RX/TX/error ISR و17 TX bytes |
+| PC-control | 14/14 Python FakeSerial/protocol unit tests |
+| PC→CPU→I²C | READ_REG=\`0x5A\`، WRITE_REG=\`0xC3\`، ACK/STOP، CRC response وإعادة مزامنة بعد frame مبتور |
+| Waveforms | VCD/FST من CI، وفحص تحويل Booth VCD→FST→VCD؛ هذه ليست Questa WLF |
+| independent jobs | Verilator lint، Yosys structural، CSA invariant، FPGA demo، DII وSail reference: نجحت وظائف CI السبعة |
+
+**روابط الأدلة:** [CI #807](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48445295494)، artifact سجل ومحاكاة Icarus رقم \`16354024187\`، ولقطة المكتبة رقم \`16354197152\`.
+
+## 5. حالة Questa وQuartus
+
+### Questa
+أصلح اعتماد UART المفقود في \`run_integration.do\`، وعُزلت مكتبات الاختبارات الأربعة وأضيفت فحوص PASS/transcript/WLF. static checker اجتاز CI #807. المشغل التجميعي ينفذ أربعة smoke/integration testbenches: I²C unit، CPU/I²C integration، core smoke وFPGA demo. هذا ليس تشغيل الـ29 testbench كلها في Questa؛ التغطية الرقمية الأوسع موجودة في Icarus/CI.
+
+المتبقي إثباتياً: تشغيل \`vlog\` ثم \`vsim\` و\`run -all\` على بيئة Questa حقيقية، حفظ transcripts، فتح WLF وفحص clock/reset وواجهات I/O والإشارات الداخلية.
+
+### Quartus
+يوجد مشروعان board-neutral:
+1. \`RISCV_FPGA_Demo.qpf/.qsf\` مع top \`rv32_fpga_demo_top\` و\`firmware/demo.hex\`.
+2. \`quartus_simulation/quartus/RISCV_I2C_Demo.qpf/.qsf\` مع top \`rv32_mmio_i2c_demo_top\` وخمس وحدات RTL بينها UART وصورة \`i2c_mmio_demo.hex\`.
+
+تم إضافة top-level \`IMEM_INIT_FILE\` override لمسار صورة ROM في QSF المتداخل، وأداة \`scripts/check_quartus_project.py\` تفحص QPF/QSF/top ومصادر RTL وHEX ومسار parameter في المشروعين. هذا preflight ساكن فقط، وليس دليلاً على أن Quartus قبل الإعداد أو نفذ synthesis.
+
+لا توجد device/pin/I/O-standard/SDC assignments عمداً. لا تشغّل Fitter/TimeQuest/SOF قبل تحديد لوحة وpart number وpinout والجهد وملف SDC. تقارير Quartus التاريخية التي تستهدف Cyclone V لا تُنسب إلى هذه الحزمة ولا إلى MAX 10.
+
+## 6. نسبة الإنجاز وطريقة حسابها
+
+**التقدير الموزون الحالي للتصميم الرقمي: 92.3%.** حُدد وزن لكل مجال، ثم قيّمنا اكتمال RTL والتكامل واختبارات regression والأدلة. هذه ليست نسبة مستخرجة من عدد الأسطر أو code coverage، ولا تعتبر يقيناً رياضياً.
+
+| المجال | الوزن | إكمال المجال | المساهمة |
+|---|---:|---:|---:|
+| RV32I core/datapath/control | 23% | 94% | 21.62% |
+| RV32M multiplier/divider | 10% | 98% | 9.80% |
+| Machine CSR/traps/interrupt/MRET | 14% | 90% | 12.60% |
+| I²C MMIO | 10% | 94% | 9.40% |
+| UART MMIO | 10% | 94% | 9.40% |
+| PC-control protocol/client/firmware | 8% | 90% | 7.20% |
+| GCC bare-metal integrations | 10% | 95% | 9.50% |
+| Digital verification/CI | 8% | 94% | 7.52% |
+| Quartus/Questa configuration and actual runs | 4% | 60% | 2.40% |
+| Documentation/library/reproducibility | 3% | 95% | 2.85% |
+| **الإجمالي** | **100%** | — | **92.29% ≈ 92.3%** |
+
+الكسور العشرية دقيقة حسابياً للأوزان المعلنة، لكن تقييم درجات المجالات يبقى حكماً هندسياً. نسبة الإكمال تخص التصميم والتحقق الرقمي؛ لا تشمل النموذج المادي الاختياري. تبقى 7.7 نقاط تقريباً في أدلة Questa/Quartus الفعلية، وإغلاق قرارات معمارية وتوثيقها، وإكمال مراجعة موجات الأدوات المستهدفة.
+
+## 7. ما تبقى وخطة التنفيذ
+
+### P0 — تشغيل الأدوات المستهدفة
+1. على محطة Questa: تحقق من \`vsim -version\`، ثم \`python3 scripts/check_questa_scripts.py\` ثم \`vsim -c -do quartus_simulation/sim/questa/run_all.do\`.
+2. احتفظ بـ\`build/questa_run_all.log\` وملفات logs الأربعة وdriver logs وWLF.
+3. معيار القبول: خروج كل عملية برمز صفر، PASS marker لكل testbench، لا Fatal/Error/assertion failures، وفتح WLF وفحص إشارات الساعة والreset والواجهات.
+4. افتح مشروع Quartus المتداخل ثم المشروع compact في إصدار Quartus المحدد؛ نفذ Analysis & Synthesis واحتفظ بالـreport ونسخة QSF وإصدار الأداة. لا تشغّل Fitter/TimeQuest قبل تحديد الهدف الفيزيائي.
+
+### P1 — تقوية وقرارات التصميم
+1. توثيق capability discovery مع سياسة \`misa=0\` واعتمادها من المشرف.
+2. تقرير الحاجة إلى event latch لنبضات external IRQ القصيرة واختبارها إن دخلت النطاق.
+3. مراجعة memory inference لأن القراءة asynchronous؛ اتخاذ قرار موثق بين logic memory وتغيير latency لاستنتاج BRAM.
+4. توسيع التحقق المرجعي/formal عند الحاجة وعدم تسمية CSA invariant أو DII/Sail المحدود إثباتاً كاملاً أو RISC-V ACT.
+5. مراجعة timeout/recovery وwaveforms للـI²C/UART بعد تشغيل Questa.
+
+### P2 — FPGA اختياري
+بعد تحديد board/part: pins، clock/reset، I/O standards، voltage، SDC وopen-drain pad wrapper وpull-ups. بعدها Fitter/TimeQuest/SOF وبرمجة اللوحة وقياس I²C/UART مع المستشعر/USB-UART الحقيقي.
+
+| البوابة | معيار القبول | المخرج |
+|---|---|---|
+| Baseline | SHA وCI 7/7 | manifest + artifacts |
+| Static/package | checker للـISA/library/Questa/Quartus وUTF-8 package tests | ZIP + SHA256 |
+| Questa | 4 process exits=0 وPASS وWLF قابلة للفحص | transcripts + WLF report |
+| Quartus | سجل إصدار/Analysis & Synthesis وwarnings مصنفة | reports + QSF مجرّب |
+| Hardening | ADR واختبار لكل قرار | commits + regressions |
+| Delivery | تطابق source/library/evidence | حزمة تسليم نهائية |
+| FPGA optional | part/pins/SDC + قياسات فعلية | تقرير bring-up منفصل |
+
+## 8. الحدود المعروفة
+
+- Sensor BFM ليس حساساً فعلياً، وFakeSerial/UART BFM ليس كابل USB-UART مادياً.
+- Icarus/Verilator/Yosys/DII/Sail هي أدلة على الاختبارات المحددة فقط، وليست RISC-V ACT.
+- CSA formal يثبت invariant جمع مرحلة compressor لا صحة النواة كلها.
+- لا يوجد توقيت FPGA أو formal proof كامل للنواة.
+- CI #807 لم يشغّل Questa ولا Quartus.
+- لم يُعدل \`main\` ولم يدمج PR #17.
