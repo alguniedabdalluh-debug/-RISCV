@@ -33,17 +33,19 @@ class PackageBuilderTests(unittest.TestCase):
             (root / "RISCV_FPGA_Demo.qpf").write_text("PROJECT_REVISION = test", encoding="utf-8")
             (root / "RISCV_FPGA_Demo.qsf").write_text("set_global_assignment -name TOP_LEVEL_ENTITY test", encoding="utf-8")
             (root / ".gitignore").write_text("build/", encoding="utf-8")
-            for name in ["rtl", "tb", "firmware", "formal", "quartus_simulation", "مشروع RISC"]:
-                (root / name).mkdir()
+            for name in [".github/workflows", "rtl", "tb", "firmware", "formal", "quartus_simulation", "مشروع RISC"]:
+                (root / name).mkdir(parents=True)
+            (root / ".github/workflows" / "release.yml").write_text("name: test", encoding="utf-8")
             (root / "quartus_simulation" / "starter.txt").write_text("starter", encoding="utf-8")
             (root / "rtl" / "core.sv").write_text("module core; endmodule", encoding="utf-8")
             (root / "tb" / "tb_core.sv").write_text("module tb_core; endmodule", encoding="utf-8")
-            (root / "firmware" / "demo.hex").write_text("00000013", encoding="ascii")
+            (root / "firmware" / "demo.hex").write_text("prood", encoding="ascii")
             (root / "formal" / "proof.sv").write_text("module proof; endmodule", encoding="utf-8")
             (root / "مشروع RISC" / "README.md").write_text("توثيق", encoding="utf-8")
             for rel in [
                 "scripts/check_instruction_matrix.py", "scripts/check_risc_library.py", "scripts/check_questa_scripts.py",
                 "scripts/check_quartus_project.py", "scripts/check_rv32_baremetal_image.py", "scripts/check_pc_control_image.py",
+                "scripts/archive_repository.py", "scripts/build_quartus_questa_package.py",
                 "scripts/make_i2c_mmio_demo.py", "scripts/make_uart_mmio_demo.py", "scripts/make_irq_concurrency_demo.py",
                 "scripts/bin_to_memhex.py", "scripts/write_zero_memhex.py", "scripts/booth_reference_check.py", "scripts/retirement_reference_check.py",
                 "docs/APPROVED_FORM_REQUIREMENTS_2026-12-08.md", "docs/ARCHITECTURE_AND_INTERFACE.md", "docs/ARCHITECTURE_DIAGRAMS_AR.md",
@@ -65,6 +67,9 @@ class PackageBuilderTests(unittest.TestCase):
             digest, count = build_package(root, output, evidence, "testsha")
             self.assertEqual(len(digest), 64)
             self.assertGreater(count, 15)
+            second_output = Path(temp) / "package-second.zip"
+            second_digest, _ = build_package(root, second_output, evidence, "testsha")
+            self.assertEqual(digest, second_digest, "same source inputs must produce a byte-stable package")
             with zipfile.ZipFile(output) as archive:
                 names = archive.namelist()
                 self.assertIn("مشروع RISC/README.md", names)

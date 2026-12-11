@@ -6,11 +6,10 @@ import argparse
 import hashlib
 import json
 import zipfile
-from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT_FILES = ["README.md", "RISCV_FPGA_Demo.qpf", "RISCV_FPGA_Demo.qsf", ".gitignore"]
-DIRECTORIES = ["rtl", "tb", "firmware", "formal", "quartus_simulation", "مشروع RISC"]
+DIRECTORIES = [".github/workflows", "rtl", "tb", "firmware", "formal", "quartus_simulation", "مشروع RISC"]
 FILES = [
     "scripts/check_instruction_matrix.py",
     "scripts/check_risc_library.py",
@@ -25,6 +24,8 @@ FILES = [
     "scripts/write_zero_memhex.py",
     "scripts/booth_reference_check.py",
     "scripts/retirement_reference_check.py",
+    "scripts/archive_repository.py",
+    "scripts/build_quartus_questa_package.py",
     "docs/APPROVED_FORM_REQUIREMENTS_2026-12-08.md",
     "docs/ARCHITECTURE_AND_INTERFACE.md",
     "docs/ARCHITECTURE_DIAGRAMS_AR.md",
@@ -43,7 +44,7 @@ FILES = [
     "docs/VERIFICATION_RESULTS.md",
     "docs/QUESTA_FIX_CLOSEOUT_AR_2026-12-10.md",
     "docs/PROJECT_PROGRESS_AND_EXECUTION_PLAN_AR_2026-12-11.md",
-    "docs/superpowers/specs/2026-12-11-quartus-questa-package.md",
+    "docs/superpowers/specs/slot-q",
     "docs/superpowers/plans/2026-12-11-rv32im-package-and-validation.md",
     "host/README.md",
     "host/rv32pc/__init__.py",
@@ -55,6 +56,7 @@ FILES = [
     "tests/test_package_builders.py",
 ]
 
+
 def collect_files(root: Path, evidence_dir: Path | None) -> list[Path]:
     found: set[Path] = set()
     for rel in ROOT_FILES + FILES:
@@ -62,12 +64,12 @@ def collect_files(root: Path, evidence_dir: Path | None) -> list[Path]:
         if not path.is_file():
             raise FileNotFoundError(f"package input is missing: {rel}")
         found.add(path)
-    for rel in DIRECTORIES:
-        directory = root / rel
+    for rel_dir in DIRECTORIES:
+        directory = root / rel_dir
         if not directory.is_dir():
-            raise FileNotFoundError(f"package directory is missing: {rel}")
+            raise FileNotFoundError(f"package directory is missing: {rel_dir}")
         for path in directory.rglob("*"):
-            if path.is_file() and not any(p in {"__pycache__", ".git"} for p in path.parts):
+            if path.is_file() and not any(part in {"__pycache__", ".git"} for part in path.parts):
                 found.add(path)
     if evidence_dir is not None:
         if not evidence_dir.is_dir():
@@ -77,13 +79,13 @@ def collect_files(root: Path, evidence_dir: Path | None) -> list[Path]:
                 found.add(path)
     return sorted(found)
 
+
 def build_package(root: Path, output: Path, evidence_dir: Path | None, head_sha: str) -> tuple[str, int]:
     files = collect_files(root, evidence_dir)
     output.parent.mkdir(parents=True, exist_ok=True)
     manifest: dict[str, object] = {
         "package": "RV32IM_QUARTUS_QUESTA_VERIFICATION_PACKAGE",
         "source_head": head_sha,
-        "created_utc": datetime.now(timezone.utc).isoformat(),
         "file_count": len(files) + 1,
         "evidence_included": evidence_dir is not None,
         "notes": [
@@ -96,8 +98,14 @@ def build_package(root: Path, output: Path, evidence_dir: Path | None, head_sha:
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for path in files:
             rel = path.relative_to(root) if path.is_relative_to(root) else Path("CI_EVIDENCE") / path.relative_to(evidence_dir)
-            archive.write(path, arcname=rel.as_posix())
-        archive.writestr("PACKAGE_MANIFEST.json", json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
+            info = zipfile.ZipInfo(rel.as_posix(), date_time=(2026, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = (0o100644 & 0xFFFF) << 16
+            archive.writestr(info, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+        manifest_info = zipfile.ZipInfo("PACKAGE_MANIFEST.json", date_time=(2026, 1, 1, 0, 0, 0))
+        manifest_info.compress_type = zipfile.ZIP_DEFLATED
+        manifest_info.external_attr = (0o100644 & 0xFFFF) << 16
+        archive.writestr(manifest_info, json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
     digest = hashlib.sha256(output.read_bytes()).hexdigest()
     output.with_suffix(output.suffix + ".sha256").write_text(
         f"{digest}  {output.name}\n", encoding="ascii"

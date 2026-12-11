@@ -23,8 +23,11 @@ def create_archive(root: Path, output: Path, paths: list[str]) -> str:
             source = root / rel
             if not source.is_file():
                 raise FileNotFoundError(f"tracked file is missing: {rel}")
-            # zipfile marks non-ASCII filenames with the UTF-8 flag.
-            archive.write(source, arcname=rel)
+            # Normalize ZIP metadata so identical tracked content yields identical bytes.
+            info = zipfile.ZipInfo(rel, date_time=(2026, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = (0o100644 & 0xFFFF) << 16
+            archive.writestr(info, source.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
     digest = hashlib.sha256(output.read_bytes()).hexdigest()
     output.with_suffix(output.suffix + ".sha256").write_text(
         f"{digest}  {output.name}\n", encoding="ascii"
