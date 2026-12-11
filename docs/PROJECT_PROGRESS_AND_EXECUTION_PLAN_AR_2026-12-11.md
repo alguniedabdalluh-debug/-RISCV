@@ -1,17 +1,17 @@
 # تقرير الحالة الهندسية ونسبة الإنجاز وخطة الإكمال — RV32IM
 
 **التاريخ:** 11 ديسمبر 2026  
-**مرجع أدلة RTL/CI:** \`ec3548439ac11a9ecd813671c58856b4c460ea97\` — CI #842، ثماني وظائف تحقق ناجحة؛ وظيفة إصدار الحزمة skipped.  
+**مرجع أدلة RTL/CI:** \`5bbb9de16d19884f1bc564e4c94a9d59a89d8929\` — CI #852، ثماني وظائف تحقق ناجحة؛ وظيفة إصدار الحزمة skipped.  
 **فرع العمل:** \`hardening/hdl-cross-simulator-20261211\`  
 **PR #17:** Draft / Open / Not merged، وهو PR مستقل على فرع audit/engineering-audit-2026-12-08 وقاعدته \`feature/mmio-i2c-controller\` وليست \`main\`.
 
-> هذه نسبة هندسية موزونة للتصميم الرقمي، وليست شهادة اعتماد أو قياساً آلياً للتغطية. نتيجة CI #842 تخص رأس المصدر المذكور، وأعادت تشغيل اختبارات Icarus وVerilator وYosys والتكامل ومرجعيات DII/Sail. فحوص Quartus وQuesta ما زالت ساكنة؛ لم يثبت تشغيل vlog/vsim أو Quartus Analysis & Synthesis/Fitter/TimeQuest فعلياً.
+> هذه نسبة هندسية موزونة للتصميم الرقمي، وليست شهادة اعتماد أو قياساً آلياً للتغطية. نتيجة CI #852 تخص رأس المصدر المذكور، وأعادت تشغيل اختبارات Icarus وVerilator وYosys والتكامل ومرجعيات DII/Sail. فحوص Quartus وQuesta ما زالت ساكنة؛ لم يثبت تشغيل vlog/vsim أو Quartus Analysis & Synthesis/Fitter/TimeQuest فعلياً.
 
 ## 1. الملخص التنفيذي
 
-وصل التصميم الرقمي إلى مرحلة متقدمة: نواة RV32IM/Zicsr، Machine-mode traps/interrupts/MRET، I²C وUART عبر MMIO، تكامل النظام، firmware C مبني فعلياً بـGNU RISC-V GCC، وبروتوكول PC-control خضعت لاختبارات رقمية. اجتازت وظائف التحقق الثماني في CI #842: Icarus، Verilator، Yosys، إثبات Booth CSA المحدود، محاكاة FPGA demo وغلاف DE10-Lite، ومرجعيات DII وSail. وظيفة package-release كانت skipped لأن شرط تشغيلها لا ينطبق على هذا الحدث.
+وصل التصميم الرقمي إلى مرحلة متقدمة: نواة RV32IM/Zicsr، Machine-mode traps/interrupts/MRET، I²C وUART عبر MMIO، تكامل النظام، firmware C مبني فعلياً بـGNU RISC-V GCC، وبروتوكول PC-control خضعت لاختبارات رقمية. اجتازت وظائف التحقق الثماني في CI #852: Icarus، Verilator، Yosys، إثبات Booth CSA المحدود، محاكاة FPGA demo وغلاف DE10-Lite، ومرجعيات DII وSail. وظيفة package-release كانت skipped لأن شرط تشغيلها لا ينطبق على هذا الحدث.
 
-تمت مراجعة نتائج CI #842. أضيف فاحص ساكن للمشروعين العامّين ولمشروع DE10-Lite، مع فحص الجهاز و17 تعييناً للأرجل ومعايير I/O وSDC ومصادر RTL وصورة firmware. أضيف اختبار مرشح I2C لرفض نبضات 20ns و40ns واختبار غلاف DE10-Lite، وأعيد تشغيلهما في CI. لا يُدّعى تشغيل \`vsim/vlog\` أو Quartus Analysis & Synthesis/Fitter/TimeQuest؛ لا توجد WLF أو تقارير Quartus جديدة من تشغيل فعلي.
+تمت مراجعة نتائج CI #852. أضيف فاحص ساكن للمشروعين العامّين ولمشروع DE10-Lite، مع فحص الجهاز و17 تعييناً للأرجل ومعايير I/O وSDC ومصادر RTL وصورة firmware. أضيف اختبار مرشح I2C لرفض نبضات 20ns و40ns واختبار غلاف DE10-Lite، وأعيد تشغيلهما في CI. لا يُدّعى تشغيل \`vsim/vlog\` أو Quartus Analysis & Synthesis/Fitter/TimeQuest؛ لا توجد WLF أو تقارير Quartus جديدة من تشغيل فعلي.
 
 ## 2. النطاق المعتمد
 
@@ -44,10 +44,14 @@
 ### 3.6 تكامل النظام
 \`rtl/rv32_mmio_i2c_demo_top.sv\` يربط CPU وIMEM/DMEM وI²C وUART، ويجمع مصادر IRQ الخارجية وI²C وUART. \`rtl/rv32_fpga_demo_top.sv\` top تجريبي صغير للـFPGA؛ \`rtl/rv32_dii_endpoint_top.sv\` endpoint للتحقق المرجعي وليس top للوحة.
 
+### 3.8 أولوية الاستثناءات المتزامنة على المقاطعات
+أظهرت مراجعة RTL أن فحص MEI كان يسبق فك تعليمة load/store، ما قد يحجب استثناءً متزامناً مثل misaligned load/store أو load/store access fault. عُدّل ترتيب القرار بحيث تُفك التعليمة أولاً وتُحسم أخطاؤها المتزامنة، ثم تُقبل MEI فقط إذا لم ينتج استثناء متزامن. عند أخذ المقاطعة تُلغى كتابة السجل وكتابة الذاكرة في التعليمة الحالية.
+اختبار `tb_trap_csr.sv` يغطي أربع حالات متزامنة مع MEI: load misalignment (cause 4)، load access fault (cause 5)، store misalignment (cause 6)، وstore access fault (cause 7)، ويتحقق من MEPC/MTVAL ومن عدم حدوث أثر كتابة للذاكرة. نجح الاختبار في Icarus، كما اجتازت اختبارات تكامل IRQ في Icarus وVerilator.
+
 ### 3.7 التحكم من PC وبرمجيات C
 \`host/rv32pc/\` يحتوي client/protocol. Firmware على المعالج يقبل أوامر محددة ضمن whitelist ويتعامل مع المستشعر عبر I²C MMIO. بروتوكول v1 يستخدم framing وCRC16 CCITT-FALSE؛ CRC لا يوفر مصادقة تشفيرية، ولا يتيح البروتوكول الوصول العشوائي إلى MMIO أو التحكم المباشر في SCL/SDA.
 
-## 4. ما تم اختباره — CI #842
+## 4. ما تم اختباره — CI #852
 
 | المجال | نتيجة الاختبار الموثقة |
 |---|---|
@@ -56,7 +60,7 @@
 | RV32M full-core | 100,000 تحقق عبر 12,500 زوج معاملات × 8 عمليات |
 | Booth arithmetic | 401,024 تحقق signedness عبر 100,256 زوج معاملات |
 | Decoder safety | 10,000 تعليمة عشوائية دون X/Z على إشارات التحكم المفحوصة |
-| Traps/CSR | 264 حدث مراقبة: 239 retirement و25 trap؛ مع أولوية fetch-fault وMRET |
+| Traps/CSR | 320 حدث مراقبة: 291 retirement و29 trap؛ مع أولوية أخطاء fetch/load/store والمحاذاة على MEI وMRET |
 | FENCE | ترتيب محافظ وFENCE.TSO والـreserved encodings؛ FENCE.I تبقى غير مدعومة |
 | UART unit | 8N1 TX/RX، LSB-first، glitch rejection، framing/overrun، busy TX، baud validation وIRQ/W1C |
 | CPU-UART polling | TX=\`0xA5\` وRX=\`0x3C\`، read-to-clear وRAM pass markers |
@@ -74,12 +78,12 @@
 | Waveforms | VCD/FST من CI، وفحص تحويل Booth VCD→FST→VCD؛ هذه ليست Questa WLF |
 | independent jobs | Verilator lint، Yosys structural، CSA invariant، FPGA demo، DII وSail reference: نجحت وظائف التحقق الثماني |
 
-**روابط الأدلة:** [CI #842](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48717216793)، artifact سجل ومحاكاة Icarus رقم \`16489215135\`، ولقطة المكتبة رقم \`16488133661\`.
+**روابط الأدلة:** [CI #852](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48719296527)، artifact سجل ومحاكاة Icarus رقم \`16489215135\`، ولقطة المكتبة رقم \`16488133661\`.
 
 ## 5. حالة Questa وQuartus
 
 ### Questa
-أصلح اعتماد UART المفقود في \`run_integration.do\`، وعُزلت مكتبات اختبارات Questa الخمسة وأضيفت فحوص PASS/transcript/WLF. static checker اجتاز CI #842. المشغل التجميعي يتضمن خمسة اختبارات smoke/integration مستقلة: I²C unit، I²C input filter، CPU/I²C integration، core smoke وFPGA demo. وهذا لا يعني تشغيل جميع testbenches في Questa؛ التغطية الرقمية الأوسع موجودة في Icarus/CI.
+أصلح اعتماد UART المفقود في \`run_integration.do\`، وعُزلت مكتبات اختبارات Questa الخمسة وأضيفت فحوص PASS/transcript/WLF. static checker اجتاز CI #852 (6 ملفات DO، مع إغلاق اعتماديات RTL وtestbench والـfirmware). المشغل التجميعي يتضمن خمسة اختبارات smoke/integration مستقلة: I²C unit، I²C input filter، CPU/I²C integration، core smoke وFPGA demo. وهذا لا يعني تشغيل جميع testbenches في Questa؛ التغطية الرقمية الأوسع موجودة في Icarus/CI.
 
 المتبقي إثباتياً: تشغيل \`vlog\` ثم \`vsim\` و\`run -all\` على بيئة Questa حقيقية، حفظ transcripts، فتح WLF وفحص clock/reset وواجهات I/O والإشارات الداخلية.
 
@@ -132,7 +136,7 @@
 
 | البوابة | معيار القبول | المخرج |
 |---|---|---|
-| Baseline | SHA وCI 7/7 | manifest + artifacts |
+| Baseline | SHA وCI 8/8 | manifest + artifacts |
 | Static/package | checker للـISA/library/Questa/Quartus وUTF-8 package tests | ZIP + SHA256 |
 | Questa | 5 process exits=0 وPASS وWLF قابلة للفحص | transcripts + WLF report |
 | Quartus | سجل إصدار/Analysis & Synthesis وwarnings مصنفة | reports + QSF مجرّب |
@@ -146,5 +150,5 @@
 - Icarus/Verilator/Yosys/DII/Sail هي أدلة على الاختبارات المحددة فقط، وليست RISC-V ACT.
 - CSA formal يثبت invariant جمع مرحلة compressor لا صحة النواة كلها.
 - لا يوجد توقيت FPGA أو formal proof كامل للنواة.
-- CI #842 شغّل Icarus/Verilator/Yosys والاختبارات المرجعية ومحاكاة غلاف اللوحة؛ لم يشغّل Questa ولا Quartus.
+- CI #852 شغّل Icarus/Verilator/Yosys والاختبارات المرجعية ومحاكاة غلاف اللوحة؛ لم يشغّل Questa ولا Quartus.
 - لم يُعدل \`main\` ولم يدمج PR #17.
