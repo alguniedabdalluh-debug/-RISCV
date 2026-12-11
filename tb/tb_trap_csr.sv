@@ -198,7 +198,42 @@ module tb_trap_csr;
     ck(dut.mcause===32'd5,"load access fault outranks pending MEI");
     ck(dut.mepc===32'd24,"load access fault records faulting PC despite MEI");
     ck(dut.mtval===32'd0,"load access fault records effective address");
-    $display("PASS: synchronous traps, misalignment, CSR read-only protection, MRET, vectored interrupt, fetch-fault and data-exception priority over MEI");
+
+    // Store access faults also outrank MEI and must suppress the RAM write.
+    for(i=0;i<128;i=i+1) begin imem[i]=32'h00000013; dmem[i]=0; end
+    imem[0]=enc_i(12'h100,5'd0,3'b000,5'd1,7'b0010011);
+    imem[1]=enc_i(12'h305,5'd1,3'b001,5'd0,7'b1110011);
+    imem[2]=enc_i(12'd8,5'd0,3'b000,5'd1,7'b0010011);
+    imem[3]=enc_i(12'h300,5'd1,3'b001,5'd0,7'b1110011);
+    imem[4]=enc_i(12'h800,5'd0,3'b000,5'd2,7'b0010011);
+    imem[5]=enc_i(12'h304,5'd2,3'b001,5'd0,7'b1110011);
+    imem[6]=enc_s(12'd0,5'd0,5'd0,3'b010); // aligned SW
+    ext_irq=1; imem_access_fault=0; dmem_access_fault=1;
+    reset_n=0; #12 reset_n=1;
+    repeat(14) @(posedge clk); #1;
+    ck(dut.mcause===32'd7,"store access fault outranks pending MEI");
+    ck(dut.mepc===32'd24,"store access fault records faulting PC despite MEI");
+    ck(dut.mtval===32'd0,"store access fault records effective address");
+    ck(dmem[0]===32'd0,"faulting store has no RAM side effect");
+
+    // Misaligned stores must likewise win over an enabled external interrupt.
+    for(i=0;i<128;i=i+1) begin imem[i]=32'h00000013; dmem[i]=0; end
+    imem[0]=enc_i(12'h100,5'd0,3'b000,5'd1,7'b0010011);
+    imem[1]=enc_i(12'h305,5'd1,3'b001,5'd0,7'b1110011);
+    imem[2]=enc_i(12'd8,5'd0,3'b000,5'd1,7'b0010011);
+    imem[3]=enc_i(12'h300,5'd1,3'b001,5'd0,7'b1110011);
+    imem[4]=enc_i(12'h800,5'd0,3'b000,5'd2,7'b0010011);
+    imem[5]=enc_i(12'h304,5'd2,3'b001,5'd0,7'b1110011);
+    imem[6]=enc_s(12'd1,5'd0,5'd0,3'b010); // misaligned SW
+    ext_irq=1; imem_access_fault=0; dmem_access_fault=0;
+    reset_n=0; #12 reset_n=1;
+    repeat(14) @(posedge clk); #1;
+    ck(dut.mcause===32'd6,"misaligned store outranks pending MEI");
+    ck(dut.mepc===32'd24,"misaligned store records faulting PC despite MEI");
+    ck(dut.mtval===32'd1,"misaligned store records effective address");
+    ck(dmem[0]===32'd0,"misaligned store has no RAM side effect");
+
+    $display("PASS: synchronous traps, misalignment, CSR read-only protection, MRET, vectored interrupt, fetch/load/store exception priority over MEI");
     $finish;
   end
 endmodule
