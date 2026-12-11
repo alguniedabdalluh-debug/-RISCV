@@ -233,7 +233,47 @@ module tb_trap_csr;
     ck(dut.mtval===32'd1,"misaligned store records effective address");
     ck(dmem[0]===32'd0,"misaligned store has no RAM side effect");
 
-    $display("PASS: synchronous traps, misalignment, CSR read-only protection, MRET, vectored interrupt, fetch/load/store exception priority over MEI");
+    // A synchronous illegal-instruction exception must win over a pending MEI.
+    // Keep the external request asserted through the synchronizer and enable
+    // both MIE and MEIE before the illegal instruction at PC=0x18.
+    for(i=0;i<128;i=i+1) begin imem[i]=32'h00000013; dmem[i]=0; end
+    imem[0]=enc_i(12'h100,5'd0,3'b000,5'd1,7'b0010011); // mtvec=0x100
+    imem[1]=enc_i(12'h305,5'd1,3'b001,5'd0,7'b1110011);
+    imem[2]=enc_i(12'd8,5'd0,3'b000,5'd1,7'b0010011); // MIE=1
+    imem[3]=enc_i(12'h300,5'd1,3'b001,5'd0,7'b1110011);
+    imem[4]=enc_i(12'h800,5'd0,3'b000,5'd2,7'b0010011); // MEIE=1
+    imem[5]=enc_i(12'h304,5'd2,3'b001,5'd0,7'b1110011);
+    imem[6]=32'hffffffff; // unsupported opcode; rd field is x31
+    ext_irq=1; imem_access_fault=0; dmem_access_fault=0;
+    reset_n=0; #12 reset_n=1;
+    repeat(20) begin
+      if(pc_debug!==32'd24) @(negedge clk);
+    end
+    #1;
+    ck(pc_debug===32'd24,"illegal instruction reached with pending MEI");
+    ck(dut.ext_irq_sync===1'b1,"external MEI remains synchronized and pending");
+    ck(dut.mstatus[3]===1'b1 && dut.mie[11]===1'b1,
+       "global MIE and machine external enable are both set");
+    ck(dut.illegal===1'b1 && dut.exc===1'b1,
+       "illegal instruction raises synchronous exception while MEI is pending");
+    ck(dut.trap_cause===32'd2,"illegal instruction exception outranks MEI");
+    ck(dut.trap_value===32'hffffffff,"illegal instruction mtval preserves instruction bits");
+    @(posedge clk); #1;
+    ck(dut.mcause===32'd2,"illegal instruction mcause committed ahead of MEI");
+    ck(dut.mepc===32'd24,"illegal instruction mepc records faulting PC");
+    ck(dut.mtval===32'hffffffff,"illegal instruction mtval committed");
+    ck(pc_debug===32'h00000100,"synchronous exception uses direct mtvec handler");
+    ck(dut.mstatus[3]===1'b0,"trap clears global MIE while preserving pending source");
+    ck(dut.ext_irq_sync===1'b1 && dut.mie[11]===1'b1,
+       "MEI remains pending after synchronous exception");
+    ck(dut.x[31]===32'b0,"faulting instruction has no register side effect");
+    ck(dmem[0]===32'b0 && dmem_wstrb===4'b0 && dut.csrwe===1'b0,
+       "faulting instruction has no memory or CSR side effect");
+    repeat(3) @(posedge clk); #1;
+    ck(trap_taken===1'b0 && dut.mcause===32'd2,
+       "pending MEI does not immediately retrap while MIE is cleared");
+
+    $display("PASS: synchronous traps, misalignment, CSR read-only protection, MRET, vectored interrupt, fetch/load/store/illegal-instruction exception priority over MEI");
     $finish;
   end
 endmodule
