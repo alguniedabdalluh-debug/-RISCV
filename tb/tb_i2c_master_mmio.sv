@@ -30,11 +30,13 @@ module tb_i2c_master_mmio;
   always #5 clk = ~clk;
 
   // START and STOP are defined only by SDA transitions while SCL is HIGH.
+  // Ignore time-zero net initialization and asynchronous reset release:
+  // START/STOP counters observe protocol edges only while the DUT is active.
   always @(negedge sda) begin
-    if (scl === 1'b1) start_count = start_count + 1;
+    if (reset_n && (scl === 1'b1)) start_count = start_count + 1;
   end
   always @(posedge sda) begin
-    if (scl === 1'b1) stop_count = stop_count + 1;
+    if (reset_n && (scl === 1'b1)) stop_count = stop_count + 1;
   end
 
   i2c_master_mmio #(
