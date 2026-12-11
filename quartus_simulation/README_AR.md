@@ -97,3 +97,5 @@ https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47953609231
 - أضيف constraints/DE10_LITE.sdc بساعة 20ns واستثناءات للمدخلات غير المتزامنة حتى أول مرحلة مزامنة فقط.
 - أضيف اختبار HDL مستقل للغلاف الفيزيائي مع BFM للمستشعر، ويُشغّل في Icarus/Verilator CI.
 - لا يوجد ادعاء بتشغيل Quartus أو نجاح Fitter/TimeQuest أو برمجة لوحة حقيقية. يلزم فحص تقارير Quartus على جهاز المستخدم، خصوصًا unconstrained I/O paths وpull-ups الخارجية.
+
+ملاحظة مرجعية: عند ساعة DE10-Lite البالغة 50MHz يستخدم مرشح SDA/SCL أربع عينات متتالية (80ns) لضمان رفض النبضات الأقصر من 50ns، وفق متطلب tSP لوضع Fast-mode في NXP UM10204. اختبار هذا المرشح مستقل ويعمل في Icarus وVerilator.
