@@ -751,7 +751,9 @@ jobs:
 
 
   package-release:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'audit/engineering-audit-2026-12-08'
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'audit/engineering-audit-2026-12-08') ||
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/hardening/'))
     needs:
       - iverilog-simulation
       - dii-tandem-reference
@@ -766,7 +768,7 @@ jobs:
       - name: Checkout exact tested branch head
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 1
 
       - name: Download Icarus evidence from this workflow run
@@ -789,12 +791,12 @@ jobs:
           python3 scripts/build_quartus_questa_package.py \
             --output "dist/RV32IM_QUARTUS_QUESTA_CI_${GITHUB_SHA}.zip" \
             --evidence-dir ci-evidence/iverilog \
-            --head-sha "${{ github.event.pull_request.head.sha }}"
+            --head-sha "${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}"
 
       - name: Upload package and checksum
         uses: actions/upload-artifact@v4
         with:
-          name: rv32im-quartus-questa-package-${{ github.event.pull_request.head.sha }}
+          name: rv32im-quartus-questa-package-${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           path: |
             dist/*.zip
             dist/*.zip.sha256
