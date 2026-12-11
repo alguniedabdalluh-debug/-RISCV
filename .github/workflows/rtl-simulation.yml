@@ -570,6 +570,7 @@ jobs:
         run: verilator --lint-only --timing -Wall --top-module i2c_master_mmio rtl/i2c_master_mmio.sv
       - name: Build I2C input spike-filter regression with Verilator
         run: |
+          mkdir -p build
           verilator --binary --timing -Wno-fatal --top-module tb_i2c_input_filter \
             --Mdir build/verilator_i2c_filter \
             rtl/i2c_master_mmio.sv tb/tb_i2c_input_filter.sv
