@@ -5,7 +5,7 @@
 **فرع العمل:** \`hardening/hdl-cross-simulator-20261211\`  
 **PR #17:** Draft / Open / Not merged، وهو PR مستقل على فرع audit/engineering-audit-2026-12-08 وقاعدته \`feature/mmio-i2c-controller\` وليست \`main\`.
 
-> هذه نسبة هندسية موزونة للتصميم الرقمي، وليست شهادة اعتماد أو قياساً آلياً للتغطية. نتيجة CI #842 تخص رأس المصدر المذكور، وأعادت تشغيل اختبارات Icarus وVerilator وYosys والتكامل ومرجعيات DII/Sail. فحوص Quartus وQuesta ما زالت ساكنة؛ لم يثبت تشغيل vlog/vsim أو Quartus Analysis & Synthesis/Fitter/TimeQuest فعلياً. لم يُثبت تشغيل Questa أو Quartus الفعلي في هذه الجولة.
+> هذه نسبة هندسية موزونة للتصميم الرقمي، وليست شهادة اعتماد أو قياساً آلياً للتغطية. نتيجة CI #842 تخص رأس المصدر المذكور، وأعادت تشغيل اختبارات Icarus وVerilator وYosys والتكامل ومرجعيات DII/Sail. فحوص Quartus وQuesta ما زالت ساكنة؛ لم يثبت تشغيل vlog/vsim أو Quartus Analysis & Synthesis/Fitter/TimeQuest فعلياً.
 
 ## 1. الملخص التنفيذي
 
@@ -79,7 +79,7 @@
 ## 5. حالة Questa وQuartus
 
 ### Questa
-أصلح اعتماد UART المفقود في \`run_integration.do\`، وعُزلت مكتبات اختبارات Questa الخمسة وأضيفت فحوص PASS/transcript/WLF. static checker اجتاز CI #842. المشغل التجميعي يتضمن خمسة اختبارات smoke/integration مستقلة: I²C unit، I²C input filter، CPU/I²C integration، core smoke وFPGA demo. هذا ليس تشغيل الـ29 testbench كلها في Questa؛ التغطية الرقمية الأوسع موجودة في Icarus/CI.
+أصلح اعتماد UART المفقود في \`run_integration.do\`، وعُزلت مكتبات اختبارات Questa الخمسة وأضيفت فحوص PASS/transcript/WLF. static checker اجتاز CI #842. المشغل التجميعي يتضمن خمسة اختبارات smoke/integration مستقلة: I²C unit، I²C input filter، CPU/I²C integration، core smoke وFPGA demo. وهذا لا يعني تشغيل جميع testbenches في Questa؛ التغطية الرقمية الأوسع موجودة في Icarus/CI.
 
 المتبقي إثباتياً: تشغيل \`vlog\` ثم \`vsim\` و\`run -all\` على بيئة Questa حقيقية، حفظ transcripts، فتح WLF وفحص clock/reset وواجهات I/O والإشارات الداخلية.
 
