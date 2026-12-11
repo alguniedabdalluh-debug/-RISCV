@@ -125,7 +125,7 @@
 4. توسيع التحقق المرجعي/formal عند الحاجة وعدم تسمية CSA invariant أو DII/Sail المحدود إثباتاً كاملاً أو RISC-V ACT.
 5. مراجعة timeout/recovery وwaveforms للـI²C/UART بعد تشغيل Questa.
 
-### P2 — FPGA اختياري
+### P2 — التحقق الفعلي من DE10-Lite
 تم إعداد board target والـpinout وSDC والغلاف الرقمي. المتبقي تشغيل Quartus الفعلي ومراجعة Fitter/TimeQuest، ثم بعد نجاح التقارير والتأكد من pull-ups و3.3V levels وUSB-UART المتوافق: برمجة DE10-Lite واختبار I²C/UART مع حساس فعلي. لا توجد حالياً نتائج bring-up مادي.
 
 | البوابة | معيار القبول | المخرج |
