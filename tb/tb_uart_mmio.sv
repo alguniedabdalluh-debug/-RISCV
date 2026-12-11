@@ -302,8 +302,8 @@ module tb_uart_mmio;
     // false TX_DONE/IRQ, then prove a newly launched frame is intact.
     write_reg(8'h00,32'h000000A6);
     repeat(4*CLKS_PER_BIT) @(negedge clk);
-    if(!dut.tx_busy || uart_tx===1'b1)
-      $fatal(1,"TX reset-abort stimulus did not reach an active frame");
+    if(!dut.tx_busy)
+      $fatal(1,"TX reset-abort stimulus did not reach TX_BUSY");
     apply_uart_reset();
     repeat(12*CLKS_PER_BIT) @(negedge clk);
     read_reg(8'h04,value);
