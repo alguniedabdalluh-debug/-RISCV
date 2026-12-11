@@ -29,6 +29,16 @@ REQUIRED_FILES = [
     "10_UART_MMIO_والتحقق.md",
 ]
 
+# RTL/testbench files duplicated into the Arabic handoff folder must match
+# the root source-of-truth byte-for-byte.
+MIRRORED_SOURCE_FILES = [
+    "rtl/rv32_mmio_i2c_demo_top.sv",
+    "rtl/uart_mmio.sv",
+    "tb/i2c_sensor_register_bfm.sv",
+    "tb/tb_rv32_mmio_i2c_demo_top.sv",
+    "tb/tb_uart_mmio.sv",
+]
+
 
 def csv_rows(path: Path) -> tuple[list[str], list[dict[str, str]]]:
     raw = path.read_text(encoding="utf-8-sig")
@@ -71,6 +81,19 @@ def main() -> int:
     if len(library_validation) < 80:
         raise AssertionError(f"Expected at least 80 validation rows, found {len(library_validation)}")
 
+    # Verify duplicated RTL/testbench files are exactly synchronized.
+    for relative_path in MIRRORED_SOURCE_FILES:
+        source_path = ROOT / relative_path
+        library_path = LIB / "03_RTL_والتنفيذ" / relative_path
+        if not source_path.is_file():
+            raise AssertionError(f"Missing repository RTL/test source: {relative_path}")
+        if not library_path.is_file():
+            raise AssertionError(f"RISC library is missing mirrored RTL/test source: {relative_path}")
+        if source_path.read_bytes() != library_path.read_bytes():
+            raise AssertionError(
+                f"RISC library RTL/test source has drifted from {relative_path}"
+            )
+
     # Verify internal links in the library index resolve to repository files.
     readme = (LIB / "README.md").read_text(encoding="utf-8")
     for target in re.findall(r"\]\(([^)]+)\)", readme):
@@ -87,6 +110,7 @@ def main() -> int:
         "PASS: RISC project library integrity: "
         f"{len(REQUIRED_FILES)} files, 54 instructions (40 RV32I incl. FENCE + 8 RV32M + 6 Zicsr), "
         f"{len(library_validation)} validation rows, source CSV copies synchronized, "
+        f"{len(MIRRORED_SOURCE_FILES)} RTL/test copies byte-synchronized, "
         "and all internal README links resolve"
     )
     return 0

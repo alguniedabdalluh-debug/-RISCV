@@ -43,6 +43,36 @@ class FakeSerial:
         return result
 
 
+class BlockingTimeoutFakeSerial(FakeSerial):
+    """Fake pySerial with blocking defaults unless SerialClient bounds them."""
+
+    def __init__(self):
+        super().__init__()
+        self.timeout = None
+        self.write_timeout = None
+
+    def read(self, size=1):
+        if not self.rx:
+            delay = 1.0 if self.timeout is None else max(0.0, float(self.timeout))
+            time.sleep(delay)
+            return b""
+        return super().read(size)
+
+
+class BlockingWriteFakeSerial(FakeSerial):
+    """Fake a serial write that blocks when write_timeout is left as None."""
+
+    def __init__(self):
+        super().__init__()
+        self.timeout = None
+        self.write_timeout = None
+
+    def write(self, data):
+        delay = 1.0 if self.write_timeout is None else max(0.0, float(self.write_timeout))
+        time.sleep(delay)
+        return len(data)
+
+
 def response(request, payload=b"\x00", *, command=None, sequence=None, version=1):
     """Encode a matching response, with fields overridable for negative tests."""
     return encode_frame(
@@ -119,6 +149,32 @@ class SerialClientTests(unittest.TestCase):
 
         with self.assertRaises(TimeoutError):
             client.status()
+
+    def test_request_deadline_bounds_blocking_read_and_restores_settings(self):
+        port = BlockingTimeoutFakeSerial()
+        client = SerialClient(port, timeout=0.02)
+        started = time.monotonic()
+        with self.assertRaises(TimeoutError):
+            client.ping()
+        self.assertLess(time.monotonic() - started, 0.2)
+        self.assertIsNone(port.timeout)
+        self.assertIsNone(port.write_timeout)
+
+    def test_request_deadline_bounds_blocking_write_and_restores_settings(self):
+        port = BlockingWriteFakeSerial()
+        client = SerialClient(port, timeout=0.02)
+        started = time.monotonic()
+        with self.assertRaises(TimeoutError):
+            client.ping()
+        self.assertLess(time.monotonic() - started, 0.2)
+        self.assertIsNone(port.timeout)
+        self.assertIsNone(port.write_timeout)
+
+    def test_non_positive_or_non_finite_timeout_is_rejected(self):
+        for invalid in (0, -0.1, float("inf"), float("nan")):
+            with self.subTest(timeout=invalid):
+                with self.assertRaises(ValueError):
+                    SerialClient(FakeSerial(), timeout=invalid)
 
     def test_crc_corrupt_reply_is_rejected(self):
         def responder(request):
