@@ -154,7 +154,8 @@ module rv32im_zicsr_singlecycle_core #(
    trap_value=ea;
   end
   if(exc)begin regwe=0;csrwe=0;dmem_wstrb=0;trap_target={mtvec[31:2],2'b00};if(mtvec[1:0]==1&&trap_cause[31])trap_target={mtvec[31:2],2'b00}+{trap_cause[29:0],2'b00};npc=trap_target;end
-  trap_taken=exc;
+  // Suppress debug trap indication while asynchronous reset is asserted.
+  trap_taken=reset_n && exc;
  end
  always_ff @(posedge clk or negedge reset_n)begin
   if(!reset_n)begin ext_irq_meta<=0;ext_irq_sync<=0;pc<=RESET_PC;mstatus<=32'h00001800;mie<=0;mtvec<=0;mscratch<=0;mepc<=0;mcause<=0;mtval<=0;mcycle<=0;minstret<=0;for(i=0;i<32;i=i+1)x[i]<=0;end
