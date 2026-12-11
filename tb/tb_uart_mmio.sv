@@ -1,6 +1,7 @@
 `timescale 1ns/1ps
 module tb_uart_mmio;
   localparam integer CLKS_PER_BIT = 16;
+  localparam logic [15:0] EXPECTED_BAUD_DIV = CLKS_PER_BIT;
   logic clk=0, reset_n=0, mmio_sel=0, mmio_we=0;
   logic [7:0] mmio_addr=0;
   logic [31:0] mmio_wdata=0, mmio_rdata;
@@ -87,7 +88,7 @@ module tb_uart_mmio;
     write_reg(8'h10,32'h00000007); // RX/TX/error interrupts.
     read_reg(8'h10,value);
     if(value!==32'h00000007) $fatal(1,"IRQ_EN implemented bits readback mismatch: %h",value);
-    if(dut.baud_div_reg!==CLKS_PER_BIT) $fatal(1,"BAUD_DIV write mismatch");
+    if(dut.baud_div_reg!==EXPECTED_BAUD_DIV) $fatal(1,"BAUD_DIV write mismatch");
 
     // TX bit order and timing, plus TX_DONE IRQ/W1C.
     write_reg(8'h00,32'h000000A5);
