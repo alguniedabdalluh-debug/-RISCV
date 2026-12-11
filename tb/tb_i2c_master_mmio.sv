@@ -146,7 +146,10 @@ module tb_i2c_master_mmio;
         repeat (stretch_cycles) @(posedge clk);
         slave_scl_drive_low = 1'b0;
       end
-      @(posedge scl);
+      // Clock-stretch release may itself create the SCL rising edge. Wait
+      // for the resolved HIGH level, not a future edge that can be missed
+      // under a different event-region scheduler.
+      wait (scl === 1'b1);
       if (sda !== 1'b0)
         $fatal(1, "Target ACK was not present during the ninth clock");
       @(negedge scl);
