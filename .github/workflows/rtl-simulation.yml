@@ -701,9 +701,17 @@ jobs:
           sudo apt-get install -y yosys z3
       - name: Prove carry-save reduction preserves the partial-product sum
         run: |
+          set -o pipefail
           mkdir -p build
-          yosys -Q -p 'read_verilog -formal -sv -D FORMAL rtl/rv32m_booth_radix4.sv formal/booth_csa_formal.sv; prep -top booth_csa_formal; write_smt2 -wires build/booth_csa.smt2'
-          yosys-smtbmc -s z3 -t 1 build/booth_csa.smt2
+          yosys -Q -p 'read_verilog -formal -sv -D FORMAL rtl/rv32m_booth_radix4.sv formal/booth_csa_formal.sv; prep -top booth_csa_formal; write_smt2 -wires build/booth_csa.smt2' 2>&1 | tee build/booth-csa-yosys.log
+          yosys-smtbmc -s z3 -t 1 build/booth_csa.smt2 2>&1 | tee build/booth-csa-smtbmc.log
+      - name: Upload formal CSA proof logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: formal-csa-invariant-evidence
+          path: build/booth-csa-*.log
+          if-no-files-found: ignore
 
   fpga-demo-system:
     runs-on: ubuntu-latest
@@ -771,26 +779,102 @@ jobs:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 1
 
-      - name: Download Icarus evidence from this workflow run
+      - name: Download same-run evidence — iverilog-simulation-log
         uses: actions/download-artifact@v4
         with:
           name: iverilog-simulation-log
-          path: ci-evidence/iverilog
+          path: ci-evidence/iverilog-simulation-log
+
+      - name: Download same-run evidence — verilator-cross-simulator-evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: verilator-cross-simulator-evidence
+          path: ci-evidence/verilator-cross-simulator-evidence
+
+      - name: Download same-run evidence — yosys-synthesis-reports
+        uses: actions/download-artifact@v4
+        with:
+          name: yosys-synthesis-reports
+          path: ci-evidence/yosys-synthesis-reports
+
+      - name: Download same-run evidence — formal-csa-invariant-evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: formal-csa-invariant-evidence
+          path: ci-evidence/formal-csa-invariant-evidence
+
+      - name: Download same-run evidence — direct-dii-tandem-logs
+        uses: actions/download-artifact@v4
+        with:
+          name: direct-dii-tandem-logs
+          path: ci-evidence/direct-dii-tandem-logs
+
+      - name: Download same-run evidence — sail-rvfi-dii-reference-log
+        uses: actions/download-artifact@v4
+        with:
+          name: sail-rvfi-dii-reference-log
+          path: ci-evidence/sail-rvfi-dii-reference-log
+
+      - name: Download same-run evidence — fpga-demo-system-artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: fpga-demo-system-artifacts
+          path: ci-evidence/fpga-demo-system-artifacts
+
+      - name: Download same-run evidence — de10-lite-board-wrapper-evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: de10-lite-board-wrapper-evidence
+          path: ci-evidence/de10-lite-board-wrapper-evidence
+
+      - name: Download same-run evidence — rv32im-gcc-baremetal-evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: rv32im-gcc-baremetal-evidence
+          path: ci-evidence/rv32im-gcc-baremetal-evidence
+
+      - name: Download same-run evidence — rv32im-gcc-baremetal-i2c-evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: rv32im-gcc-baremetal-i2c-evidence
+          path: ci-evidence/rv32im-gcc-baremetal-i2c-evidence
+
+      - name: Download same-run evidence — rv32im-gcc-baremetal-uart-isr-evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: rv32im-gcc-baremetal-uart-isr-evidence
+          path: ci-evidence/rv32im-gcc-baremetal-uart-isr-evidence
+
+      - name: Download same-run evidence — rv32im-pc-control-evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: rv32im-pc-control-evidence
+          path: ci-evidence/rv32im-pc-control-evidence
+
+      - name: Download same-run evidence — project-risc-library-snapshot
+        uses: actions/download-artifact@v4
+        with:
+          name: project-risc-library-snapshot
+          path: ci-evidence/project-risc-library-snapshot
 
       - name: Re-run package preflight and unit tests
         run: |
-          python3 scripts/check_instruction_matrix.py
-          python3 scripts/check_risc_library.py
-          python3 scripts/check_questa_scripts.py
-          python3 scripts/check_quartus_project.py
-          python3 -m unittest discover -s tests -p 'test_package_builders.py' -v
+          set -o pipefail
+          mkdir -p ci-evidence/package-preflight
+          {
+            python3 scripts/check_instruction_matrix.py
+            python3 scripts/check_risc_library.py
+            python3 scripts/check_questa_scripts.py
+            python3 scripts/check_quartus_project.py
+            python3 -m unittest discover -s tests -p 'test_package_builders.py' -v
+          } 2>&1 | tee ci-evidence/package-preflight/preflight.log
 
-      - name: Build exact-head Quartus/Questa package with Icarus logs and waveforms
+      - name: Build complete exact-head Quartus/Questa source and CI-evidence package
         run: |
           mkdir -p dist
           python3 scripts/build_quartus_questa_package.py \
             --output "dist/RV32IM_QUARTUS_QUESTA_CI_${GITHUB_SHA}.zip" \
-            --evidence-dir ci-evidence/iverilog \
+            --evidence-dir ci-evidence \
             --head-sha "${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}"
 
       - name: Upload package and checksum

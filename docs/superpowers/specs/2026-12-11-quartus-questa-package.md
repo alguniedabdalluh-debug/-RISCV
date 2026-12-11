@@ -1,20 +1,19 @@
-# Design specification — RV32IM Quartus/Questa release package
+# مواصفة حزمة التسليم الشاملة — RV32IM Quartus/Questa + CI Evidence
 
-## Objective
-Produce a traceable RV32IM delivery archive tied to an exact tested source revision. Preserve Arabic UTF-8 file names. Include both Quartus projects, all RTL, testbenches, firmware, selected docs/library, verification scripts and exact-run CI evidence.
+## الهدف
+حزمة مرتبطة برأس Git مختبَر تضم جميع الملفات المتتبعة في مستودع RV32IM وكل أدلة CI المنشورة من التشغيل نفسه، مع الحفاظ على أسماء UTF-8 العربية.
 
-## Design decisions
-1. Keep functional RTL unchanged during packaging hardening; use CI #807 at source head f8c6b1117a7f2226f78e0a3d5af4131f2695ad71 as verified digital baseline.
-2. Add explicit top-level IMEM_INIT_FILE path to nested I2C Quartus QSF and check the two QPF/QSF projects separately.
-3. Keep Questa's four curated smoke/integration tests separate from broad Icarus coverage; no claim that Questa ran until vlog/vsim logs and WLF are inspected.
-4. Use Python zipfile with UTF-8 names and normalized ZIP metadata; write a manifest and SHA-256 sidecar.
-5. Generate release package only after every CI job passes. Include Icarus logs and VCD/FST from the same workflow run, clearly labelled CI_EVIDENCE.
-6. Do not guess device, pins, I/O standard, voltage or SDC. Keep both projects board-neutral until board choice.
-7. Work only on audit/engineering-audit-2026-12-08. Never edit main or merge PR #17 in this task.
+## المصدر
+استخدم `git ls-files` لجمع كل الملفات المتتبعة، لا قائمة يدوية. يشمل ذلك RTL وtestbenches وGTKWave، firmware C/Assembly وlinker/startup/trap، formal وDII، كل scripts وtests وhost client/protocol، جميع docs ومصفوفات CSV والمكتبة العربية، Quartus QPF/QSF وSDC، وQuesta DO scripts وworkflows وملفات الجذر. استبعد فقط Git internals وcache وbuild/dist المؤقتة غير المتتبعة.
 
-## Acceptance
-- Instruction/library/Questa/Quartus preflights pass.
-- Archive builder tests Unicode and deterministic same-input output.
-- Package workflow waits for all verification jobs, downloads the current run's Icarus artifact, builds ZIP, uploads ZIP + SHA.
-- Manifest's source_head matches exact PR head used in the workflow.
-- Human review confirms package contains all required source trees and accurately states Questa/Quartus were not executed by GitHub Actions.
+## أدلة CI
+نزّل كل artifacts من workflow run واحد يطابق source_head إلى `CI_EVIDENCE/<artifact-name>/`: Icarus، Verilator، Yosys، Formal CSA، Direct DII، Sail، FPGA demo، DE10-Lite wrapper، GCC baseline، GCC I²C ISR، GCC UART ISR، PC-control، ولقطة مكتبة RISC، إضافة إلى package preflight log. أي artifact مطلوب غير موجود يجب أن يفشل الإصدار.
+
+## Manifest والتحقق
+SHA كامل 40 خانة للرأس؛ أعداد ملفات المصدر والأدلة؛ لكل ملف archive path وrole والحجم وSHA-256؛ file_count يساوي عناصر ZIP بما فيها manifest؛ رفض duplicate/absolute/traversal/symlink paths؛ ZIP metadata ثابتة؛ sidecar SHA-256؛ واختبارات UTF-8 والشمول وتطابق manifest وثبات الناتج.
+
+## حدود Questa وQuartus
+وجود QPF/QSF/SDC وDO scripts لا يثبت تشغيل الأدوات. لا تدّعِ Questa vlog/vsim أو Quartus Analysis & Synthesis/Fitter/TimeQuest أو SOF أو لوحة فعلية إلا مع logs/reports أصلية وفحصها.
+
+## بوابة الإصدار وسلامة الفروع
+ابنِ فقط بعد نجاح كل وظائف التحقق، checkout exact tested head، تنزيل artifacts من نفس run، تشغيل preflight والاختبارات، بناء ZIP وchecksum، ثم تنزيله مستقلاً وفحصه. العمل على فرع hardening/trap-illegal-mei-priority-20261211 فقط؛ لا تعدّل main ولا تغير قاعدة PR #17 ولا تدمجه، ولا تغيّر RTL الوظيفي ضمن التغليف.
