@@ -63,6 +63,8 @@
 | UART Machine ISR | برنامج GCC C، 7 traps، RX/TX_DONE/FRAME/OVERRUN/CONFIG/TX_OVERRUN و17 بايت TX |
 | I²C protocol | START/Repeated START/STOP، 7-bit R/W، ACK/NACK، 16 seeded writes، stretching، timeout/recovery، W1C وreset mid-byte |
 | I²C divider | 50MHz/400kHz=62، 50MHz/100kHz=249، 1MHz/100kHz=4 |
+| I²C input filter | SDA/SCL reject 20ns and 40ns spikes at 50MHz; stable LOW/HIGH accepted; Icarus + Verilator |
+| DE10-Lite wrapper | board top compiled and end-to-end sensor BFM regression passed; separate Quartus static target preflight passed |
 | CPU-I²C integration | Sensor BFM يعيد \`0x5A\` مع DONE IRQ/W1C/MRET |
 | GCC G1 | 2,334 retired، 13 UART bytes، DMEM load/store وMUL/DIVU/REMU |
 | GCC G2 | 24,562 retired، I²C sensor BFM=\`0x5A\`، ISR/W1C/MRET و15 UART bytes |
