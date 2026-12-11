@@ -276,6 +276,10 @@ module tb_uart_mmio;
       host_send_pair_back_to_back(8'h96,8'h69,CLKS_PER_BIT);
       begin
         wait(dut.rx_valid===1'b1);
+        // rx_valid is updated by a nonblocking assignment; allow the
+        // continuous IRQ expression to settle before sampling it. This avoids
+        // an active/NBA scheduling race that differs between simulators.
+        #1;
         if(!irq) $fatal(1,"First back-to-back RX byte did not assert IRQ");
         read_reg(8'h00,value);
         if(value[7:0]!==8'h96)
@@ -283,6 +287,7 @@ module tb_uart_mmio;
         if(dut.rx_valid || irq)
           $fatal(1,"First back-to-back DATA read did not clear RX_VALID/IRQ");
         wait(dut.rx_valid===1'b1);
+        #1;
         if(!irq) $fatal(1,"Second back-to-back RX byte did not reassert IRQ");
         read_reg(8'h00,value);
         if(value[7:0]!==8'h69)
