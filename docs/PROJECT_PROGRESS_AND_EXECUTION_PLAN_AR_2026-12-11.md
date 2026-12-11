@@ -65,19 +65,19 @@
 | I²C divider | 50MHz/400kHz=62، 50MHz/100kHz=249، 1MHz/100kHz=4 |
 | CPU-I²C integration | Sensor BFM يعيد \`0x5A\` مع DONE IRQ/W1C/MRET |
 | GCC G1 | 2,334 retired، 13 UART bytes، DMEM load/store وMUL/DIVU/REMU |
-| GCC G2 | 24,412 retired، I²C sensor BFM=\`0x5A\`، ISR/W1C/MRET و15 UART bytes |
+| GCC G2 | 24,562 retired، I²C sensor BFM=\`0x5A\`، ISR/W1C/MRET و15 UART bytes |
 | GCC G3 | 4,340 retired، 7 traps، UART RX/TX/error ISR و17 TX bytes |
 | PC-control | 14/14 Python FakeSerial/protocol unit tests |
 | PC→CPU→I²C | READ_REG=\`0x5A\`، WRITE_REG=\`0xC3\`، ACK/STOP، CRC response وإعادة مزامنة بعد frame مبتور |
 | Waveforms | VCD/FST من CI، وفحص تحويل Booth VCD→FST→VCD؛ هذه ليست Questa WLF |
-| independent jobs | Verilator lint، Yosys structural، CSA invariant، FPGA demo، DII وSail reference: نجحت وظائف CI السبعة |
+| independent jobs | Verilator lint، Yosys structural، CSA invariant، FPGA demo، DII وSail reference: نجحت وظائف التحقق الثماني |
 
-**روابط الأدلة:** [CI #807](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48717216793)، artifact سجل ومحاكاة Icarus رقم \`16354024187\`، ولقطة المكتبة رقم \`16354197152\`.
+**روابط الأدلة:** [CI #842](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48717216793)، artifact سجل ومحاكاة Icarus رقم \`16489215135\`، ولقطة المكتبة رقم \`16488133661\`.
 
 ## 5. حالة Questa وQuartus
 
 ### Questa
-أصلح اعتماد UART المفقود في \`run_integration.do\`، وعُزلت مكتبات الاختبارات الأربعة وأضيفت فحوص PASS/transcript/WLF. static checker اجتاز CI #807. المشغل التجميعي يتضمن خمسة اختبارات smoke/integration مستقلة: I²C unit، CPU/I²C integration، core smoke وFPGA demo. هذا ليس تشغيل الـ29 testbench كلها في Questa؛ التغطية الرقمية الأوسع موجودة في Icarus/CI.
+أصلح اعتماد UART المفقود في \`run_integration.do\`، وعُزلت مكتبات اختبارات Questa الخمسة وأضيفت فحوص PASS/transcript/WLF. static checker اجتاز CI #842. المشغل التجميعي يتضمن خمسة اختبارات smoke/integration مستقلة: I²C unit، I²C input filter، CPU/I²C integration، core smoke وFPGA demo. هذا ليس تشغيل الـ29 testbench كلها في Questa؛ التغطية الرقمية الأوسع موجودة في Icarus/CI.
 
 المتبقي إثباتياً: تشغيل \`vlog\` ثم \`vsim\` و\`run -all\` على بيئة Questa حقيقية، حفظ transcripts، فتح WLF وفحص clock/reset وواجهات I/O والإشارات الداخلية.
 
@@ -132,7 +132,7 @@
 |---|---|---|
 | Baseline | SHA وCI 7/7 | manifest + artifacts |
 | Static/package | checker للـISA/library/Questa/Quartus وUTF-8 package tests | ZIP + SHA256 |
-| Questa | 4 process exits=0 وPASS وWLF قابلة للفحص | transcripts + WLF report |
+| Questa | 5 process exits=0 وPASS وWLF قابلة للفحص | transcripts + WLF report |
 | Quartus | سجل إصدار/Analysis & Synthesis وwarnings مصنفة | reports + QSF مجرّب |
 | Hardening | ADR واختبار لكل قرار | commits + regressions |
 | Delivery | تطابق source/library/evidence | حزمة تسليم نهائية |
