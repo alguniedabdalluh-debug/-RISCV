@@ -1,4 +1,4 @@
-\timescale 1ns/1ps
+`timescale 1ns/1ps
 module pc_control_sensor_bfm(
   input logic clk,
   input logic scl,
