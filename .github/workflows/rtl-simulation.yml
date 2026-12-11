@@ -674,7 +674,7 @@ jobs:
       - name: Checkout exact tested branch head
         uses: actions/checkout@v4
         with:
-          ref: \${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 1
 
       - name: Download Icarus evidence from this workflow run
@@ -694,15 +694,15 @@ jobs:
       - name: Build exact-head Quartus/Questa package with Icarus logs and waveforms
         run: |
           mkdir -p dist
-          python3 scripts/build_quartus_questa_package.py \\
-            --output "dist/RV32IM_QUARTUS_QUESTA_CI_\${GITHUB_SHA}.zip" \\
-            --evidence-dir ci-evidence/iverilog \\
-            --head-sha "\${{ github.event.pull_request.head.sha }}"
+          python3 scripts/build_quartus_questa_package.py \
+            --output "dist/RV32IM_QUARTUS_QUESTA_CI_${GITHUB_SHA}.zip" \
+            --evidence-dir ci-evidence/iverilog \
+            --head-sha "${{ github.event.pull_request.head.sha }}"
 
       - name: Upload package and checksum
         uses: actions/upload-artifact@v4
         with:
-          name: rv32im-quartus-questa-package-\${{ github.event.pull_request.head.sha }}
+          name: rv32im-quartus-questa-package-${{ github.event.pull_request.head.sha }}
           path: |
             dist/*.zip
             dist/*.zip.sha256
