@@ -3,13 +3,10 @@
 ## أحدث حالة تحقق مؤكدة — 11 ديسمبر 2026
 
 - الفرع: `hardening/trap-illegal-mei-priority-20261211`
-- **آخر رأس اجتاز CI بالكامل:** `904f630c8fdaa55ebda44f9f7f9b28d1d7b75f19`
-- **CI #884 — 9/9 وظائف ناجحة:** [سجل التشغيل](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48751086206) — Run ID `48751086206`.
-- وظائف CI: Icarus simulation، Verilator lint، Yosys structural check، Formal CSA invariant، Direct DII، Sail RVFI-DII، FPGA demo simulation، DE10-Lite wrapper simulation، وpackage-release.
-- **حزمة الإصدار:** Artifact `16503712189`، باسم `rv32im-quartus-questa-package-904f630c8fdaa55ebda44f9f7f9b28d1d7b75f19`.
-- ZIP الداخلي المفحوص: 377 ملفاً (177 source + 199 CI evidence + manifest)، missing files = 0، SHA/size mismatches = 0، وZIP integrity = PASS.
-- SHA-256 للـZIP الداخلي: `f23d0663eff32322b12ce6a1ad8f8b17f1527a648965d8e18b3c0747c89f057a`.
-- SHA-256 لأرشيف Artifact الخارجي حسب GitHub: `28f9c0d4754a24e4d5468b3310f1e9f1612e189815c203da79a4925174276df2`.
+- **آخر رأس اجتاز CI قبل تحديث هذا التوثيق:** `2d0bef595d5e0b200012813f7244debf3e587240`
+- **CI #884 — 9/9 وظائف ناجحة:** [سجل التشغيل](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48754618901) — Run ID `48754618901`.
+- شملت الوظائف التسع Icarus simulation، Verilator lint، Yosys structural check، Formal CSA invariant، Direct DII، Sail RVFI-DII، FPGA demo، DE10-Lite wrapper، وpackage-release.
+- **حزمة CI #884:** Artifact `16506621715`، باسم `rv32im-quartus-questa-package-2d0bef595d5e0b200012813f7244debf3e587240`؛ SHA-256 للأرشيف الخارجي وفق GitHub: `64466009ae09fb1ef3fdf3e7bac404a9b73e2cf3d3565af2c64bd4dc5cb673a6`.
 - هذا المشروع خاص بنواة RV32IM ذات 32 بت؛ لا تخلطه مع مشروع CPU16 ذي 14 تعليمة.
 
 ## نطاق التصميم المعتمد
