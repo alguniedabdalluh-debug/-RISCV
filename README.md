@@ -4,7 +4,7 @@
 
 - الفرع: `hardening/trap-illegal-mei-priority-20261211`
 - **آخر رأس اجتاز CI بالكامل:** `904f630c8fdaa55ebda44f9f7f9b28d1d7b75f19`
-- **CI #882 — 9/9 وظائف ناجحة:** [سجل التشغيل](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48751086206) — Run ID `48751086206`.
+- **CI #884 — 9/9 وظائف ناجحة:** [سجل التشغيل](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48751086206) — Run ID `48751086206`.
 - وظائف CI: Icarus simulation، Verilator lint، Yosys structural check، Formal CSA invariant، Direct DII، Sail RVFI-DII، FPGA demo simulation، DE10-Lite wrapper simulation، وpackage-release.
 - **حزمة الإصدار:** Artifact `16503712189`، باسم `rv32im-quartus-questa-package-904f630c8fdaa55ebda44f9f7f9b28d1d7b75f19`.
 - ZIP الداخلي المفحوص: 377 ملفاً (177 source + 199 CI evidence + manifest)، missing files = 0، SHA/size mismatches = 0، وZIP integrity = PASS.
@@ -19,7 +19,7 @@
 - MMIO لـUART وI²C، مع واجهة PC-control فوق UART، وبرامج C bare-metal مبنية باستخدام GNU RISC-V GCC.
 - DE10-Lite والحساس الفيزيائي اختياريان/مشروطان بتوفر العتاد وفق الاستمارة؛ لا يمثلان شرط قبول أساسي للتصميم الرقمي.
 
-## ما أثبته CI #882
+## ما أثبته CI #884
 
 - اختبارات RV32I/RV32M وTrap/CSR وFENCE وinterrupt masking وmemory access faults وdecoder X-safety.
 - UART MMIO وCPU polling TX/RX وبرنامج GCC C لـUART Machine ISR مع RX/TX_DONE/error cases.
@@ -30,9 +30,16 @@
 - Verilator cross-simulator regressions، Yosys structural checks، DII/Sail bounded reference checks، ومحاكاة FPGA demo وDE10-Lite wrapper.
 - Host protocol tests موثقة في مراجعة التسليم: 17/17 PASS. لا يعني ذلك اختبار USB-serial أو حساس مادي.
 
-## حدود الإثبات — يجب إبقاؤها صريحة
+## تحقق Questa المحلي — 11 ديسمبر 2026
 
-- نجاح Icarus/Verilator لا يعني تشغيل Questa؛ ملفات DO واعتمادياتها خضعت لفحوص ساكنة، لكن `vlog/vsim` الفعليين لم يثبت تشغيلهما.
+شُغّلت فعلياً على جهاز المستخدم Questa Altera Starter FPGA Edition 2025.2، واجتازت الاختبارات الخمسة المحددة: I²C Master MMIO، I²C Input Filter، RV32 MMIO/I²C Integration، RV32IM/Zicsr Core Smoke، وFPGA Compact Demo. كما اكتمل مشغل المجموعة `run_all.do` للعمليات الخمس. السجلات تعرض PASS وErrors=0؛ التحذير الواحد في كل تشغيل مرتبط بخيار `+acc`.
+
+- تقرير الأدلة: [التحقق المحلي باستخدام Questa — RV32IM](docs/LOCAL_QUESTA_VALIDATION_2026-12-11_AR.md).
+- سجل `ggg-14.txt` يحسم علامة PASS لاختبار Integration؛ عدم ظهورها في فحص `ggg_13.txt` كان false negative بسبب نمط البحث.
+- ملفات WLF الخمسة موجودة وغير فارغة؛ لم يثبت التدقيق فتحها كلها أو مراجعة موجاتها يدوياً.
+- تغييرات `onfinish` و`onbreak` وتعديل RAM process موثقة كتعديلات محلية. لا تعتبرها متزامنة مع RTL/DO في GitHub أو ZIP حتى تتم مراجعتها ودمجها عمداً.
+
+## حدود الإثبات — يجب إبقاؤها صريحة
 - فحوص QPF/QSF/SDC الساكنة وYosys generic synthesis لا تثبت Quartus Analysis & Synthesis أو Fitter أو TimeQuest أو Fmax.
 - محاكاة DE10-Lite wrapper مع BFM ليست برمجة لوحة فعلية أو اختبار حساس/USB-UART مادي.
 - توافق قراءة الذاكرة غير المتزامنة مع Block RAM وزمن الوصول ما زال قراراً مفتوحاً لمسار FPGA.
@@ -45,7 +52,8 @@
 
 ## مراجعة التسليم المستقلة
 
-التقرير الأحدث الذي يصنف البنود المغلقة والمفتوحة ومعايير الإغلاق وحكم التسليم:
+- [تقرير التحقق المحلي باستخدام Questa](docs/LOCAL_QUESTA_VALIDATION_2026-12-11_AR.md).
+- التقرير الأحدث الذي يصنف البنود المغلقة والمفتوحة ومعايير الإغلاق وحكم التسليم:
 - [المراجعة الهندسية المستقلة قبل التسليم الجامعي — CI #882](docs/INDEPENDENT_ENGINEERING_REVIEW_CI882_AR.md)
 
 وثيقة [التدقيق الهندسي السابقة](docs/DEEP_AUDIT_2026-12-11.md) ولقطات الحالة القديمة في `IMPLEMENTATION_STATUS.md` و`VERIFICATION_PLAN.md` تحفظ كسجل تاريخي؛ لا تستخدم إشاراتها إلى CI #880 أو الفجوات القديمة كحالة حية بعد CI #882.
