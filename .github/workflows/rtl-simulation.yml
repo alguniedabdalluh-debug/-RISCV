@@ -178,7 +178,8 @@ jobs:
           git diff --exit-code -- firmware/i2c_mmio_demo.hex
       - name: Compile RV32 MMIO I2C system integration test
         run: |
-          iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_rv32_mmio_i2c_demo_top             -o build/rv32_mmio_i2c_demo_sim             rtl/rv32m_booth_radix4.sv             rtl/rv32im_zicsr_singlecycle_core.sv             rtl/i2c_master_mmio.sv             rtl/uart_mmio.sv             rtl/rv32_mmio_i2c_demo_top.sv             tb/tb_rv32_mmio_i2c_demo_top.sv
+          iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_rv32_mmio_i2c_demo_top             -o build/rv32_mmio_i2c_demo_sim             rtl/rv32m_booth_radix4.sv             rtl/rv32im_zicsr_singlecycle_core.sv             rtl/i2c_master_mmio.sv             rtl/uart_mmio.sv             rtl/rv32_mmio_i2c_demo_top.sv             tb/i2c_sensor_register_bfm.sv \
+            tb/tb_rv32_mmio_i2c_demo_top.sv
       - name: Run CPU firmware, sensor model, IRQ and MRET integration
         run: |
           set -o pipefail
@@ -215,6 +216,7 @@ jobs:
             rtl/i2c_master_mmio.sv \
             rtl/uart_mmio.sv \
             rtl/rv32_mmio_i2c_demo_top.sv \
+            tb/i2c_sensor_register_bfm.sv \
             tb/tb_rv32_mmio_i2c_demo_top.sv \
             tb/tb_irq_source_concurrency.sv
       - name: Run simultaneous external, I2C and UART IRQ regression
@@ -266,6 +268,7 @@ jobs:
             rtl/i2c_master_mmio.sv \
             rtl/uart_mmio.sv \
             rtl/rv32_mmio_i2c_demo_top.sv \
+            tb/i2c_sensor_register_bfm.sv \
             tb/tb_rv32_mmio_i2c_demo_top.sv \
             tb/tb_c_baremetal_i2c_gcc.sv
       - name: Run GCC-compiled C sensor transaction, DONE ISR, W1C and MRET
@@ -390,6 +393,7 @@ jobs:
             tb/tb_i2c_master_mmio.sv
             tb/tb_uart_mmio.sv
             tb/tb_i2c_default_divider.sv
+            tb/i2c_sensor_register_bfm.sv \
             tb/tb_rv32_mmio_i2c_demo_top.sv
             build/pc_control.log
             build/pc_control.vcd
@@ -456,6 +460,7 @@ jobs:
             tb/tb_fence.sv
             tb/tb_fpga_demo_top.sv
             tb/tb_i2c_master_mmio.sv
+            tb/i2c_sensor_register_bfm.sv \
             tb/tb_rv32_mmio_i2c_demo_top.sv
             formal/booth_csa_formal.sv
             مشروع RISC/**
@@ -603,6 +608,7 @@ jobs:
             rtl/i2c_master_mmio.sv \
             rtl/uart_mmio.sv \
             rtl/rv32_mmio_i2c_demo_top.sv \
+            tb/i2c_sensor_register_bfm.sv \
             tb/tb_rv32_mmio_i2c_demo_top.sv
       - name: Run CPU/I2C/UART integration regression with Verilator
         run: |
@@ -617,6 +623,7 @@ jobs:
             rtl/i2c_master_mmio.sv \
             rtl/uart_mmio.sv \
             rtl/rv32_mmio_i2c_demo_top.sv \
+            tb/i2c_sensor_register_bfm.sv \
             tb/tb_irq_source_concurrency.sv
       - name: Run simultaneous IRQ integration regression with Verilator
         run: |
