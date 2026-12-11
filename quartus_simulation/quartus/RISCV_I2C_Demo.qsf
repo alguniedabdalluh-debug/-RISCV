@@ -1,0 +1,16 @@
+# Board-neutral Quartus Prime project.
+# Do not run Fitter until an FPGA device and board pinout are selected.
+set_global_assignment -name TOP_LEVEL_ENTITY rv32_mmio_i2c_demo_top
+set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/rv32m_booth_radix4.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/rv32im_zicsr_singlecycle_core.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/i2c_master_mmio.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/rv32_mmio_i2c_demo_top.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/uart_mmio.sv
+set_global_assignment -name HEX_FILE ../../firmware/i2c_mmio_demo.hex
+set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
+# Deliberately omitted: DEVICE, PIN assignments, I/O standards, and SDC.
+# Select the exact board/device before adding physical constraints.
+
+# Explicit ROM initialization path for the nested I2C demo project.
+set_parameter -name IMEM_INIT_FILE "../../firmware/i2c_mmio_demo.hex"
+set_global_assignment -name NUM_PARALLEL_PROCESSORS 2

@@ -360,11 +360,45 @@ module tb_i2c_master_mmio;
     if (scl !== 1'b0 || sda !== 1'b1)
       $fatal(1, "Byte completion incorrectly released the bus / generated STOP");
 
+    // A repeated START is not valid while the target still holds SDA LOW.
+    // The master must wait for SDA release and time out rather than reporting
+    // a successful START without the required HIGH-to-LOW SDA transition.
+    begin : repeated_start_sda_stuck_regression
+      integer starts_before_stuck_sda;
+      starts_before_stuck_sda = start_count;
+      slave_sda_drive_low = 1'b1;
+      issue_command(32'd1);
+      wait_done();
+      mmio_read(8'h04, status_value);
+      if (!status_value[3] || status_value[5] ||
+          (start_count != starts_before_stuck_sda))
+        $fatal(1, "Repeated START must time out without SDA release; STATUS=%h STARTs=%0d before=%0d",
+               status_value, start_count, starts_before_stuck_sda);
+
+      // Release SDA while SCL is held LOW, then release SCL. This avoids
+      // synthesizing an accidental STOP edge in the testbench recovery.
+      slave_scl_drive_low = 1'b1;
+      slave_sda_drive_low = 1'b0;
+      repeat (3) @(posedge clk);
+      slave_scl_drive_low = 1'b0;
+      repeat (3) @(posedge clk);
+      mmio_write(8'h20, 32'h0000000A); // W1C: DONE + TIMEOUT
+
+      // A fresh START must work after the timed-out transaction is released.
+      issue_command(32'd1);
+      wait_done();
+      mmio_read(8'h04, status_value);
+      if (!status_value[5] || status_value[3] ||
+          (start_count != starts_before_stuck_sda + 1))
+        $fatal(1, "START recovery after stuck-SDA timeout failed; STATUS=%h STARTs=%0d",
+               status_value, start_count);
+    end
+
     // Repeated START followed by the programmed address plus R bit (0xA1).
     issue_command(32'd1);
     wait_done();
-    if (start_count != 2)
-      $fatal(1, "Repeated START not detected; start_count=%0d", start_count);
+    if (start_count != 3)
+      $fatal(1, "Repeated START after timeout recovery not detected; start_count=%0d", start_count);
 
     fork
       issue_command(32'd6);
@@ -391,6 +425,37 @@ module tb_i2c_master_mmio;
     mmio_read(8'h0C, rx_value);
     if (rx_value[7:0] !== 8'hC3)
       $fatal(1, "Second read data mismatch: expected C3, got %h", rx_value);
+
+    // A STOP is not complete until both released open-drain lines resolve HIGH.
+    // Hold SDA LOW through STOP_RELEASE and ensure the controller times out
+    // rather than clearing BUS_ACTIVE without a physical STOP edge.
+    begin : stop_sda_stuck_regression
+      integer stops_before_stuck_sda;
+      stops_before_stuck_sda = stop_count;
+      slave_sda_drive_low = 1'b1;
+      issue_command(32'd2);
+      wait_done();
+      mmio_read(8'h04, status_value);
+      if (!status_value[3] || status_value[5] ||
+          (stop_count != stops_before_stuck_sda))
+        $fatal(1, "STOP must time out without SDA release; STATUS=%h STOPs=%0d before=%0d",
+               status_value, stop_count, stops_before_stuck_sda);
+
+      // Release SDA while SCL is held LOW to avoid an artificial STOP edge.
+      slave_scl_drive_low = 1'b1;
+      slave_sda_drive_low = 1'b0;
+      repeat (3) @(posedge clk);
+      slave_scl_drive_low = 1'b0;
+      repeat (3) @(posedge clk);
+      mmio_write(8'h20, 32'h0000000A); // W1C: DONE + TIMEOUT
+
+      // Bus ownership was dropped on timeout; recover with a fresh START.
+      issue_command(32'd1);
+      wait_done();
+      mmio_read(8'h04, status_value);
+      if (!status_value[5] || status_value[3])
+        $fatal(1, "Fresh START after STOP timeout did not recover; STATUS=%h", status_value);
+    end
 
     // STOP: SDA rises while SCL is high and the controller releases the bus.
     issue_command(32'd2);
@@ -459,6 +524,39 @@ module tb_i2c_master_mmio;
     if (irq)
       $fatal(1, "IRQ did not deassert after clearing all sticky causes");
 
+    // Timeout during an active address-byte high phase must abort the
+    // transaction, release the controller's open-drain outputs, clear BUS_ACTIVE,
+    // and permit a clean new START/STOP after the target releases SCL.
+    issue_command(32'd1);
+    wait_done();
+    issue_command(32'd5);
+    wait (dut.state == 5'd12); // ST_WRITE_HIGH: controller has released SCL.
+    slave_scl_drive_low = 1'b1;
+    wait (dut.timeout_status === 1'b1);
+    #1;
+    if (dut.busy !== 1'b0 || dut.bus_active !== 1'b0 ||
+        dut.scl_drive_low !== 1'b0 || dut.sda_drive_low !== 1'b0)
+      $fatal(1, "Active-byte timeout did not abort and release the master outputs");
+    if (dut.done_status !== 1'b1 || !irq)
+      $fatal(1, "Active-byte timeout did not latch DONE/TIMEOUT interrupt");
+    slave_scl_drive_low = 1'b0;
+    repeat (3) @(posedge clk);
+    if (scl !== 1'b1 || sda !== 1'b1)
+      $fatal(1, "Bus did not return high after timed-out target released SCL");
+    mmio_read(8'h04, status_value);
+    if (!status_value[3] || status_value[0] || status_value[5])
+      $fatal(1, "Active-byte timeout status/BUSY/BUS_ACTIVE incorrect: %h", status_value);
+    mmio_write(8'h20, 32'h0000000A); // W1C: DONE + TIMEOUT
+    if (irq)
+      $fatal(1, "Timeout/DONE IRQ did not clear after W1C");
+    issue_command(32'd1);
+    wait_done();
+    issue_command(32'd2);
+    wait_done();
+    mmio_write(8'h20, 32'h00000002); // Clear STOP completion.
+    if (irq)
+      $fatal(1, "Completion IRQ remained asserted after recovery STOP/W1C");
+
     // Reset during an active byte must asynchronously release both open-drain
     // outputs and clear all peripheral state without a forced STOP sequence.
     issue_command(32'd1);
@@ -478,7 +576,7 @@ module tb_i2c_master_mmio;
     if (status_value !== 32'b0 || irq)
       $fatal(1, "Reset during transfer did not clear status/IRQ, STATUS=%h", status_value);
 
-    $display("PASS I2C MMIO master: masks/strobes, START/repeated START/STOP, 7-bit address W/R, byte scoreboard, 16 seeded writes, ACK/NACK, clock stretching, timeout, IRQ W1C and mid-byte reset");
+    $display("PASS I2C MMIO master: masks/strobes, START/repeated START/STOP, 7-bit address W/R, byte scoreboard, 16 seeded writes, ACK/NACK, clock stretching, idle and active-byte timeout recovery, IRQ W1C and mid-byte reset");
     $finish;
   end
 

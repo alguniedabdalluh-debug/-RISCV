@@ -1,4 +1,8 @@
-# Verification results — 2026-12-04
+# Historical verification results — snapshot through 4 December 2026
+
+> **Historical archive — not the current project status.** This file preserves older CI evidence and remains historical. Current controlling status is 54 instruction entries (40 RV32I including FENCE + 8 RV32M + 6 Zicsr), CPU/I²C sensor-BFM/IRQ/MRET integration PASS, standalone UART PASS, and CPU UART polling TX/RX PASS (0xA5/0x3C; IRQ_EN=0). Exact PR #17 head `15e3f5ac80d77656c32b2e558b37bb8effb00e1c` passed CI #728 7/7. UART ISR, PC-host protocol, GCC bare-metal C, physical FPGA/sensor and official ACT remain open/unclaimed. See [current implementation status](IMPLEMENTATION_STATUS.md), [ISA baseline](ISA_BASELINE.md), and [handoff](PROJECT_HANDOFF_2026-12-08.md).
+
+# Previous verification results — 4 December 2026
 
 ## Latest verified branch head
 - Commit `494b5bf241e9e5dc1e4039a127f4280f9bdc33e0` passed GitHub Actions run [#477](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47215443512): all seven jobs completed successfully (Icarus, Verilator lint, Yosys structural/synthesis, Booth CSA formal invariant, FPGA demo system, direct DII/Sail tandem, and Sail RVFI-DII reference).

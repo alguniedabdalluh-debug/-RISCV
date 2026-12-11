@@ -1,8 +1,12 @@
 # I2C MMIO controller — interface, timing, integration and limits
-Date: 2026-12-08
-Verified RTL branch: \`feature/mmio-i2c-controller\`
-Verified exact head (CI #626): \`7bba5171672f4875fdb07d5ea5f517ccdcbff67a\`
-CI: https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47941355536
+Date: 2026-12-08  
+Base implementation branch: `feature/mmio-i2c-controller` @ `4cad0633ea20a1fdc9f2eab4bcb1e8b1174295c7`  
+Hardening candidate: `audit/engineering-audit-2026-12-08` @ `4a1315b6e971838289a1d282456fe4ad5accf5f4`  
+PR #17 CI: [#700 — PASS 7/7](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47971177199)
+Documentation synchronization for the earlier snapshot was then verified by [CI #701 — 7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47971708245) on head `803fe1ef42c3f422219e9619517edf2aa17ab82f`. The latest audited repository checkpoint is CI #712 on `285795d3a08d552b491615224ece41e24faffa61`; see the current handoff for the updated combined I²C/UART top.
+
+> The divider/ROM/timeout hardening is tested on the PR merge candidate and remains in Draft PR #17. It is not yet merged into the base branch or `main`.
+
 
 ## 1. What this implementation is
 
@@ -17,7 +21,7 @@ Files:
 - \`firmware/i2c_mmio_demo.S.md\`: human-readable firmware listing and expected bus transaction.
 - \`scripts/make_i2c_mmio_demo.py\`: deterministic, small explicit instruction encoder for this demonstration only; it is not a general RISC-V assembler.
 
-The CPU core source remains unchanged by this peripheral integration. The fixed ISA baseline remains 53 selected instructions (39 selected RV32I, eight RV32M, six Zicsr); FENCE remains excluded and MRET remains additional machine-control behavior outside the count.
+The I²C peripheral integration itself preserves the CPU core's single-cycle data-port timing contract. The current ISA matrix is 54 entries (40 RV32I including FENCE, eight RV32M, six Zicsr); MRET remains additional and outside the matrix count. FENCE.I is not supported. The 53-entry/39-RV32I wording in earlier reports describes a superseded pre-FENCE snapshot.
 
 ## 2. MMIO address map
 
@@ -72,6 +76,12 @@ The RTL does not drive a logic one onto either line. A board-specific wrapper mu
 
 SCL/SDA inputs pass through two-flop synchronizers before FSM sampling. Clock stretching is supported by releasing SCL and waiting for the synchronized input to become high, with a bounded TIMEOUT_CYCLES limit.
 
+The reset-loaded divider uses ceiling division:
+
+`HALF_PERIOD_CYCLES = ceil(CLK_HZ / (2 * I2C_HZ))`
+`DEFAULT_CLKDIV = max(1, HALF_PERIOD_CYCLES - 1)`
+
+The FSM counts while `divider_count < clkdiv_reg`, so each SCL half-period is `CLKDIV + 1` system-clock cycles. Ceiling division is intentional: floor division can make the generated SCL frequency exceed the requested I2C_HZ when the ideal half-period is non-integral. The divider is symmetric for low and high phases; clock stretching extends the high phase when the target holds SCL low.
 The configured demonstration uses:
 - system clock: 50 MHz
 - I2C rate target: 100 kHz Standard-mode
@@ -122,10 +132,18 @@ All seven jobs passed:
 The exact Icarus log contains:
 - \`PASS I2C MMIO master: masks/strobes, START/repeated START/STOP, 7-bit address W/R, byte scoreboard, 16 seeded writes, ACK/NACK, clock stretching, timeout, IRQ W1C and mid-byte reset\`
 - Seed: \`C0FFEE17\`, 16 pseudo-random payload bytes compared by the target BFM.
+- Active-byte timeout regression: SCL is stretched during an in-flight address byte; the controller must abort, release its drive-low outputs, clear BUS_ACTIVE, latch TIMEOUT/DONE, and permit a fresh START/STOP after the target releases SCL.
+- Default-divider arithmetic regression: 50 MHz/400 kHz yields divider 62, 50 MHz/100 kHz yields 249, and 1 MHz/100 kHz yields 4.
 - \`Wrote 66 instructions\` from the deterministic firmware generator.
 - \`PASS RV32 MMIO/I2C integration: CPU firmware, 7-bit sensor address, register pointer, repeated START, RXDATA, peripheral IRQ, ISR W1C and MRET\`.
 
 This establishes bounded digital simulation, lint and generic structural checks on this SHA. It is not exhaustive formal proof of the I2C FSM, a full-core formal proof, a vendor Quartus fit, or physical hardware validation.
+
+## 6A. Additional timing and timeout hardening (2026-12-08)
+
+The default divider now uses ceiling division to prevent overspeed for non-integral clock ratios. The integration wrapper also declares the number of initialized firmware words separately from ROM capacity; the 66-word demonstration image is loaded into the first 66 words of its 128-word ROM, whose remaining words stay NOP-filled. This removes the non-fatal short-image readmemh warning without shrinking the address aperture.
+
+The standalone I2C regression now covers timeout while a transaction is active, not only a stuck bus before START. It checks output release, sticky status/IRQ, W1C clearing, and successful START/STOP recovery after SCL is released. A dedicated divider regression covers exact and non-integral clock ratios.
 
 ## 7. Defect history retained for audit
 
@@ -171,3 +189,24 @@ The existing CPU memory interface has no wait/ready/stall signal. The peripheral
 - [NXP UM10204 I2C-bus specification and user manual, Rev. 7.0 (1 October 2021)](https://community.nxp.com/pwmxy87654/attachments/pwmxy87654/other/18306/1/UM10204_I2CSpec.pdf?inline=true). It defines START/STOP, seven-bit address plus R/W bit, wired-AND/open-drain operation, and the applicability of arbitration/synchronization versus clock stretching. In a single-controller configuration, arbitration and multi-controller clock synchronization are not applicable; clock stretching is optional. The present implementation supports stretching but does not implement multi-controller arbitration.
 - [OpenTitan I2C IP documentation](https://opentitan.org/book/hw/ip/i2c/index.html). Used as a comparative architecture reference for richer FIFO-based operation and differentiated interrupt causes. It is not an implementation target and no compatibility claim is made.
 - [RISC-V Ratified Specifications Library](https://docs.riscv.org/). At the time of this update, the official site lists v20260120 for the unprivileged and privileged ISA libraries. The project continues to pin the documented selected RV32I/M/Zicsr and Machine ISA baseline; the I2C peripheral does not change the instruction matrix.
+
+
+## 12. Later UART top-level integration (8 December 2026)
+
+A separate UART MMIO peripheral was subsequently added to `rv32_mmio_i2c_demo_top.sv` at `0x40000100..0x40000114`. The wrapper combines external, I²C and UART interrupt levels before the core interrupt synchronizer. UART unit verification and top-level elaboration pass in CI #712, but the system-level I²C test holds UART RX idle; CPU firmware-driven UART transactions/ISR and PC-host communication are still open. See [UART MMIO interface](UART_MMIO_INTERFACE.md) and [current implementation status](IMPLEMENTATION_STATUS.md).
+
+
+## 13. SDA release qualification for START and STOP (9 December 2026)
+
+The controller now requires synchronized SCL=HIGH and SDA=HIGH before it completes a fresh START or repeated START. It also waits for SDA=HIGH in `ST_STOP_RELEASE` before it reports a successful STOP and drops bus ownership. If the target holds SDA LOW, the existing bounded timeout path reports TIMEOUT/DONE, clears BUS_ACTIVE, and does not report a false START/STOP edge.
+
+`tb/tb_i2c_master_mmio.sv` adds two directed regressions: SDA held LOW during repeated START, and SDA held LOW during STOP release. Each verifies timeout without a spurious edge and a subsequent fresh-START recovery after the external line is released. The I2C standalone regression and divider check passed on exact source head `1dd93ec0b6d50e4329453fed2dd619f71858cd0a`, CI #799 (run `48380081112`, all seven jobs PASS). Its Icarus log contains `PASS I2C MMIO master` and `PASS I2C default divider`; the full PC-control sensor BFM test also prints `PASS PC CONTROL`.
+
+This is digital BFM evidence only. Bus-clear clock pulses for a permanently stuck SDA line remain outside v1; the controller times out and releases its own drive-low outputs but does not attempt nine recovery clocks. No physical sensor or electrical timing claim is made.
+
+
+## 14. Exact-head I²C revalidation — CI #800 (9 December 2026)
+
+The full [CI #800 run](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48382234441) passed 7/7 on exact tested head `98a3fa941a988ce31aee968a8a981aa656556552`. Icarus re-executed the standalone I²C protocol regression, the default-divider rounding check, CPU/sensor-BFM IRQ integration, and the GCC C I²C sensor/DONE ISR/MRET test. The protocol log marker covers START/repeated START/STOP, seven-bit address W/R, ACK/NACK, 16 seeded writes, clock stretching, idle and active timeout recovery, IRQ W1C and mid-byte reset. The held-SDA repeated-START and STOP-release checks also passed on this exact head.
+
+The C I²C test read model value 0x5A and emitted the expected 15 UART bytes after DONE/W1C/MRET. Evidence remains behavioral sensor BFM only; no physical sensor/electrical test is claimed. Full Icarus log artifact `16325765932`; GCC I²C evidence artifact `16325440844`.

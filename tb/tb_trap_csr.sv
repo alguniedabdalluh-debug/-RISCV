@@ -88,6 +88,8 @@ module tb_trap_csr;
   endtask
 
   initial begin
+    $dumpfile("build/trap_csr.vcd");
+    $dumpvars(0, tb_trap_csr);
     for(i=0;i<128;i=i+1) begin imem[i]=32'h00000013; dmem[i]=0; end
 
     run_trap_case(32'h00000073,32'd11,32'd0,"ECALL");
@@ -101,7 +103,7 @@ module tb_trap_csr;
                   enc_i(12'd0,5'd0,3'b011,5'd5,7'b0000011),"illegal load funct3");
     run_trap_case(enc_s(12'd0,5'd0,5'd0,3'b011),32'd2,
                   enc_s(12'd0,5'd0,5'd0,3'b011),"illegal store funct3");
-    run_trap_case(32'h0000000f,32'd2,32'h0000000f,"FENCE excluded from selected profile");
+    run_trap_case(32'h0000100f,32'd2,32'h0000100f,"FENCE.I unsupported without Zifencei");
     run_trap_case(enc_i(12'd1,5'd0,3'b010,5'd5,7'b0000011),32'd4,32'd1,"misaligned LW");
     run_trap_case(enc_i(12'd1,5'd0,3'b001,5'd5,7'b0000011),32'd4,32'd1,"misaligned LH");
     run_trap_case(enc_s(12'd1,5'd0,5'd0,3'b010),32'd6,32'd1,"misaligned SW");
@@ -142,7 +144,26 @@ module tb_trap_csr;
     ck(dut.mtval===32'd0,"interrupt mtval");
     ck(dut.mstatus[3]===1'b0 && dut.mstatus[7]===1'b1,"interrupt MIE stacking");
     ck(dut.mtvec===32'h00000101,"vectored mtvec retained");
-    $display("PASS: synchronous traps, misalignment, CSR read-only protection, MRET, and vectored interrupt");
+
+    // A synchronous instruction-fetch access fault must win over a
+    // simultaneously pending machine-external interrupt.
+    reset_n=0; ext_irq=0; imem_access_fault=0; #12 reset_n=1;
+    @(negedge clk);
+    dut.mstatus=32'h00000008;
+    dut.mie=32'h00000800;
+    // Assert both conditions before the synchronized IRQ can be sampled.
+    imem_access_fault=1;
+    ext_irq=1;
+    wait(dut.ext_irq_sync===1'b1);
+    #1;
+    ck(dut.exc===1'b1,"fetch fault asserted with pending external interrupt");
+    ck(dut.trap_cause===32'd1,"instruction access fault priority over interrupt");
+    ck(dut.trap_value===pc_debug,"instruction access fault mtval is faulting PC");
+    @(posedge clk); #1;
+    ck(dut.mcause===32'd1,"fetch fault cause committed ahead of interrupt");
+    ck(dut.mepc===32'd0,"fetch fault mepc records current PC");
+    ck(dut.mtval===32'd0,"fetch fault mtval records current PC");
+    $display("PASS: synchronous traps, misalignment, CSR read-only protection, MRET, vectored interrupt, and fetch-fault-over-interrupt priority");
     $finish;
   end
 endmodule

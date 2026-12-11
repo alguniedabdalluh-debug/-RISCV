@@ -1,5 +1,5 @@
 name: RTL Simulation and Lint
-# Documentation release snapshot: 2026-12-08, CI #666 validates the fully synchronized CI665 handoff, source status, and Arabic library front page.
+# Engineering audit workflow: RV32IM RTL, peripheral integration, structural checks and reference regressions.
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
@@ -17,14 +17,20 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Verify approved 53-instruction architecture matrix
+      - name: Validate Questa DO scripts and repository-relative dependencies
+        run: python3 scripts/check_questa_scripts.py
+      - name: Validate both board-neutral Quartus projects and ROM paths
+        run: python3 scripts/check_quartus_project.py
+      - name: Test UTF-8 archive and package builders
+        run: python3 -m unittest discover -s tests -p 'test_package_builders.py' -v
+      - name: Verify approved 54-instruction architecture matrix
         run: python3 scripts/check_instruction_matrix.py
       - name: Verify RISC project library contents and synchronized matrices
         run: python3 scripts/check_risc_library.py
       - name: Install Icarus Verilog
         run: |
           sudo apt-get update
-          sudo apt-get install -y iverilog gtkwave
+          sudo apt-get install -y iverilog gtkwave gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf
       - name: Compile SystemVerilog
         run: |
           mkdir -p build
@@ -113,6 +119,12 @@ jobs:
         run: |
           set -o pipefail
           vvp build/decode_random_known_sim | tee build/decode_random_known.log
+      - name: Compile RV32I FENCE regression
+        run: iverilog -g2012 -Wall -s tb_fence -o build/fence_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/tb_fence.sv
+      - name: Run RV32I FENCE regression
+        run: |
+          set -o pipefail
+          vvp build/fence_sim | tee build/fence.log
       - name: Compile extended RV32I testbench
         run: iverilog -g2012 -Wall -s tb_rv32i_extended -o build/rv32i_extended_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv tb/rv32_retirement_trace_monitor.sv tb/tb_rv32i_extended.sv
       - name: Run extended RV32I tests
@@ -139,6 +151,13 @@ jobs:
           grep -q 'product' build/booth_roundtrip.vcd
           grep -q 'booth_code' build/booth_roundtrip.vcd
 
+      - name: Compile UART MMIO testbench
+        run: iverilog -g2012 -Wall -s tb_uart_mmio -o build/uart_mmio_sim rtl/uart_mmio.sv tb/tb_uart_mmio.sv
+      - name: Run UART MMIO protocol regression
+        run: |
+          set -o pipefail
+          vvp build/uart_mmio_sim | tee build/uart_mmio.log
+
       - name: Compile MMIO I2C master testbench
         run: |
           iverilog -g2012 -Wall -s tb_i2c_master_mmio -o build/i2c_mmio_sim rtl/i2c_master_mmio.sv tb/tb_i2c_master_mmio.sv
@@ -147,17 +166,197 @@ jobs:
           set -o pipefail
           vvp build/i2c_mmio_sim | tee build/i2c_mmio.log
 
+      - name: Compile and run I2C default-divider rounding regression
+        run: |
+          iverilog -g2012 -Wall -s tb_i2c_default_divider -o build/i2c_divider_sim rtl/i2c_master_mmio.sv tb/tb_i2c_default_divider.sv
+          set -o pipefail
+          vvp build/i2c_divider_sim | tee build/i2c-divider.log
+
       - name: Regenerate and verify CPU I2C demo firmware
         run: |
           python3 scripts/make_i2c_mmio_demo.py
           git diff --exit-code -- firmware/i2c_mmio_demo.hex
       - name: Compile RV32 MMIO I2C system integration test
         run: |
-          iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_rv32_mmio_i2c_demo_top             -o build/rv32_mmio_i2c_demo_sim             rtl/rv32m_booth_radix4.sv             rtl/rv32im_zicsr_singlecycle_core.sv             rtl/i2c_master_mmio.sv             rtl/rv32_mmio_i2c_demo_top.sv             tb/tb_rv32_mmio_i2c_demo_top.sv
+          iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_rv32_mmio_i2c_demo_top             -o build/rv32_mmio_i2c_demo_sim             rtl/rv32m_booth_radix4.sv             rtl/rv32im_zicsr_singlecycle_core.sv             rtl/i2c_master_mmio.sv             rtl/uart_mmio.sv             rtl/rv32_mmio_i2c_demo_top.sv             tb/tb_rv32_mmio_i2c_demo_top.sv
       - name: Run CPU firmware, sensor model, IRQ and MRET integration
         run: |
           set -o pipefail
           vvp build/rv32_mmio_i2c_demo_sim | tee build/rv32_mmio_i2c_demo.log
+
+      - name: Regenerate and verify CPU UART polling firmware
+        run: |
+          python3 scripts/make_uart_mmio_demo.py
+          git diff --exit-code -- firmware/uart_mmio_demo.hex
+      - name: Compile CPU-driven UART MMIO polling integration
+        run: |
+          iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_cpu_uart_mmio \
+            -o build/cpu_uart_mmio_sim \
+            rtl/rv32m_booth_radix4.sv \
+            rtl/rv32im_zicsr_singlecycle_core.sv \
+            rtl/i2c_master_mmio.sv \
+            rtl/uart_mmio.sv \
+            rtl/rv32_mmio_i2c_demo_top.sv \
+            tb/tb_cpu_uart_mmio.sv
+      - name: Run CPU firmware UART TX/RX polling regression
+        run: |
+          set -o pipefail
+          vvp build/cpu_uart_mmio_sim | tee build/cpu_uart_mmio.log
+      - name: Regenerate and verify simultaneous IRQ-source firmware
+        run: |
+          python3 scripts/make_irq_concurrency_demo.py
+          git diff --exit-code -- firmware/irq_concurrency_demo.hex
+      - name: Compile simultaneous external, I2C and UART IRQ regression
+        run: |
+          iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_irq_source_concurrency \
+            -o build/irq_source_concurrency_sim \
+            rtl/rv32m_booth_radix4.sv \
+            rtl/rv32im_zicsr_singlecycle_core.sv \
+            rtl/i2c_master_mmio.sv \
+            rtl/uart_mmio.sv \
+            rtl/rv32_mmio_i2c_demo_top.sv \
+            tb/tb_rv32_mmio_i2c_demo_top.sv \
+            tb/tb_irq_source_concurrency.sv
+      - name: Run simultaneous external, I2C and UART IRQ regression
+        run: |
+          set -o pipefail
+          vvp build/irq_source_concurrency_sim | tee build/irq_source_concurrency.log
+
+      - name: Build freestanding C firmware with GNU RISC-V GCC
+        run: make -f firmware/c_baremetal/Makefile verify
+      - name: Compile GCC C firmware integration test
+        run: |
+          iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_c_baremetal_gcc \
+            -o build/c_baremetal_gcc_sim \
+            rtl/rv32m_booth_radix4.sv \
+            rtl/rv32im_zicsr_singlecycle_core.sv \
+            rtl/i2c_master_mmio.sv \
+            rtl/uart_mmio.sv \
+            rtl/rv32_mmio_i2c_demo_top.sv \
+            tb/tb_c_baremetal_gcc.sv
+      - name: Run real GCC-compiled C on the RV32IM core
+        run: |
+          set -o pipefail
+          vvp build/c_baremetal_gcc_sim | tee build/c_baremetal_gcc.log
+          test -s build/c_baremetal_gcc.vcd
+      - name: Upload GCC bare-metal ELF, map, disassembly and simulation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rv32im-gcc-baremetal-evidence
+          path: |
+            build/c_baremetal/rv32im_c_demo.elf
+            build/c_baremetal/rv32im_c_demo.map
+            build/c_baremetal/rv32im_c_demo.dis
+            build/c_baremetal/elf_header.txt
+            build/c_baremetal/imem.hex
+            build/c_baremetal/dmem.hex
+            build/c_baremetal_gcc.log
+            build/c_baremetal_gcc.vcd
+          if-no-files-found: ignore
+
+      - name: Build GNU RISC-V GCC C firmware for I2C sensor and Machine ISR
+        run: make -f firmware/c_baremetal/Makefile.i2c verify
+      - name: Compile C-driven I2C sensor and interrupt integration test
+        run: |
+          iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_c_baremetal_i2c_gcc \
+            -o build/c_baremetal_i2c_gcc_sim \
+            rtl/rv32m_booth_radix4.sv \
+            rtl/rv32im_zicsr_singlecycle_core.sv \
+            rtl/i2c_master_mmio.sv \
+            rtl/uart_mmio.sv \
+            rtl/rv32_mmio_i2c_demo_top.sv \
+            tb/tb_rv32_mmio_i2c_demo_top.sv \
+            tb/tb_c_baremetal_i2c_gcc.sv
+      - name: Run GCC-compiled C sensor transaction, DONE ISR, W1C and MRET
+        run: |
+          set -o pipefail
+          vvp build/c_baremetal_i2c_gcc_sim | tee build/c_baremetal_i2c_gcc.log
+          test -s build/c_baremetal_i2c_gcc.vcd
+      - name: Upload GCC C/I2C ELF, memory images and simulation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rv32im-gcc-baremetal-i2c-evidence
+          path: |
+            build/c_baremetal_i2c/rv32im_c_i2c_demo.elf
+            build/c_baremetal_i2c/rv32im_c_i2c_demo.map
+            build/c_baremetal_i2c/rv32im_c_i2c_demo.dis
+            build/c_baremetal_i2c/elf_header.txt
+            build/c_baremetal_i2c/imem.hex
+            build/c_baremetal_i2c/dmem.hex
+            build/c_baremetal_i2c_gcc.log
+            build/c_baremetal_i2c_gcc.vcd
+          if-no-files-found: ignore
+
+      - name: Build GNU RISC-V GCC firmware for CPU-driven UART Machine ISR
+        run: make -f firmware/c_baremetal/Makefile.uartirq verify
+      - name: Compile GCC C UART ISR integration testbench
+        run: |
+          iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_c_baremetal_uart_irq_gcc \
+            -o build/c_baremetal_uart_irq_sim \
+            rtl/rv32m_booth_radix4.sv \
+            rtl/rv32im_zicsr_singlecycle_core.sv \
+            rtl/i2c_master_mmio.sv \
+            rtl/uart_mmio.sv \
+            rtl/rv32_mmio_i2c_demo_top.sv \
+            tb/tb_c_baremetal_uart_irq_gcc.sv
+      - name: Run GCC C RX/TX_DONE/error Machine ISR regression
+        run: |
+          set -o pipefail
+          vvp build/c_baremetal_uart_irq_sim | tee build/c_baremetal_uart_irq_gcc.log
+          test -s build/c_baremetal_uart_irq_gcc.vcd
+      - name: Upload GCC C UART ISR ELF and simulation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rv32im-gcc-baremetal-uart-isr-evidence
+          path: |
+            build/c_baremetal_uart_irq/rv32im_c_uart_irq_demo.elf
+            build/c_baremetal_uart_irq/rv32im_c_uart_irq_demo.map
+            build/c_baremetal_uart_irq/rv32im_c_uart_irq_demo.dis
+            build/c_baremetal_uart_irq/elf_header.txt
+            build/c_baremetal_uart_irq/imem.hex
+            build/c_baremetal_uart_irq/dmem.hex
+            build/c_baremetal_uart_irq_gcc.log
+            build/c_baremetal_uart_irq_gcc.vcd
+          if-no-files-found: ignore
+
+      - name: Test PC-control host framing, CRC and stream recovery
+        run: PYTHONPATH=host python3 -m unittest discover -s tests/pc_control -v
+      - name: Build GNU RISC-V GCC PC-control firmware
+        run: make -f firmware/Makefile.pccontrol verify
+      - name: Compile PC-control CPU/UART/I2C end-to-end testbench
+        run: |
+          iverilog -g2012 -Wall -Wno-sensitivity-entire-array -s tb_pc_control \
+            -o build/pc_control_sim \
+            rtl/rv32m_booth_radix4.sv \
+            rtl/rv32im_zicsr_singlecycle_core.sv \
+            rtl/i2c_master_mmio.sv \
+            rtl/uart_mmio.sv \
+            rtl/rv32_mmio_i2c_demo_top.sv \
+            tb/tb_pc_control.sv
+      - name: Run PC-to-CPU-to-I2C sensor protocol regression
+        run: |
+          set -o pipefail
+          vvp build/pc_control_sim | tee build/pc_control.log
+          test -s build/pc_control.vcd
+      - name: Upload PC-control GCC firmware and end-to-end evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rv32im-pc-control-evidence
+          path: |
+            build/pc_control/rv32im_pc_control.elf
+            build/pc_control/rv32im_pc_control.map
+            build/pc_control/rv32im_pc_control.dis
+            build/pc_control/elf_header.txt
+            firmware/pc_control_imem.hex
+            firmware/pc_control_dmem.hex
+            build/pc_control.log
+            build/pc_control.vcd
+          if-no-files-found: ignore
+
       - name: Upload simulation log
         if: always()
         uses: actions/upload-artifact@v4
@@ -166,6 +365,10 @@ jobs:
           path: |
             build/*.log
             build/retirement_trace.csv
+            build/fence.log
+            build/fence.vcd
+            build/uart_mmio.log
+            build/uart_mmio.vcd
             build/trap_retirement_trace.csv
             build/rv32i_extended_trace.csv
             build/memory_access_faults.log
@@ -176,8 +379,32 @@ jobs:
             build/i2c_mmio.log
             build/rv32_mmio_i2c_demo.vcd
             build/rv32_mmio_i2c_demo.log
+            build/cpu_uart_mmio.log
+            build/cpu_uart_mmio.vcd
+            firmware/uart_mmio_demo.hex
+            firmware/irq_concurrency_demo.hex
+            scripts/make_uart_mmio_demo.py
+            scripts/make_irq_concurrency_demo.py
+            tb/tb_cpu_uart_mmio.sv
+            tb/tb_irq_source_concurrency.sv
             tb/tb_i2c_master_mmio.sv
+            tb/tb_uart_mmio.sv
+            tb/tb_i2c_default_divider.sv
             tb/tb_rv32_mmio_i2c_demo_top.sv
+            build/pc_control.log
+            build/pc_control.vcd
+            firmware/pc_control_imem.hex
+            firmware/pc_control_dmem.hex
+            tb/tb_pc_control.sv
+            docs/PC_CONTROL_PROTOCOL_V1.md
+            host/README.md
+            host/rv32pc/**
+            tests/pc_control/**
+            firmware/pc_control/**
+            firmware/c_baremetal/linker_pc_control.ld
+            firmware/Makefile.pccontrol
+            scripts/check_pc_control_image.py
+            scripts/write_zero_memhex.py
           if-no-files-found: ignore
 
       - name: Upload latest RISC project library snapshot
@@ -190,12 +417,25 @@ jobs:
             docs/IMPLEMENTATION_STATUS.md
             docs/ARCHITECTURE_AND_INTERFACE.md
             docs/I2C_MMIO_INTERFACE.md
+            docs/UART_MMIO_INTERFACE.md
+            docs/PC_CONTROL_PROTOCOL_V1.md
+            host/README.md
+            host/rv32pc/**
+            tests/pc_control/**
+            firmware/pc_control/**
+            firmware/c_baremetal/linker_pc_control.ld
+            firmware/Makefile.pccontrol
+            scripts/check_pc_control_image.py
+            scripts/write_zero_memhex.py
+            tb/tb_pc_control.sv
+            docs/CPU_UART_INTEGRATION.md
+            docs/ENGINEERING_CHANGELOG_2026-12-08_I2C.md
             docs/PROJECT_HANDOFF_2026-12-08.md
             docs/ADR-002_ASYNC_MEMORY_FPGA_FEASIBILITY.md
             docs/ADR-003_COMPACT_ASYNC_LOGIC_MEMORIES.md
             docs/PROJECT_DEEP_AUDIT_AR.md
             docs/SOURCE_AND_VERIFICATION_STATUS.md
-            docs/INSTRUCTION_MATRIX_53.csv
+            docs/INSTRUCTION_MATRIX_54.csv
             docs/VALIDATION_TEST_MATRIX.csv
             scripts/check_instruction_matrix.py
             scripts/check_risc_library.py
@@ -203,12 +443,17 @@ jobs:
             rtl/rv32m_booth_radix4.sv
             rtl/rv32_fpga_demo_top.sv
             rtl/i2c_master_mmio.sv
+            rtl/uart_mmio.sv
             rtl/rv32_mmio_i2c_demo_top.sv
             firmware/demo.hex
             firmware/i2c_mmio_demo.hex
             firmware/i2c_mmio_demo.S.md
+            firmware/uart_mmio_demo.hex
             scripts/make_i2c_mmio_demo.py
+            scripts/make_uart_mmio_demo.py
+            tb/tb_cpu_uart_mmio.sv
             tb/tb_top.sv
+            tb/tb_fence.sv
             tb/tb_fpga_demo_top.sv
             tb/tb_i2c_master_mmio.sv
             tb/tb_rv32_mmio_i2c_demo_top.sv
@@ -307,10 +552,12 @@ jobs:
           sudo apt-get install -y verilator
       - name: Lint RTL
         run: verilator --lint-only --timing -Wall --top-module rv32im_zicsr_singlecycle_core rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv
+      - name: Lint standalone UART MMIO controller
+        run: verilator --lint-only --timing -Wall --top-module uart_mmio rtl/uart_mmio.sv
       - name: Lint standalone I2C MMIO controller
         run: verilator --lint-only --timing -Wall --top-module i2c_master_mmio rtl/i2c_master_mmio.sv
       - name: Lint RV32 MMIO I2C integration top
-        run: verilator --lint-only --timing -Wall --top-module rv32_mmio_i2c_demo_top rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv rtl/i2c_master_mmio.sv rtl/rv32_mmio_i2c_demo_top.sv
+        run: verilator --lint-only --timing -Wall --top-module rv32_mmio_i2c_demo_top rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv rtl/i2c_master_mmio.sv rtl/uart_mmio.sv rtl/rv32_mmio_i2c_demo_top.sv
       - name: Build Booth multiplier testbench with Verilator
         run: |
           mkdir -p build
@@ -334,9 +581,10 @@ jobs:
           yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv; hierarchy -check -top rv32im_zicsr_singlecycle_core; proc; opt; check -assert; select -assert-none t:$dlatch; stat'
           yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv; synth -top rv32m_booth_radix4; check -assert; select -assert-none t:$dlatch; stat' | tee build-booth-synth.log
           yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv; synth -top rv32im_zicsr_singlecycle_core; check -assert; select -assert-none t:$dlatch; stat' | tee build-core-synth.log
+          yosys -Q -p 'read_verilog -sv rtl/uart_mmio.sv; hierarchy -check -top uart_mmio; proc; opt; check -assert; select -assert-none t:$dlatch; stat' | tee build-uart-structural.log
           yosys -Q -p 'read_verilog -sv rtl/i2c_master_mmio.sv; hierarchy -check -top i2c_master_mmio; proc; opt; check -assert; select -assert-none t:$dlatch; stat' | tee build-i2c-structural.log
           yosys -Q -p 'read_verilog -sv rtl/i2c_master_mmio.sv; synth -top i2c_master_mmio; check -assert; select -assert-none t:$dlatch; stat' | tee build-i2c-synth.log
-          yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv rtl/i2c_master_mmio.sv rtl/rv32_mmio_i2c_demo_top.sv; hierarchy -check -top rv32_mmio_i2c_demo_top; proc; opt; check -assert; select -assert-none t:$dlatch; stat' | tee build-i2c-system-structural.log
+          yosys -Q -p 'read_verilog -sv rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv rtl/i2c_master_mmio.sv rtl/uart_mmio.sv rtl/rv32_mmio_i2c_demo_top.sv; hierarchy -check -top rv32_mmio_i2c_demo_top; proc; opt; check -assert; select -assert-none t:$dlatch; stat' | tee build-i2c-system-structural.log
       - name: Upload Yosys synthesis reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -345,6 +593,7 @@ jobs:
           path: |
             build-booth-synth.log
             build-core-synth.log
+            build-uart-structural.log
             build-i2c-structural.log
             build-i2c-synth.log
             build-i2c-system-structural.log
@@ -408,3 +657,54 @@ jobs:
             build/fpga-demo.log
             build/fpga-demo-yosys.log
           if-no-files-found: ignore
+
+
+  package-release:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'audit/engineering-audit-2026-12-08'
+    needs:
+      - iverilog-simulation
+      - dii-tandem-reference
+      - verilator-lint
+      - yosys-structural-check
+      - formal-csa-invariant
+      - fpga-demo-system
+      - sail-rvfi-dii-reference
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact tested branch head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+
+      - name: Download Icarus evidence from this workflow run
+        uses: actions/download-artifact@v4
+        with:
+          name: iverilog-simulation-log
+          path: ci-evidence/iverilog
+
+      - name: Re-run package preflight and unit tests
+        run: |
+          python3 scripts/check_instruction_matrix.py
+          python3 scripts/check_risc_library.py
+          python3 scripts/check_questa_scripts.py
+          python3 scripts/check_quartus_project.py
+          python3 -m unittest discover -s tests -p 'test_package_builders.py' -v
+
+      - name: Build exact-head Quartus/Questa package with Icarus logs and waveforms
+        run: |
+          mkdir -p dist
+          python3 scripts/build_quartus_questa_package.py \
+            --output "dist/RV32IM_QUARTUS_QUESTA_CI_${GITHUB_SHA}.zip" \
+            --evidence-dir ci-evidence/iverilog \
+            --head-sha "${{ github.event.pull_request.head.sha }}"
+
+      - name: Upload package and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: rv32im-quartus-questa-package-${{ github.event.pull_request.head.sha }}
+          path: |
+            dist/*.zip
+            dist/*.zip.sha256
+          if-no-files-found: error
+          retention-days: 90

@@ -22,9 +22,11 @@ REQUIRED_FILES = [
     "05_مخاطر_FPGA_وخطة_الإكمال.md",
     "06_سجل_التدقيق_والقرارات.md",
     "07_المراجع_الرسمية_والمصادر.md",
-    "مصفوفة_التعليمات_53.csv",
+    "مصفوفة_التعليمات_54.csv",
     "مصفوفة_التحقق.csv",
     "08_قرار_الذاكرة_المنطقية_المضغوطة.md",
+    "09_I2C_MMIO_والتكامل_والحدود.md",
+    "10_UART_MMIO_والتحقق.md",
 ]
 
 
@@ -50,14 +52,14 @@ def main() -> int:
 
     # The library's instruction matrix must be an exact, clean copy of the
     # repository source-of-truth matrix (after stripping spreadsheet metadata).
-    source_header, source_isa = csv_rows(ROOT / "docs/INSTRUCTION_MATRIX_53.csv")
-    library_header, library_isa = csv_rows(LIB / "مصفوفة_التعليمات_53.csv")
+    source_header, source_isa = csv_rows(ROOT / "docs/INSTRUCTION_MATRIX_54.csv")
+    library_header, library_isa = csv_rows(LIB / "مصفوفة_التعليمات_54.csv")
     if source_header != library_header or source_isa != library_isa:
-        raise AssertionError("RISC library instruction matrix has drifted from docs/INSTRUCTION_MATRIX_53.csv")
-    if len(library_isa) != 53:
-        raise AssertionError(f"RISC library must contain exactly 53 instruction rows, found {len(library_isa)}")
+        raise AssertionError("RISC library instruction matrix has drifted from docs/INSTRUCTION_MATRIX_54.csv")
+    if len(library_isa) != 54:
+        raise AssertionError(f"RISC library must contain exactly 54 instruction rows, found {len(library_isa)}")
     counts = Counter(row["group"] for row in library_isa)
-    if counts != Counter({"RV32I-selected": 39, "RV32M": 8, "Zicsr": 6}):
+    if counts != Counter({"RV32I-selected": 40, "RV32M": 8, "Zicsr": 6}):
         raise AssertionError(f"RISC library instruction group counts mismatch: {counts}")
 
     # Validation matrix is kept byte-for-byte equivalent at the parsed CSV
@@ -83,7 +85,7 @@ def main() -> int:
 
     print(
         "PASS: RISC project library integrity: "
-        f"{len(REQUIRED_FILES)} files, 53 instructions (39 RV32I + 8 RV32M + 6 Zicsr), "
+        f"{len(REQUIRED_FILES)} files, 54 instructions (40 RV32I incl. FENCE + 8 RV32M + 6 Zicsr), "
         f"{len(library_validation)} validation rows, source CSV copies synchronized, "
         "and all internal README links resolve"
     )

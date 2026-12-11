@@ -1,292 +1,241 @@
-# MASTER HANDOFF — RISC-V Graduation Project
-**Last synchronized:** 2026-12-08  
-**Repository:** https://github.com/alguniedabdalluh-debug/-RISCV  
-**Active development branch:** `feature/mmio-i2c-controller`  
-**Latest exact repository head tested:** `0a162458653dcfe7e63c076c470e2259fc22e193`  
-**Latest CI:** [#665 — PASS 7/7](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47952777341)  
-**Last RTL-changing payload:** `7bba5171672f4875fdb07d5ea5f517ccdcbff67a` — [CI #626 PASS 7/7](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47941355536)
+# ملخص تسليم هندسي محدث — CI #800
 
-> Read this file first when continuing the project in a new conversation. Do not assume unmerged Draft PRs are part of main. Do not claim physical FPGA completion.
+**التحديث الحاكم — CI #800، 9 ديسمبر 2026:** الرأس المختبر `98a3fa941a988ce31aee968a8a981aa656556552` اجتاز الوظائف السبع كلها (7/7) في [تشغيل GitHub Actions 48382234441](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48382234441). وظيفة Icarus أكملت خطواتها الـ77 دون إخفاق. فحص المكتبة تحقق من 13 ملفاً مطلوباً و54 تعليمة و117 صف تحقق، مع تطابق نسختي CSV وسلامة روابط README.
 
-## 0. Latest repository and verification snapshot
+**ما تم إثباته على الرأس المختبر:**
+- RV32IM/CSR/Trap/FENCE والعمليات RV32M، مع اختبار أولوية fetch-fault على MEI وجميع اختبارات الكتابة المقصودة إلى CSR.
+- UART مستقل 8N1، واختبار IRQ_EN: كتابة 0xF8 إلى البتات المحجوزة ثم التأكد من قراءة صفر وعدم وجود IRQ، ثم قراءة 0x07 للبتات الثلاثة المسموحة.
+- UART polling، وتزامن external/I²C/UART RX، وبرنامج C مترجم بـGNU RISC-V GCC يخدم RX وTX_DONE وأخطاء UART عبر Machine ISR.
+- I²C: START/Repeated START/STOP وACK/NACK وClock Stretching والمهلة وW1C وmid-byte reset وحساب divider، مع احتجاز SDA في حالتي Repeated START وSTOP.
+- GCC bare-metal: G1 arithmetic/UART، وG2 I²C sensor-BFM/DONE ISR/MRET، وG3 UART interrupt ISR.
+- PC-control: 14 اختبار Python (9 FakeSerial/Client + 5 protocol)، بناء firmware بـGNU RISC-V GCC، ثم CPU/UART/I²C end-to-end مع READ_REG=0x5A وWRITE_REG=0xC3 وACK/STOP، واستعادة parser بعد إطار مبتور.
+- Verilator strict lint، وYosys structural، وFormal Booth CSA invariant، وDII/Sail RVFI-DII، وFPGA demo simulation.
 
-GitHub Actions #665 (run `47952777341`) completed **7/7 PASS** on exact branch head `0a162458653dcfe7e63c076c470e2259fc22e193`.
+**حدود الإثبات:** نتائج Icarus وGCC تستخدم RTL simulation وBFMs؛ لا تثبت وصلة USB-to-UART حقيقية أو حساساً مادياً أو برمجة لوحة FPGA. لم يثبت Quartus Fitter أو TimeQuest أو SOF أو قياساً كهربائياً. لا يثبت Formal CSA صحة المعالج كاملة. PR #17 يبقى Draft/Open/Not merged وعلى base `feature/mmio-i2c-controller`.
+
+## الأدلة والملفات الناتجة
 
-The Icarus log explicitly confirms:
-- Project-library guard: 11 required files, 53 instruction rows (39 RV32I + 8 RV32M + 6 Zicsr), 102 validation rows, exact source/library CSV synchronization, all internal README links resolve.
-- Standalone I2C protocol regression PASS: register masks/strobes, START/repeated START/STOP, seven-bit address W/R, byte scoreboard, 16 seeded writes (`C0FFEE17`), ACK/NACK, clock stretching, timeout, IRQ W1C and mid-byte reset.
-- Firmware generator wrote 66 instructions and CI verified the image.
-- CPU/MMIO/I2C/sensor BFM integration PASS: sensor register value 0x5A reaches x5, peripheral IRQ is serviced, ISR clears DONE with W1C, MRET returns correctly.
-
-All seven jobs passed: Icarus simulation, FPGA demo, strict Verilator lint, Formal Booth CSA invariant, Yosys structural check, direct DUT/Sail DII tandem, and Sail RVFI-DII replay. The CI #665 artifact contains the current repository snapshot, Icarus wave/log archive, Yosys reports, FPGA demo artifacts, DII logs and Sail logs.
-
-The RTL itself last changed at `7bba5171672f4875fdb07d5ea5f517ccdcbff67a`, verified by CI #626 (7/7). Commits #648, #653, #658, #659 and #665 after it are documentation/workflow/artifact synchronization only; no processor or I2C RTL changed after #626.
-
-
-## 1. Executive status
-
-The project now has a verified digital processor baseline and a first fully exercised I2C sensor communication path.
-
-The key newly closed milestone is the end-to-end simulated sequence:
-**RISC-V firmware -> CPU data port -> MMIO decode -> I2C master FSM -> open-drain digital bus -> stateful sensor-register BFM -> RXDATA -> CPU register -> peripheral IRQ -> Machine ISR -> W1C -> MRET.**
-
-The CPU loaded sensor register 0x02 and received 0x5A into x5. The integration test checked machine external interrupt cause 0x8000000B, IRQ deassertion after W1C, MRET restoration, one interrupt only, and bus release after STOP.
-
-The controller also passed a standalone protocol regression covering START, repeated START, STOP, 7-bit write/read address bytes, byte writes/reads, ACK/NACK, clock stretching, timeout, sticky status/W1C, reserved-bit masks, byte strobes, active-bus configuration locking, rejected BUSY writes, 16 seeded pseudo-random write bytes, and asynchronous reset during a byte transfer.
+- سجل Icarus الكامل: artifact `16325765932`.
+- PC-control ELF/images/log/VCD: artifact `16323672747`.
+- GCC UART ISR: artifact `16325470773`.
+- GCC I²C ISR/sensor BFM: artifact `16325440844`.
+- تقارير Yosys: artifact `16325320426`.
+- نسخة المكتبة: artifact `16324022336`.
 
-**This is a digital simulation result with a testbench sensor. It is not a physical sensor or FPGA board demonstration.**
+## متابعات ما زالت خارج نطاق الإثبات
+
+1. إثبات الاتصال الفعلي مع PC عبر USB-to-UART لا يزال اختبار عتاد منفصلاً؛ FakeSerial وUART BFM لا يمثلان وصلة مادية.
+2. الحساس المستخدم في الاختبارات نموذج سلوكي؛ لم تختبر استجابة حساس حقيقي أو الجهد أو pull-up أو rise-time.
+3. لم ينفذ Quartus Fitter/TimeQuest/SOF أو اختبار لوحة. اللوحة والحساس الماديان يظلان مشروطين بتوفر العتاد.
+4. خط MEIP المركب والتحقق منه يثبتان مستويات IRQ المستمرة، لا التقاط نبضات قصيرة أو event FIFO.
+5. `misa=0` لا يزال اختياراً للسجل غير المنفذ؛ يجب توثيق mechanism غير معيارية لاكتشاف قدرات المنصة قبل اعتمادها في software.
 
-## 2. Authoritative project target
 
-The graduation-project title from the approved form is:
-“Design and Simulation of a 32-bit RISC-V RV32IM Microcontroller with Hardware Interrupts and I2C Sensor Communication.”
-
-The approved work direction is a 32-bit RISC-V microcontroller with hardware interrupts and I2C sensor communication. The current RTL implementation profile is intentionally narrower than the full named standards:
-- 39 selected RV32I instructions (FENCE excluded)
-- eight RV32M instructions
-- six Zicsr operations
-- total = 53 matrix instructions
-- MRET is additionally implemented for machine trap return and is not included in the count.
-
-Do not call this a fully compliant RV32IM implementation without qualification. Use “selected RV32I subset + RV32M + Zicsr subset, with MRET” or equivalent precise language. FENCE and FENCE.I are not implemented in the selected profile.
-
-The current processor is a single-cycle SystemVerilog core. It is not a multi-cycle T1–T5 controller. Earlier Micro-operations/assembler coursework sources must not silently redefine the current RISC-V core architecture.
-
-## 3. Repository state and branch rules
-
-Exact tested branch/head:
-- Branch: \`feature/mmio-i2c-controller\`
-- SHA: \`7bba5171672f4875fdb07d5ea5f517ccdcbff67a\`
-- CI run: #626, workflow run ID \`47941355536\`
-- Result: all seven workflow jobs succeeded.
-
-The new I2C branch contains the I2C peripheral, MMIO system wrapper, firmware, BFM tests and test workflow. The branch is not merged into \`main\`.
-
-The PR chain in this repository contains multiple Draft PRs, including:
-- PR #12: full-core randomized ALU/RV32M verification
-- PR #14: compact logic memories for the single-cycle FPGA demo
-- PR #15: corrected formal probes for the Booth CSA invariant
-- PR #16: an earlier library refresh that explicitly predates I2C/MMIO and therefore says I2C was not yet implemented.
-
-These PRs are unmerged. Never treat their contents as part of main unless a merge is verified. Do not merge the I2C branch automatically. Keep the I2C change reviewable as a separate stacked Draft PR after the docs/matrices are synchronized and exact-head CI is rerun.
-
-## 4. Processor architecture baseline
-
-### 4.1 Core and ISA
-- RTL top: \`rtl/rv32im_zicsr_singlecycle_core.sv\`
-- 32-bit data path and 32 integer registers; x0 hard-wired to zero.
-- One normal instruction retires on an active clock edge; trap entry changes control state instead of committing ordinary effects.
-- 53 selected instruction matrix: 39 RV32I subset + 8 RV32M + 6 Zicsr.
-- MRET is extra machine control.
-- Harvard instruction/data memory ports, combinational reads, synchronous writes, and four byte strobes.
-- Core interface has no wait/ready/valid/retry signal and no variable-latency bus handshake.
-- One active-high level-sensitive external interrupt pin enters a two-flop synchronizer in the core.
-- Machine CSRs include mstatus, mie, mtvec, mscratch, mepc, mcause, mtval, mip read view, machine/user counter views, and mandatory ID/configuration read views according to the documented policy.
-- The current MISA read view is hardwired zero; this is a documented limitation and does not advertise the implemented subset.
-
-### 4.2 RV32M multiplier and divider
-- \`rtl/rv32m_booth_radix4.sv\` is a combinational radix-4 modified Booth multiplier.
-- Supports four signedness combinations required by MUL/MULH/MULHSU/MULHU.
-- The Booth unit has 17 recoding groups and a six-level carry-save reduction tree with one final carry-propagate adder.
-- Standalone regression compares 401,024 results (100,256 operand pairs × four signedness modes).
-- The CSA formal property proves modular sum-preservation across the reduction tree only. It is not a proof of Booth recoding correctness, complete multiplier equivalence, or full-core equivalence.
-- Division/remainder remains combinational and is a timing risk in a single-cycle design.
-
-## 5. I2C/MMIO design
-
-### 5.1 Files
-- \`rtl/i2c_master_mmio.sv\`: synthesizable single-controller 7-bit open-drain I2C master and MMIO register bank.
-- \`rtl/rv32_mmio_i2c_demo_top.sv\`: system wrapper around the existing core, instruction ROM, 64-word RAM, MMIO decode, I2C, and interrupt OR.
-- \`tb/tb_i2c_master_mmio.sv\`: standalone protocol BFM and self-checking stress test.
-- \`tb/tb_rv32_mmio_i2c_demo_top.sv\`: CPU/system test with a stateful I2C sensor-register BFM.
-- \`firmware/i2c_mmio_demo.hex\`: 66 instructions, generated deterministically.
-- \`firmware/i2c_mmio_demo.S.md\`: annotated listing and bus sequence.
-- \`scripts/make_i2c_mmio_demo.py\`: demonstration-specific instruction encoder, not a general assembler.
-- \`docs/I2C_MMIO_INTERFACE.md\`: authoritative register map, electrical semantics, test evidence and feature limits.
-
-### 5.2 Address map
-I2C base is 0x40000000:
-| Offset | Register | Definition |
-|---:|---|---|
-| 0x00 | CTRL | bit 0 ENABLE |
-| 0x04 | STATUS | bit0 BUSY, bit1 DONE, bit2 NACK, bit3 TIMEOUT, bit4 CMD_ERR, bit5 BUS_ACTIVE |
-| 0x08 | TXDATA | 8-bit TX value, low byte lane only |
-| 0x0C | RXDATA | 8-bit RX result, zero-extended on 32-bit read |
-| 0x10 | CLKDIV | 16-bit non-zero divider; only when bus idle |
-| 0x14 | TARGET | 7-bit address; only when bus idle |
-| 0x18 | CMD | commands 1..6 in bits[2:0], READ ACK selection in bit8 |
-| 0x1C | IRQ_EN | bit0 DONE, bit1 NACK, bit2 TIMEOUT, bit3 CMD_ERR |
-| 0x20 | IRQ_STATUS | bit0 live IRQ, bits1..4 sticky causes; W1C |
-
-Command encoding:
-- 1 START/repeated START
-- 2 STOP
-- 3 WRITE TXDATA
-- 4 READ one byte; bit8=1 ACK, bit8=0 NACK
-- 5 send TARGET address with W=0
-- 6 send TARGET address with R=1
-
-For TARGET=0x50, address bytes are 0xA0 (write) and 0xA1 (read).
-
-### 5.3 Electrical model and clock
-The controller only pulls SCL/SDA low or releases them. It never drives a high value. The board-level integration must create proper bidirectional open-drain pads and pull-ups and feed resolved pin values back to scl_in/sda_in. The testbench \`tri1\` pull-ups are ideal digital models, not analog signal-integrity models.
-
-SCL and SDA pass through two-flop synchronizers. Clock stretching is handled by waiting for synchronized SCL-high in high phases, bounded by TIMEOUT_CYCLES.
-
-The firmware demo is parameterized for 50 MHz and nominal 100 kHz Standard-mode. CLKDIV=249 gives 250 system-clock ticks per half-cycle (nominal 5 us low + 5 us high). This does not prove physical rise/fall times or device compliance on a real bus.
-
-### 5.4 CPU firmware / sensor transaction
-The stateful sensor model has a register map and preloads register 0x02 with 0x5A:
-1. START
-2. address 0xA0
-3. write pointer 0x02
-4. repeated START
-5. address 0xA1
-6. read one byte
-7. master NACKs final byte
-8. STOP
-9. CPU reads RXDATA to x5 (0x5A)
-10. DONE interrupt fires; ISR W1C-clears the source, waits for synchronizer propagation, then MRET.
-
-The system test checks x5=0x5A, mcause=0x8000000B, MIE restored, no second trap, I2C IRQ deasserted, BUS_ACTIVE=0, and resolved bus levels high after STOP.
-
-## 6. Exact verification results
-
-### 6.1 Latest exact-head CI #626
-Workflow: https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47941355536  
-Exact SHA: \`7bba5171672f4875fdb07d5ea5f517ccdcbff67a\`  
-Result: **7/7 success**
-
-Seven successful jobs:
-1. Icarus simulation
-2. Verilator strict lint
-3. FPGA demo system
-4. Formal CSA invariant
-5. Direct DUT/Sail DII tandem
-6. Yosys structural check
-7. Sail RVFI-DII trace replay
-
-The Icarus job logs explicitly contain:
-- PASS I2C standalone with masks/strobes, START/repeated START/STOP, 7-bit address W/R, byte scoreboard, 16 seeded writes, ACK/NACK, clock stretching, timeout, IRQ W1C, and mid-byte reset.
-- Random payload seed C0FFEE17 and count 16.
-- Firmware generator wrote 66 instructions.
-- PASS RV32 MMIO/I2C integration with CPU firmware, sensor address/pointer, repeated START, RXDATA, peripheral IRQ, ISR W1C and MRET.
-
-This was run on GitHub Actions runners. Do not call it a local Windows Quartus/Questa simulation.
-
-### 6.2 Previous exact-head baselines
-- CI #618: 7/7 on SHA \`b2d82f0d47be677e6d66d90e6db2a6053200601e\`; verified standalone I2C, CPU integration, strict lint and reset cleanup before the later hardening tests.
-- CI #615: 7/7 on SHA \`d059ee70e023c9c2bdc7f69eef05e8d2a9384d00\`; initial CPU/I2C sensor integration passed, before MMIO hardening.
-- CI #622: failed I2C hardening test exposed a TXDATA dangling-else defect; preserve as defect history.
-- CI #624: failed the BUSY-write assertion, helping isolate testbench synchronization and logic issues; preserve it as defect history.
-- CI #626: corrected head passes all seven jobs and is the current verification baseline.
-
-### 6.3 Core-level historical quantities
-The earlier full-core baseline reports:
-- 190,000 RV32I ALU stress results.
-- 100,000 RV32M full-core results.
-- 10,000 random decoder instruction words.
-- 401,024 Booth signedness comparisons.
-- 26,238 direct DUT/Sail instruction events and 2,058 EndOfTrace/reset-probe events from the earlier verified exact-head campaign.
-These results are historical run-specific evidence. Do not silently carry them to a later head unless the corresponding CI job ran and passed on that exact head. The latest #626 Icarus job reruns the regression sequence; consult its artifact/log for per-step details.
-
-## 7. Defects discovered and fixed
-
-1. Initial I2C state flow released SCL/SDA after every byte; corrected by adding ACTIVE_IDLE bus ownership and returning byte completion there rather than releasing the bus.
-2. TARGET register existed but was unused for address transmission; added explicit address-W and address-R commands 5 and 6.
-3. Asynchronous SCL/SDA input sampling was hardened with two-flop synchronizers.
-4. Disabled-controller and commands-before-START handling now report CMD_ERR rather than pretending a bus operation took place.
-5. Strict Verilator found 32-bit shift/data leftovers and unused high RX bits; internal TX/RX registers are now eight bits and MMIO reads zero-extend.
-6. Reset signal use in RAM write qualification caused a SYNCASYNCNET warning; RAM write reset release is separated from the core asynchronous reset net.
-7. A testbench BFM drive signal needed net semantics (wire), not a procedurally initialized variable.
-8. A nested TXDATA conditional had a dangling else. Explicit begin/end blocks now distinguish BUSY rejection from ignored unselected byte lanes.
-9. The BUSY-write test was synchronized to a specific FSM bit-cell so the assertion occurs during a known in-flight byte.
-10. I2C VCD files were moved to \`build/\` so CI artifacts actually include the waveforms.
-
-Keep failures and fixes in the audit trail. Do not delete the failing workflow records.
-
-## 8. Project source files and source authority
-
-Current code/source-of-truth:
-- GitHub repository branch and exact SHA above.
-- ISA source: \`docs/INSTRUCTION_MATRIX_53.csv\`.
-- Validation source: \`docs/VALIDATION_TEST_MATRIX.csv\`.
-- Architecture: \`docs/ARCHITECTURE_AND_INTERFACE.md\`.
-- Current implementation status: \`docs/IMPLEMENTATION_STATUS.md\`.
-- Detailed I2C interface: \`docs/I2C_MMIO_INTERFACE.md\`.
-- This handoff: \`docs/PROJECT_HANDOFF_2026-12-08.md\`.
-
-A user-supplied file named \`مشروعي.pdf\` was directly inspected in this session. It is a 19-page academic 16-bit assembler assignment/report (four-hex-digit instruction style with operations such as MUL, DIV, AND, OR, XOR, BRZ, BRN, JMP, HLT, NOT), not a RISC-V RV32IM/I2C specification. Preserve it in the historical source archive, but do not let it override the approved RV32IM project form.
-
-Other older files referenced in the earlier project conversation — \`معادلة التحكم.docx\`, \`الميكرو44444ابروشننPlan.pdf\`, and \`RISCV_CARD.pdf\` — were not accessible through the current Library retrieval path at the time of this handoff. Their contents must be reopened from the user's actual sources before making claims about them. A filename or prior summary is not a substitute for reading them.
-
-## 9. Current limitations / non-claims
-
-- No physical I2C sensor was used; sensor data came from a simulation BFM.
-- No FPGA board or exact FPGA device is selected.
-- No board-specific I/O wrapper, pin assignments, I/O standard, external pull-up sizing, level shifting, clock constraint, or reset-pin integration has been verified.
-- No Quartus Analysis & Synthesis, Fitter, TimeQuest, device utilization, Fmax, .sof generation or board programming is claimed.
-- No full-core formal equivalence proof, full multiplier equivalence proof, official RISC-V ACT certification, or upstream TestRIG vengine run is claimed.
-- MISA is a zero-valued read view; FENCE is excluded; selected RV32I is not the complete standard profile.
-- Divider remains combinational and may dominate critical path.
-- I2C v1 excludes multi-controller arbitration, 10-bit addressing, bus-clear, FIFO/DMA, slave mode, SMBus PEC and Fast-mode physical timing validation.
-- The MMIO interface is intentionally zero-wait/combinational-read. No wait/ready protocol exists.
-
-## 10. Next work — ordered release gates
-
-### Gate A — document and repository closure
-- Synchronize README, implementation status, architecture notes, project library docs, validation matrix and artifacts with exact SHA #626.
-- Preserve defect history and older-source classification.
-- Ensure project-library guard passes with synchronized 53-row ISA and updated validation matrix.
-
-### Gate B — deeper I2C robustness
-- Add assertions/formal safety properties for FSM state reachability, SCL/SDA open-drain behavior, no spurious STOP between bytes, command acceptance only when legal, and timeout exit.
-- Consider coverage for write NACK followed by software STOP, repeated START after a byte, repeated read/ACK sequencing, and error clearing ordering.
-- Consider tests for writes to every reserved byte lane and byte-strobe combinations.
-- Review whether sticky error clear and new error same-cycle priority are documented and intentional.
-- Add bus recovery (if required by project rubric) as a defined protocol feature, not a testbench-only behavior.
-
-### Gate C — standards / physical interface
-- Confirm a specific 7-bit sensor model and its datasheet, register map, power, bus voltage, pull-ups, clock limits and startup sequence.
-- Define physical bidirectional I/O cells: drive 0 or high-Z only; never drive a strong high on SCL/SDA.
-- Determine board pull-ups, external pull-up resistance/capacitance, level shifting, and reset wiring.
-- Run real bus tests with logic analyzer/oscilloscope.
-
-### Gate D — FPGA mapping and timing
-- Select exact FPGA board and part number; do not assume DE10-Lite/DE0-Nano until verified and within the user's board budget/shipping.
-- Build device-specific QSF with actual pins, I/O standards and clock.
-- Run Quartus Analysis & Synthesis, Fitter and TimeQuest.
-- Inspect asynchronous memory mapping, logic cell count, worst path, slack, I2C pad timing, CDC and reset.
-- Generate .sof and program the physical board.
-
-### Gate E — project validation package
-- Add a full firmware sensor demonstration with terminal/LED results from real hardware.
-- Archive Quartus reports, project files, bitstream hash, board photos, and waveform traces.
-- Finalize Arabic/English report and defense material after actual physical evidence exists.
-
-## 11. Reproducibility / commands
-
-The authoritative CI workflow is \`.github/workflows/rtl-simulation.yml\`. The important tests run on Ubuntu GitHub Actions. Typical commands (after installing tools):
-\`\`\`bash
-python3 scripts/check_instruction_matrix.py
-python3 scripts/check_risc_library.py
-iverilog -g2012 -Wall -s tb_i2c_master_mmio -o build/i2c_mmio_sim rtl/i2c_master_mmio.sv tb/tb_i2c_master_mmio.sv
-vvp build/i2c_mmio_sim
-iverilog -g2012 -Wall -s tb_rv32_mmio_i2c_demo_top -o build/rv32_mmio_i2c_sim rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv rtl/i2c_master_mmio.sv rtl/rv32_mmio_i2c_demo_top.sv tb/tb_rv32_mmio_i2c_demo_top.sv
-vvp build/rv32_mmio_i2c_sim
-python3 scripts/make_i2c_mmio_demo.py
-\`\`\`
-The firmware generator rewrites its output file. CI checks that the regenerated HEX matches the committed image. Run from repository root.
-
-## 12. New-session instruction
-
-Start from this handoff and inspect the exact branch/head/CI links above. Then read \`docs/IMPLEMENTATION_STATUS.md\`, \`docs/ARCHITECTURE_AND_INTERFACE.md\`, \`docs/I2C_MMIO_INTERFACE.md\`, and \`docs/VALIDATION_TEST_MATRIX.csv\`. Do not ask the user to re-confirm already established project scope or repository permission. Do not declare local Quartus/board success from GitHub CI. Continue with Gate A, then Gate B; do not merge any Draft PR automatically.
-
-
-## Appendix A — source-based standards notes
-
-NXP UM10204 Rev.7 describes a seven-bit target address followed by the R/W direction bit. It classifies arbitration and clock synchronization as not applicable in a single-controller configuration; clock stretching is optional for single-controller configurations. The current v1 implementation supports clock stretching but intentionally does not claim multi-controller arbitration. Reference: https://community.nxp.com/pwmxy87654/attachments/pwmxy87654/other/18306/1/UM10204_I2CSpec.pdf?inline=true
-
-OpenTitan's documented I2C controller uses a more extensive design with FIFO paths and differentiated interrupt causes. It is a reference for future architecture review, not a compatibility claim: https://opentitan.org/book/hw/ip/i2c/index.html
-
-The official RISC-V Ratified Specifications Library lists v20260120 for the Unprivileged and Privileged ISA libraries at the time of the documentation update: https://docs.riscv.org/
+
+---
+
+# Engineering Handoff — RISC-V RV32IM Graduation Project
+**Snapshot date:** 8 December 2026  
+**Latest exact-head CI verification:** `db08937aac2aa71e05133dd114a162e7bba3ad66` (CI #749, 7/7)  
+**Last RTL behavior change:** `b7553ae2921cbff50ad063b47a86a230ec1375f3` (fetch-fault-over-MEI project policy); race-free testbench correction `15e3f5ac80d77656c32b2e558b37bb8effb00e1c`  
+**Branch:** `audit/engineering-audit-2026-12-08`  
+**Latest CI:** #749 — 7/7 success — run ID `48014136690`  
+**Preceding RTL fix CI:** #712 — 7/7 success — run ID `47983125982`  
+**PR:** #17, Draft/Open/Not merged; base `feature/mmio-i2c-controller`, not `main`.
+
+> **Current controlling update — 8 December 2026:** Current audit branch head `db08937aac2aa71e05133dd114a162e7bba3ad66` passed [GitHub Actions run #749, 7/7](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48014136690). PR #17 remains Draft/Open/Not merged and is based on `feature/mmio-i2c-controller`, not `main`. Icarus reran mandatory machine CSR behavior (including zero MISA/mconfigptr), six Zicsr operations, CSR write-intent, access-fault and FENCE regressions, RV32M/ALU stress, I²C CPU/sensor integration, CPU UART polling, and the external/I²C/UART-RX concurrent interrupt test. UART RX ISR and persistent simultaneous MEIP levels are proven; UART TX_DONE/error ISR remain open. The library guard passed 13 required files, 54 instructions, 110 validation rows, synchronized CSVs and README links.
+
+Still open: UART TX_DONE/error ISR coverage; capture/queuing of short external interrupt pulses; ISA capability discovery for the deliberate `misa=0` behavior; PC-host interface meaning/protocol and client; a real bare-metal C application built using RISC-V GCC; final waveform/evidence catalog. The DE10-Lite FPGA prototype and physical sensor remain optional/conditional. There is no Quartus Fitter/TimeQuest/SOF/board result, actual Questa run, TestRIG vengine or ACT certification claimed.
+
+> Use this handoff as the entry point for the next engineering session. It describes the graduation RISC-V project only. The separate 16-bit CPU with 14 instructions is an independent project; do not mix its code, ISA, tests, file paths or evidence with this RV32IM project.
+
+## 1. Project identity and approved scope
+
+Approved title:
+
+**Design and Simulation of a 32-bit RISC-V RV32IM Microcontroller with Hardware Interrupts and I²C Sensor Communication**
+
+Mandatory work derived from the registration form:
+1. Synthesizable 32-bit RV32IM RTL.
+2. Complete RV32I base and RV32M extension.
+3. Machine-mode hardware interrupts.
+4. A PC control interface (the exact interface/protocol still requires confirmation).
+5. UART debugging and data transfer.
+6. Testbenches and waveforms for CPU, interrupts and peripherals.
+7. Bare-metal C application(s) compiled using RISC-V GCC for RV32IM.
+
+The Intel DE10-Lite FPGA prototype and physical sensor are explicitly optional and conditional on hardware availability. The absence of an FPGA board or physical sensor is not a failure of the mandatory digital deliverable. RTL must nevertheless remain synthesizable. Yosys generic structural checks are not the same as vendor Quartus fitting.
+
+## 2. Current repository and branch state
+
+- Repository: https://github.com/alguniedabdalluh-debug/-RISCV
+- Work branch: `audit/engineering-audit-2026-12-08`
+- Current branch head: `285795d3a08d552b491615224ece41e24faffa61`
+- Pull request: https://github.com/alguniedabdalluh-debug/-RISCV/pull/17
+- PR #17 is Draft/Open and has not been merged. Base branch is `feature/mmio-i2c-controller`.
+- Never report the branch evidence as already present on `main`. Do not merge without deliberate review.
+
+Latest workflows:
+- Latest full verification: GitHub Actions #714 — all seven jobs pass on the documentation head; source RTL is unchanged from the #712 tested head.
+- RTL recovery fix: GitHub Actions #712: https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47983125982
+- Run ID: `47983125982`; head SHA exactly `285795d3a08d552b491615224ece41e24faffa61`.
+- Jobs all completed successfully (7/7): Yosys structural, Verilator lint, DII tandem, FPGA demo system, Icarus simulation, formal CSA invariant, Sail RVFI-DII reference.
+- Icarus log messages explicitly include:
+  - `PASS FENCE: global ordering point, FENCE.TSO, reserved encodings, ignored rs1/rd, no side effects, and FENCE.I illegal without Zifencei`
+  - `PASS UART MMIO: 8N1 TX/RX, LSB-first, RX read-to-clear, overrun, framing error, glitch rejection, TX busy rejection, BAUD validation and IRQ/W1C`
+  - `PASS RV32 MMIO/I2C integration: CPU firmware, 7-bit sensor address, register pointer, repeated START, RXDATA, peripheral IRQ, ISR W1C and MRET`
+- CI #712 checked the pre-audit library snapshot: 11 required files, 54 instructions, 103 validation rows, synchronized CSV copies and valid local README links. This documentation update adds the I²C and UART interface documents to the required library inventory and adds five validation rows; the new candidate inventory is 13 required files, 54 instructions and 108 validation rows. Validation row 107 is now recorded as PASS for CI #714 on that exact documentation SHA.
+
+## 3. ISA baseline
+
+The source-of-truth matrix is `docs/INSTRUCTION_MATRIX_54.csv`, copied to `مشروع RISC/مصفوفة_التعليمات_54.csv`.
+
+| Subset | Count | Instructions |
+|---|---:|---|
+| RV32I | 40 | ADD, SUB, SLL, SLT, SLTU, XOR, SRL, SRA, OR, AND; ADDI, SLTI, SLTIU, XORI, ORI, ANDI, SLLI, SRLI, SRAI; LB, LH, LW, LBU, LHU; SB, SH, SW; BEQ, BNE, BLT, BGE, BLTU, BGEU; JAL, JALR; LUI, AUIPC; ECALL, EBREAK, FENCE |
+| RV32M | 8 | MUL, MULH, MULHSU, MULHU, DIV, DIVU, REM, REMU |
+| Zicsr | 6 | CSRRW, CSRRS, CSRRC, CSRRWI, CSRRSI, CSRRCI |
+| **Total** | **54** | MRET is additionally implemented/used for Machine-mode return but not counted in the 54 rows |
+
+FENCE has been added to the RTL and a dedicated `tb/tb_fence.sv` test. The current implementation is a conservative global ordering point suitable for the present in-order, single-cycle model: no caches, store buffers, outstanding/reordered memory requests or out-of-order execution. Revisit if that architecture changes. FENCE.I is not supported because Zifencei is outside the selected scope; its unsupported encoding is tested as illegal. Do not claim RISC-V ACT certification or exhaustive proof from the 54-row count.
+
+## 4. Current architecture files
+
+Important paths:
+- Core: `rtl/rv32im_zicsr_singlecycle_core.sv`
+- Board-neutral demo top with memory/MMIO/I²C/UART: `rtl/rv32_mmio_i2c_demo_top.sv`
+- I²C RTL: see source tree and `مشروع RISC/03_RTL_والتنفيذ/`
+- UART RTL: `rtl/uart_mmio.sv`
+- UART testbench: `tb/tb_uart_mmio.sv`
+- FENCE testbench: `tb/tb_fence.sv`
+- CPU/I²C system testbench: `tb/tb_rv32_mmio_i2c_demo_top.sv`
+- I²C demo image: `firmware/i2c_mmio_demo.hex`
+- Validation matrix: `docs/VALIDATION_TEST_MATRIX.csv` and `مشروع RISC/مصفوفة_التحقق.csv`
+- ISA matrix: `docs/INSTRUCTION_MATRIX_54.csv` and `مشروع RISC/مصفوفة_التعليمات_54.csv`
+
+Top demo defaults: RESET_PC `0x80000000`; instruction ROM capacity 128 words; initialized firmware length 66 words; data RAM 64 words; system clock 50 MHz; I²C 100 kHz; UART 115200 baud. ROM and data RAM are separate Harvard memories despite reusing the same numerical base address in their separate address spaces.
+
+## 5. I²C subsystem — verified boundary
+
+The system includes an I²C MMIO controller and an open-drain BFM sensor with a register map. The CPU firmware:
+1. issues START;
+2. sends seven-bit address `0x50` with write direction (`0xA0`);
+3. writes register pointer `0x02`;
+4. issues repeated START;
+5. sends address with read direction (`0xA1`);
+6. reads `0x5A), sends NACK, then STOP;
+7. services the peripheral interrupt via Machine-mode handler, clears W1C status, and executes MRET.
+
+The system test checks `x5 == 0x5A`, `mcause == 0x8000000B`, MIE restoration, IRQ deassertion, exactly one trap, bus inactive and SDA/SCL released high. This is a digital sensor-model test, not a physical sensor test.
+
+I²C hardening already included ceiling division for SCL timing, active-transaction timeout/SCL-stretch recovery, correct open-drain release, and exact firmware-image length handling. Retain the older CI run history as historical evidence; latest overall checkpoint is #712.
+
+## 6. UART subsystem — current implementation
+
+### MMIO map
+Base `0x40000100`, final register word `0x40000114`:
+| Offset | Absolute address | Register | Semantics |
+|---|---|---|---|
+| +0x00 | 0x40000100 | DATA | write: send TX byte; read: consume RX byte and clear RX_VALID |
+| +0x04 | 0x40000104 | STATUS | read-only status: TX_BUSY, TX_READY, RX_VALID, RX_OVERRUN, FRAME_ERR, TX_DONE, CONFIG_ERR, TX_OVERRUN |
+| +0x08 | 0x40000108 | BAUD_DIV | system clocks per serial bit; valid minimum 8 |
+| +0x0C | 0x4000010C | CTRL | bit0 TX enable, bit1 RX enable |
+| +0x10 | 0x40000110 | IRQ_EN | bit0 RX, bit1 TX_DONE, bit2 error summary |
+| +0x14 | 0x40000114 | IRQ_STATUS | bit0 RX_VALID is cleared by DATA read; bits1..5 are sticky W1C |
+
+Default parameterization is 50 MHz and 115200 baud, giving a rounded divider of 434 system clocks per bit. Frame format is 8N1, LSB-first. RX passes through a two-flop synchronizer. The minimum divider is 8; BAUD_DIV is programmable while TX is idle and RX is idle. Nonzero writes to reserved upper byte lanes set CONFIG_ERR. The implementation has no FIFO, DMA, parity, hardware flow control or variable stop bits.
+
+### Standalone regression
+The self-checking UART testbench passes:
+- TX and RX 8N1;
+- LSB-first ordering;
+- RX read-to-clear behavior;
+- RX overrun retention and sticky flag;
+- framing error;
+- start-glitch rejection;
+- TX busy write rejection and TX overrun;
+- BAUD range validation;
+- IRQ enable and W1C;
+- minimum divider 8 and malformed-frame recovery without phantom RX_VALID.
+
+### Top-level integration boundary
+UART is instantiated in `rv32_mmio_i2c_demo_top.sv` and has top-level pins `uart_rx` / `uart_tx`, debug output `uart_irq_debug`, address decode and data mux integration. Its IRQ is ORed with I²C and external IRQ:
+`core_irq = ext_irq | i2c_irq | uart_irq`.
+
+The current top system test ties UART RX to idle high, checks TX remains idle high and that the I²C scenario does not spuriously assert UART IRQ. This verifies top-level compatibility/idle hookup, not a software-driven CPU UART read/write sequence. The CPU-to-UART MMIO and UART ISR test remains open. Simultaneous peripheral IRQ arbitration must also be tested.
+
+## 7. UART regression failure and corrective fix (must retain history)
+
+CI #711 on preceding head `90f1a4a715a0c99427fa6dbd1a8fcadf8dde87cd` failed:
+`Minimum-divider RX mismatch: ff`.
+
+Cause: after a malformed stop bit, RX returned straight to RX_IDLE while the serial line was still low. The tail of the same malformed frame was mistaken for a new start, resulting in a phantom byte. Latest commit `285795d3a08d552b491615224ece41e24faffa61` introduced `RX_RECOVER`; on framing error it waits until synchronized RX is high before returning to RX_IDLE. The test now verifies no phantom RX_VALID following the malformed frame. CI #712 then passed all seven jobs and the UART test; CI #714 repeated the complete suite on the current documentation head and passed 7/7.
+
+Do not delete this failure from engineering history or report the UART as having passed on #711.
+
+## 8. Remaining mandatory requirements
+
+### A. CPU-to-UART software test
+Create a small verified CPU firmware/test program that:
+- configures CTRL, BAUD_DIV and IRQ_EN;
+- transmits a byte through DATA and checks TX_BUSY/TX_DONE;
+- receives a byte injected by a serial BFM and reads DATA;
+- checks RX_VALID clearing and correct byte;
+- enables RX/TX/error IRQs and verifies Machine-mode trap/ISR/MRET;
+- proves sticky causes are cleared and no unwanted retrap occurs.
+Include simultaneous I²C/UART/external IRQ scenarios.
+
+### B. PC host control interface
+Do not guess the wording in the registration form. Obtain confirmation whether it means serial PC↔microcontroller control, a PC-facing debug port, or another interface. UART is a plausible physical transport but not yet an accepted interface protocol. Once approved, define frame layout, command set, addresses/register access, error/status response, timeouts, framing/CRC policy and state machine. Then implement host-side client and host BFM with end-to-end tests. Any proposed protocol must be explicitly labelled proposal until approved.
+
+### C. RISC-V GCC bare-metal program
+Install/provision an appropriate `riscv64-unknown-elf-gcc` toolchain configured to generate RV32 code. Determine the exact ISA string (likely `-march=rv32im_zicsr` if CSR instructions are used) and `-mabi=ilp32`; do not assume this without checking compiler support and core scope. Create startup code, linker script, stack/data/BSS initialization and interrupt entry. Build at least one real C application (ideally sensor read + UART reporting), inspect disassembly, load its generated HEX/MEM into IMEM, run simulation and compare outputs. The existing 66-word hand-encoded I²C demo is not evidence of GCC C support.
+
+### D. Waveform / evidence catalog
+Index VCD files and log names; document exact compile/run commands, parameters, PASS line, expected behavior and SHA/CI run. Keep generated artifacts stable and retrievable. Avoid relying only on a generic 7/7 badge.
+
+### E. Optional FPGA prototype
+If selected and available: resolve async-read memory versus synchronous M9K feasibility, select exact device, clock and pins, establish QSF constraints, then run Quartus Analysis & Synthesis, Fitter and TimeQuest. Archive reports and SOF and perform actual board tests. This is optional per the form, not a required acceptance gate.
+
+## 9. CI caveats and proof boundaries
+
+- `formal-csa-invariant` checks preservation of the sum across the Booth CSA compression tree for arbitrary operands under the formal setup. It is not a proof of Booth digit recoding, all multiplier outputs, or the complete CPU.
+- Sail/DII jobs compare bounded/reference traces provided by the workflow; they are not complete certification.
+- Yosys structural check is generic and not Intel Quartus Fitter.
+- Questa scripts are statically validated; actual `vlog/vsim` execution was not established in this checkpoint.
+- FPGA-demo CI job is an RTL simulation/test target, not a physical DE10-Lite board validation.
+- Icarus may print sensitivity warnings for arrays under `@*`; CI #712 nevertheless completed successfully.
+
+## 10. Immediate continuation checklist
+
+1. Resolve the platform/software ISA-capability discovery contract required by the deliberate `misa=0` behavior; implement and test a machine-readable descriptor only after the format is agreed.
+2. Extend UART ISR coverage to TX_DONE and error causes; keep the existing RX ISR regression as the baseline.
+3. Decide whether short external interrupt pulses must be captured; if required, design and verify a synchronizer/event latch or pending-bit mechanism rather than assuming the current level OR captures pulses.
+4. Confirm the PC interface meaning with the supervisor; document an approved protocol before implementing the client/parser.
+5. Add a RISC-V GCC RV32IM/ILP32 build pipeline, startup/linker script and run a real C bare-metal binary on the CPU model.
+6. Create a stable waveform/evidence index with exact commands, parameters, PASS lines, SHA and CI artifact links.
+7. Keep the FPGA prototype optional unless project acceptance changes; do not claim Quartus fit, timing, SOF or board testing without evidence.
+
+## 11. Project separation rule
+
+No 16-bit/14-instruction project files or results belong in this RISC-V repository. Keep the two designs, specifications, software, testbenches, matrices, waveforms and reports entirely separate.
+
+
+## 12. Latest exact-head verification — CI #749
+
+The current audit branch head `db08937aac2aa71e05133dd114a162e7bba3ad66` passed [CI #749](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48014136690) with all seven jobs successful. Icarus completed all 60 workflow steps, including library/ISA guards, CSR/Zicsr/memory/FENCE tests, arithmetic stress, I²C integration, UART polling and the simultaneous external/I²C/UART RX interrupt regression. The guard reported 13 required files, 54 instruction entries, 110 validation rows, synchronized source/library CSVs and valid README links.
+
+The CSR regression confirms the current zero-valued `misa` and read-only `mconfigptr` behavior. It does not close the separate architectural requirement to publish a non-standard ISA capability-discovery mechanism when `misa=0`. That remains an explicit open contract.
+
+
+## Authoritative update — CI #760 (9 December 2026)
+
+The previous snapshot above is historical. The latest completed exact-code verification is [CI #760](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48340964873), 7/7 jobs PASS on `1cd884c50cadc5cd65300092da6a8c3e23f579da`. The Icarus job passed all 70 steps, including the GNU RISC-V GCC build and execution of three freestanding C programs:
+
+- G1: 13 UART bytes, DMEM load/store, RV32M arithmetic, PASS marker; 2,334 retired instructions.
+- G2: behavioral sensor value `0x5A`, START/WRITE/RESTART/READ/NACK/STOP, DONE IRQ/W1C/MRET, 15 UART bytes; 24,412 retired instructions.
+- G3: UART RX/TX_DONE/FRAME/OVERRUN/CONFIG/TX_OVERRUN Machine ISR, RX read-clear, W1C, seven Machine traps and 17 UART TX bytes; 4,340 retired instructions. Artifact `rv32im-gcc-baremetal-uart-isr-evidence`, ID `16301534746`.
+
+The same run passed simultaneous external + I²C DONE + UART RX service through the combined MEIP line, fetch-fault-over-interrupt priority, UART/I²C protocol regressions, and the integrity guard: 13 library files, 54 ISA entries, 113 validation rows, synchronized CSV copies and valid README links. CI artifacts include the library snapshot (ID `16303817324`) and full Icarus log (ID `16303887206`).
+
+Scope remains bounded RTL simulation and the stated lint/structural/reference checks. This does not prove short external pulse capture/event FIFO, a PC host client/protocol, physical UART, physical sensor, Quartus fit/TimeQuest/SOF or board operation. FPGA board and physical sensor remain optional under the registration form. PR #17 remains Draft/Open/Not merged on base `feature/mmio-i2c-controller`.

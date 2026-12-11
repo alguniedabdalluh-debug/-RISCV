@@ -24,8 +24,14 @@ module i2c_master_mmio #(
   output logic        sda_drive_low,
   output logic        irq
 );
-  localparam integer HALF_PERIOD_RAW = CLK_HZ / (2 * I2C_HZ);
-  localparam integer DEFAULT_DIVIDER = (HALF_PERIOD_RAW > 1) ? (HALF_PERIOD_RAW - 1) : 1;
+  // The divider counter advances while divider_count < clkdiv_reg, so each
+  // half-period is (CLKDIV + 1) system-clock cycles. Use ceiling division:
+  // floor division can make a non-integral target frequency run too fast.
+  localparam integer SAFE_I2C_HZ = (I2C_HZ > 0) ? I2C_HZ : 1;
+  localparam integer HALF_PERIOD_CYCLES =
+      (CLK_HZ + (2 * SAFE_I2C_HZ) - 1) / (2 * SAFE_I2C_HZ);
+  localparam integer DEFAULT_DIVIDER =
+      (HALF_PERIOD_CYCLES > 2) ? (HALF_PERIOD_CYCLES - 1) : 1;
 
   typedef enum logic [4:0] {
     ST_IDLE, ST_ACTIVE_IDLE,
@@ -47,7 +53,7 @@ module i2c_master_mmio #(
   logic busy, done_status, nack_status, timeout_status, cmd_err_status;
   logic bus_active, ack_after_read;
   logic mmio_write;
-  logic wait_for_scl, wait_for_bus_free;
+  logic wait_for_scl, wait_for_sda_high;
   logic scl_meta, scl_sync, sda_meta, sda_sync;
 
   function automatic [31:0] merge_bytes(
@@ -82,7 +88,13 @@ module i2c_master_mmio #(
 
   assign mmio_write = mmio_sel && mmio_we && (|mmio_wstrb);
   assign clkdiv_write_value = merge_bytes(clkdiv_reg, mmio_wdata, mmio_wstrb) & 32'h0000FFFF;
-  assign wait_for_bus_free = (state == ST_START_WAIT);
+
+  // Both a fresh START and a repeated START require SDA to be released HIGH
+  // while SCL is HIGH before the controller creates the falling SDA edge.
+  assign wait_for_sda_high =
+      (state == ST_START_WAIT) ||
+      (state == ST_RESTART_WAIT_HIGH) ||
+      (state == ST_STOP_RELEASE);
   assign wait_for_scl =
       (state == ST_START_WAIT) ||
       (state == ST_START_SDA) ||
@@ -320,7 +332,7 @@ module i2c_master_mmio #(
           end
         end
       end else begin
-        if (wait_for_scl && ((!scl_sync) || (wait_for_bus_free && !sda_sync))) begin
+        if (wait_for_scl && ((!scl_sync) || (wait_for_sda_high && !sda_sync))) begin
           divider_count <= 32'b0;
           if (timeout_count >= (TIMEOUT_CYCLES - 1)) begin
             state <= ST_IDLE;
