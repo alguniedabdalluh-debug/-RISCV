@@ -1,15 +1,16 @@
 # أحدث لقطة حالة — 11 ديسمبر 2026
 
-- فرع التدقيق الحالي: \`audit/engineering-audit-2026-12-08\` — رأس التحديث الوثائقي والحزمي الحالي \`8e6fcd3bd3554d90bc561a0aaa37aa80a1fedc75\`.
-- مرجع أدلة RTL/المحاكاة الرقمية: \`f8c6b1117a7f2226f78e0a3d5af4131f2695ad71\`، CI #807: سبع وظائف ناجحة من سبع، بما فيها Icarus وVerilator وYosys وCSA invariant وDII/Sail وFPGA demo.
-- مصفوفة ISA: 54 مدخلاً (40 RV32I بما فيها FENCE + 8 RV32M + 6 Zicsr). مكتبة المشروع: 13 ملفاً مطلوباً و117 صف تحقق.
-- أضيف فاحص ساكن لمشروعي Quartus، ومسار top-level \`IMEM_INIT_FILE\` لصورة ROM في المشروع المتداخل، وأدوات أرشفة ZIP تحتفظ بأسماء UTF-8 وتختبر ثبات البناء.
-- أضيف workflow لبناء حزمة إصدار من نفس تشغيل CI بعد نجاح كل وظائف التحقق، مع سجلات Icarus وموجاته وmanifest وSHA-256.
-- تقدير إكمال التصميم الرقمي الموزون: **92.3%**؛ المنهجية التفصيلية في \`docs/PROJECT_PROGRESS_AND_EXECUTION_PLAN_AR_2026-12-11.md\`.
-- **لم يثبت تشغيل Questa الفعلي أو Quartus Analysis & Synthesis/Fitter/TimeQuest** في هذه اللقطة. نتائج Icarus/VCD/FST ليست Questa/WLF.
-- \`main\` لم يُستهدف بأي commit في هذه المهمة؛ وPR #17 بقي Draft/Open/Not merged وقاعدته ليست \`main\`.
+- **فرع العمل:** `hardening/hdl-cross-simulator-20261211`؛ أحدث رأس RTL اختُبر بنجاح: `5bbb9de16d19884f1bc564e4c94a9d59a89d8929`.
+- **CI #852:** [ثماني وظائف تحقق ناجحة](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48719296527)؛ package-release كان skipped بسبب شرطه الخاص بحدث PR.
+- **التحقق:** Icarus وVerilator وYosys وFPGA demo وغلاف DE10-Lite وDII وSail وBooth CSA invariant اجتازت التشغيل. شملت Icarus اختبارات النواة وRV32I/RV32M وCSR/traps وUART/I²C وGCC C bare-metal وPC-control.
+- **إصلاح RTL في هذه الجولة:** تقديم الاستثناءات المتزامنة الناتجة عن تعليمة load/store (عدم المحاذاة أو access fault) على مقاطعة MEI المعلقة. أضيفت أربع حالات اختبار تغطي load/store causes 4–7، مع التحقق من MEPC/MTVAL ومنع الكتابة غير الصحيحة للذاكرة.
+- **ISA:** 54 مدخلاً فريداً (40 RV32I بما فيها FENCE + 8 RV32M + 6 Zicsr)، وMRET مسار privileged إضافي خارج العد.
+- **هدف اللوحة:** `RISCV_DE10_LITE.qpf/.qsf` يستهدف Intel MAX 10 `10M50DAF484C7G` مع 17 pin assignments وI/O standards وSDC. اجتاز الفاحص الساكن واختبار الغلاف الرقمي.
+- **Questa/Quartus:** ملفات التشغيل وإعدادات المشروع خضعت لفحص ساكن فقط. لم يثبت تشغيل `vlog/vsim` أو Quartus Analysis & Synthesis/Fitter/TimeQuest، ولم تتم برمجة لوحة فعلية.
+- **حالة الفروع:** لم أعدل `main` ولم أدمج PR #17؛ PR #17 يبقى Draft/Open/Not merged وعلى قاعدة `feature/mmio-i2c-controller`، وهو مستقل عن فرع العمل الحالي.
+- **نسبة الإنجاز:** 92.3% تقدير هندسي موزون للتصميم الرقمي، وليست شهادة اعتماد أو قياساً آلياً للتغطية.
 
-[تقرير التقدم والخطة التفصيلية](docs/PROJECT_PROGRESS_AND_EXECUTION_PLAN_AR_2026-12-11.md) · [CI #807](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48445295494)
+[تقرير التقدم وخطة الإكمال](docs/PROJECT_PROGRESS_AND_EXECUTION_PLAN_AR_2026-12-11.md) · [Quartus/Questa/DE10-Lite guide](quartus_simulation/README_AR.md) · [CI #852](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48719296527)
 
 > الأقسام الأقدم أدناه تاريخية؛ اعتمد هذه اللقطة والتقرير المؤرخ 11 ديسمبر 2026 عند التعارض.
 
