@@ -1,3 +1,15 @@
+# تحديث 11 ديسمبر 2026
+
+- CI #807 اجتاز 7/7 وظائف على مرجع المصدر \`f8c6b1117a7f2226f78e0a3d5af4131f2695ad71\`.
+- تم إضافة فحص ساكن لمشروعي Quartus الاثنين، ويتأكد من top وRTL sources وHEX وIMEM_INIT_FILE.
+- يحدد QSF المتداخل \`IMEM_INIT_FILE="../../firmware/i2c_mmio_demo.hex"\`.
+- static checker لا يشغّل Quartus. لا يوجد هنا سجل Analysis & Synthesis/Fitter/TimeQuest جديد، ولا يثبت تشغيل Questa أو وجود WLF.
+- أبقِ المشاريع board-neutral حتى تحديد FPGA/device/pins/I/O standards/SDC.
+
+التقرير: \`docs/PROJECT_PROGRESS_AND_EXECUTION_PLAN_AR_2026-12-11.md\`.
+
+---
+
 # حزمة إعداد Quartus ومحاكاة Questa
 
 هذه الحزمة موجودة على فرع التدقيق فقط. لم يتم تعديل ملفات RTL أو دمج أي تغيير في `main`.
