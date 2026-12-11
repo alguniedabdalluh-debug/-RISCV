@@ -63,7 +63,7 @@ python3 scripts/check_questa_scripts.py
 
 - مراجعة ساكنة لمسارات الملفات واعتماديات الترجمة: أُنجزت.
 - إصلاح إنشاء مجلد `build/` وحفظ Transcript وWLF منفصل لكل اختبار: أُضيف إلى scripts.
-- فحص CI للاتساق الساكن: اجتاز CI #842 بنتيجة 8 وظائف تحقق ناجحة على رأس `b6c854d1814ca5eb5656cff1c74ec10380f51942`. يظل هذا فحصًا ساكنًا ولا يعني تشغيل Questa فعليًا.
+- فحص CI للاتساق الساكن: اجتاز CI #852 على الرأس `5bbb9de16d19884f1bc564e4c94a9d59a89d8929`، بما في ذلك 6 ملفات DO وإغلاق اعتماديات RTL وtestbench والـfirmware. يظل هذا فحصًا ساكنًا ولا يعني تشغيل Questa فعليًا.
 - تشغيل Questa الفعلي: **لم يُنفّذ بعد**؛ لا توجد في جلسة العمل الحالية أداة `vsim/vlog/vlib` ولا جهاز متصل عبر SentinelX ولا Droplet متاح. لا تُعامل هذه الحزمة على أنها اجتازت Questa قبل تشغيلها فعليًا.
 
 ## فتح Quartus
@@ -112,3 +112,13 @@ https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47953609231
 حزمة المصدر المجمعة تشمل الآن RISCV_DE10_LITE.qpf/.qsf وconstraints/DE10_LITE.sdc، بالإضافة إلى مشروعي Quartus العامّين. لا يزال تشغيل Questa الفعلي وQuartus Analysis & Synthesis/Fitter/TimeQuest على جهاز المستخدم مطلوبًا؛ لم تُنتج هذه التحديثات سجل WLF فعليًا.
 
 تم تضمين سكربت run_i2c_filter.do في الفحص الساكن وفي حزمة المصدر؛ تحقق CI من خمسة ملفات DO مستقلة، مع اعتماديات RTL وملفات testbench وWLF لكل اختبار.
+
+
+## تحديث التحقق المتكامل — CI #852
+
+- [CI #852 — 8 وظائف تحقق ناجحة](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48719296527) على الرأس `5bbb9de16d19884f1bc564e4c94a9d59a89d8929`.
+- اجتاز Icarus اختبار أولوية استثناءات load/store المتزامنة على MEI، إضافة إلى regression المعالج وMMIO وC/GCC وPC-control.
+- اجتاز Verilator lint واختبار المقاطعات المتزامنة؛ واجتاز غلاف DE10-Lite الرقمي واختبارات FPGA demo.
+- اجتاز Yosys وBooth CSA invariant وDII وSail RVFI-DII.
+- وظيفة package-release كانت skipped لأن شرطها يقتصر على PR من فرع التدقيق القديم؛ لم تُنشأ ZIP جديدة في هذا التشغيل.
+- لم يُشغّل Questa أو Quartus فعلياً. يلزم تشغيل `run_all.do` على Questa، وفتح `RISCV_DE10_LITE.qpf` وتشغيل Analysis & Synthesis/Fitter/TimeQuest على محطة Quartus.
