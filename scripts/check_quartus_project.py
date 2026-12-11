@@ -231,6 +231,12 @@ def check_de10_lite_project() -> None:
         if attribute not in source or signals not in source:
             fail(f"{label}: missing FPGA synchronizer attribute/declaration in {rel}")
 
+
+    i2c_rtl = (ROOT / "rtl/i2c_master_mmio.sv").read_text(encoding="utf-8")
+    for token in ("INPUT_FILTER_CYCLES", "scl_filtered", "sda_filtered"):
+        if token not in i2c_rtl:
+            fail(f"{label}: I2C input filter implementation missing {token}")
+
     print("PASS Quartus DE10-Lite static preflight: device, 17 pin assignments, I/O standards, SDC, six RTL sources and firmware")
     print("NOTE: static QSF/SDC validation only; no Quartus synthesis, fitter, timing analysis or physical programming was run.")
 

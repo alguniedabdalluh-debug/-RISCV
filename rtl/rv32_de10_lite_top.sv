@@ -29,6 +29,8 @@ module rv32_de10_lite_top (
   assign LEDR[8] = trap_debug;
   assign LEDR[9] = core_irq_debug;
 
+  // The board exposes progress/LED and combined IRQ status only. Detailed
+  // debug-only outputs remain available in the system hierarchy for testbenches.
   rv32_mmio_i2c_demo_top #(
     .RESET_PC(32'h80000000),
     .IMEM_WORDS(128),

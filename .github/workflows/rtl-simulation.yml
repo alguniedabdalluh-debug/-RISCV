@@ -166,6 +166,13 @@ jobs:
           set -o pipefail
           vvp build/i2c_mmio_sim | tee build/i2c_mmio.log
 
+      - name: Compile I2C input spike-filter regression
+        run: iverilog -g2012 -Wall -s tb_i2c_input_filter -o build/i2c_input_filter_sim rtl/i2c_master_mmio.sv tb/tb_i2c_input_filter.sv
+      - name: Run I2C input spike-filter regression
+        run: |
+          set -o pipefail
+          vvp build/i2c_input_filter_sim | tee build/i2c_input_filter.log
+
       - name: Compile and run I2C default-divider rounding regression
         run: |
           iverilog -g2012 -Wall -s tb_i2c_default_divider -o build/i2c_divider_sim rtl/i2c_master_mmio.sv tb/tb_i2c_default_divider.sv
@@ -561,6 +568,15 @@ jobs:
         run: verilator --lint-only --timing -Wall --top-module uart_mmio rtl/uart_mmio.sv
       - name: Lint standalone I2C MMIO controller
         run: verilator --lint-only --timing -Wall --top-module i2c_master_mmio rtl/i2c_master_mmio.sv
+      - name: Build I2C input spike-filter regression with Verilator
+        run: |
+          verilator --binary --timing -Wno-fatal --top-module tb_i2c_input_filter \
+            --Mdir build/verilator_i2c_filter \
+            rtl/i2c_master_mmio.sv tb/tb_i2c_input_filter.sv
+      - name: Run I2C input spike-filter regression with Verilator
+        run: |
+          set -o pipefail
+          timeout 30s build/verilator_i2c_filter/Vtb_i2c_input_filter | tee build/verilator-i2c-filter.log
       - name: Lint RV32 MMIO I2C integration top
         run: verilator --lint-only --timing -Wall --top-module rv32_mmio_i2c_demo_top rtl/rv32m_booth_radix4.sv rtl/rv32im_zicsr_singlecycle_core.sv rtl/i2c_master_mmio.sv rtl/uart_mmio.sv rtl/rv32_mmio_i2c_demo_top.sv
       - name: Build Booth multiplier testbench with Verilator
@@ -814,7 +830,7 @@ jobs:
           test -s build/de10_lite_board_wrapper.vcd
       - name: Lint DE10-Lite wrapper with Verilator
         run: |
-          verilator --lint-only --timing -Wall -Wno-fatal \
+          verilator --lint-only --timing -Wall -Wno-fatal -Wno-PINCONNECTEMPTY \
             --top-module rv32_de10_lite_top \
             rtl/rv32m_booth_radix4.sv \
             rtl/rv32im_zicsr_singlecycle_core.sv \

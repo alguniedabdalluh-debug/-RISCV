@@ -57,6 +57,16 @@ module i2c_master_mmio #(
   (* ASYNC_REG = "TRUE", altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED" *)
   logic scl_meta, scl_sync, sda_meta, sda_sync;
 
+  // Three consecutive samples at 50 MHz suppress 40 ns glitches (60 ns
+  // qualification window), meeting the Fast-mode/Fast-mode Plus 50 ns tSP
+  // input-filter requirement. Scale the sample count for faster system clocks.
+  localparam integer INPUT_FILTER_CYCLES =
+      (CLK_HZ >= 40_000_000) ? ((CLK_HZ + 19_999_999) / 20_000_000) : 2;
+  localparam integer INPUT_FILTER_COUNT_WIDTH = $clog2(INPUT_FILTER_CYCLES + 1);
+  logic [INPUT_FILTER_COUNT_WIDTH-1:0] scl_filter_count, sda_filter_count;
+  logic scl_filter_candidate, sda_filter_candidate;
+  logic scl_filtered, sda_filtered;
+
   function automatic [31:0] merge_bytes(
     input logic [31:0] old_value,
     input logic [31:0] new_value,
@@ -84,6 +94,45 @@ module i2c_master_mmio #(
       scl_sync <= scl_meta;
       sda_meta <= sda_in;
       sda_sync <= sda_meta;
+    end
+  end
+  
+  // Require INPUT_FILTER_CYCLES consecutive synchronized samples before
+  // changing the qualified bus level. Short spikes never reach the FSM.
+  always_ff @(posedge clk or negedge reset_n) begin
+    if (!reset_n) begin
+      scl_filter_count <= '0;
+      sda_filter_count <= '0;
+      scl_filter_candidate <= 1'b1;
+      sda_filter_candidate <= 1'b1;
+      scl_filtered <= 1'b1;
+      sda_filtered <= 1'b1;
+    end else begin
+      if (scl_sync == scl_filtered) begin
+        scl_filter_candidate <= scl_sync;
+        scl_filter_count <= '0;
+      end else if (scl_sync != scl_filter_candidate) begin
+        scl_filter_candidate <= scl_sync;
+        scl_filter_count <= 1;
+      end else if (scl_filter_count >= INPUT_FILTER_CYCLES - 1) begin
+        scl_filtered <= scl_filter_candidate;
+        scl_filter_count <= '0;
+      end else begin
+        scl_filter_count <= scl_filter_count + 1'b1;
+      end
+
+      if (sda_sync == sda_filtered) begin
+        sda_filter_candidate <= sda_sync;
+        sda_filter_count <= '0;
+      end else if (sda_sync != sda_filter_candidate) begin
+        sda_filter_candidate <= sda_sync;
+        sda_filter_count <= 1;
+      end else if (sda_filter_count >= INPUT_FILTER_CYCLES - 1) begin
+        sda_filtered <= sda_filter_candidate;
+        sda_filter_count <= '0;
+      end else begin
+        sda_filter_count <= sda_filter_count + 1'b1;
+      end
     end
   end
 
@@ -333,7 +382,7 @@ module i2c_master_mmio #(
           end
         end
       end else begin
-        if (wait_for_scl && ((!scl_sync) || (wait_for_sda_high && !sda_sync))) begin
+        if (wait_for_scl && ((!scl_filtered) || (wait_for_sda_high && !sda_filtered))) begin
           divider_count <= 32'b0;
           if (timeout_count >= (TIMEOUT_CYCLES - 1)) begin
             state <= ST_IDLE;
@@ -384,7 +433,7 @@ module i2c_master_mmio #(
               end
               ST_WRITE_ACK_LOW: state <= ST_WRITE_ACK_HIGH;
               ST_WRITE_ACK_HIGH: begin
-                if (sda_sync) nack_status <= 1'b1;
+                if (sda_filtered) nack_status <= 1'b1;
                 state <= ST_WRITE_END;
               end
               ST_WRITE_END: begin
@@ -395,7 +444,7 @@ module i2c_master_mmio #(
 
               ST_READ_LOW: state <= ST_READ_HIGH;
               ST_READ_HIGH: begin
-                rx_shift <= {rx_shift[6:0], sda_sync};
+                rx_shift <= {rx_shift[6:0], sda_filtered};
                 if (bit_count == 4'd7) begin
                   state <= ST_READ_ACK_LOW;
                 end else begin

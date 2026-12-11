@@ -58,3 +58,8 @@ This regression runs in Icarus Verilog in CI. It is a digital pin-wrapper simula
 ## Synchronizer implementation note
 
 The FPGA-target RTL marks the asynchronous reset-release chain, UART RX synchronizer, I2C SCL/SDA synchronizers, and core external-interrupt synchronizer with ASYNC_REG and Intel SYNCHRONIZER_IDENTIFICATION attributes. The QSF/SDC preflight checks these declarations. These attributes assist implementation tools in recognizing the chains; they do not replace CDC analysis or metastability MTBF review.
+
+## I2C input spike qualification
+
+The I2C master now qualifies synchronized SDA/SCL inputs over consecutive samples. At the DE10-Lite 50 MHz clock, three stable samples form a 60 ns qualification window, rejecting one- and two-cycle glitches (20 ns and 40 ns) while accepting a sustained level change. The sample count scales upward for faster system clocks. This addresses the Fast-mode/Fast-mode Plus input-filter spike requirement (tSP = 50 ns) in NXP UM10204; it does not by itself certify all I2C electrical timing or analog behavior. See https://community.nxp.com/pwmxy87654/attachments/pwmxy87654/other/18306/1/UM10204_I2CSpec.pdf?inline=true.
+A dedicated Icarus and Verilator regression verifies short-pulse rejection and stable-level acceptance on both SCL and SDA.
