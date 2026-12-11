@@ -6,7 +6,7 @@ from pathlib import Path,PurePosixPath
 EXCLUDED={".git","__pycache__",".venv","venv",".pytest_cache","node_modules","build","dist","ci-evidence"}
 MANIFEST="PACKAGE_MANIFEST.json"
 def safe_rel(v):
- p=PurePosixPath(v.replace("\\\\","/"))
+ p=PurePosixPath(v.replace(chr(92), "/"))
  if p.is_absolute() or not p.parts or any(x in {"",".",".."} for x in p.parts): raise ValueError(f"unsafe path: {v!r}")
  return p.as_posix()
 def excluded(v):
@@ -14,7 +14,7 @@ def excluded(v):
 def source_paths(root):
  if (root/".git").exists():
   raw=subprocess.run(["git","ls-files","-z"],cwd=root,check=True,stdout=subprocess.PIPE).stdout
-  rels=[x.decode("utf-8") for x in raw.split(b"\\0") if x]
+  rels=[x.decode("utf-8") for x in raw.split(bytes([0])) if x]
  else: rels=[p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file() and not p.is_symlink()]
  out=[]
  for rel in rels:
@@ -30,8 +30,10 @@ def evidence_paths(folder):
  if not folder.is_dir():raise FileNotFoundError(f"CI evidence missing: {folder}")
  out=[]
  for p in folder.rglob("*"):
+  rel=p.relative_to(folder)
+  # Keep build/dist directories when they contain real CI evidence.
   if p.is_symlink():raise ValueError(f"symlink evidence forbidden: {p}")
-  if p.is_file() and not excluded(p.relative_to(folder).as_posix()):out.append(p)
+  if p.is_file() and not any(x in {"__pycache__", ".pytest_cache", ".venv", "venv", "node_modules"} for x in rel.parts) and p.suffix.lower() not in {".pyc", ".pyo"}:out.append(p)
  return sorted(out,key=lambda p:p.relative_to(folder).as_posix())
 def collect_files(root,evidence_dir):
  items=[(p,p.relative_to(root).as_posix(),"source") for p in source_paths(root)]
