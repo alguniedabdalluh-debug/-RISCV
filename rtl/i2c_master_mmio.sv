@@ -63,6 +63,8 @@ module i2c_master_mmio #(
   localparam integer INPUT_FILTER_CYCLES =
       (CLK_HZ >= 40_000_000) ? ((CLK_HZ + 19_999_999) / 20_000_000) : 2;
   localparam integer INPUT_FILTER_COUNT_WIDTH = $clog2(INPUT_FILTER_CYCLES + 1);
+  localparam logic [INPUT_FILTER_COUNT_WIDTH-1:0] INPUT_FILTER_TERMINAL_COUNT =
+      INPUT_FILTER_COUNT_WIDTH'(INPUT_FILTER_CYCLES - 1);
   logic [INPUT_FILTER_COUNT_WIDTH-1:0] scl_filter_count, sda_filter_count;
   logic scl_filter_candidate, sda_filter_candidate;
   logic scl_filtered, sda_filtered;
@@ -114,7 +116,7 @@ module i2c_master_mmio #(
       end else if (scl_sync != scl_filter_candidate) begin
         scl_filter_candidate <= scl_sync;
         scl_filter_count <= 1;
-      end else if (scl_filter_count >= INPUT_FILTER_CYCLES - 1) begin
+      end else if (scl_filter_count >= INPUT_FILTER_TERMINAL_COUNT) begin
         scl_filtered <= scl_filter_candidate;
         scl_filter_count <= '0;
       end else begin
@@ -127,7 +129,7 @@ module i2c_master_mmio #(
       end else if (sda_sync != sda_filter_candidate) begin
         sda_filter_candidate <= sda_sync;
         sda_filter_count <= 1;
-      end else if (sda_filter_count >= INPUT_FILTER_CYCLES - 1) begin
+      end else if (sda_filter_count >= INPUT_FILTER_TERMINAL_COUNT) begin
         sda_filtered <= sda_filter_candidate;
         sda_filter_count <= '0;
       end else begin
