@@ -1,16 +1,17 @@
 # أحدث لقطة حالة — 11 ديسمبر 2026
 
-- **فرع العمل:** `hardening/hdl-cross-simulator-20261211`؛ أحدث رأس RTL اختُبر بنجاح: `5bbb9de16d19884f1bc564e4c94a9d59a89d8929`.
-- **CI #852:** [ثماني وظائف تحقق ناجحة](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48719296527)؛ package-release كان skipped بسبب شرطه الخاص بحدث PR.
+- **فرع العمل:** `hardening/hdl-cross-simulator-20261211`؛ رأس المصدر الذي اجتاز CI #853 وبُنيت منه الحزمة: `7096755fcf20a8c6c6ba3ae8d95d46f3d2b1c910`.
+- **CI #853:** [ثماني وظائف تحقق + وظيفة إصدار الحزمة ناجحة](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48720524749).
+- **حزمة Quartus/Questa:** [ZIP وملف SHA-256 — 222 ملفاً](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48720524749/artifacts/16490122875). SHA-256: `d7520d1863a84804b60e8dcb01cf96ed3d3b2a563f19424e93dc37d73feef3bb`.
 - **التحقق:** Icarus وVerilator وYosys وFPGA demo وغلاف DE10-Lite وDII وSail وBooth CSA invariant اجتازت التشغيل. شملت Icarus اختبارات النواة وRV32I/RV32M وCSR/traps وUART/I²C وGCC C bare-metal وPC-control.
-- **إصلاح RTL في هذه الجولة:** تقديم الاستثناءات المتزامنة الناتجة عن تعليمة load/store (عدم المحاذاة أو access fault) على مقاطعة MEI المعلقة. أضيفت أربع حالات اختبار تغطي load/store causes 4–7، مع التحقق من MEPC/MTVAL ومنع الكتابة غير الصحيحة للذاكرة.
+- **إصلاح RTL:** تقديم الاستثناءات المتزامنة الناتجة عن تعليمة load/store (عدم المحاذاة أو access fault) على مقاطعة MEI المعلقة. أضيفت أربع حالات اختبار تغطي causes 4–7، مع التحقق من MEPC/MTVAL ومنع الكتابة غير الصحيحة للذاكرة.
 - **ISA:** 54 مدخلاً فريداً (40 RV32I بما فيها FENCE + 8 RV32M + 6 Zicsr)، وMRET مسار privileged إضافي خارج العد.
 - **هدف اللوحة:** `RISCV_DE10_LITE.qpf/.qsf` يستهدف Intel MAX 10 `10M50DAF484C7G` مع 17 pin assignments وI/O standards وSDC. اجتاز الفاحص الساكن واختبار الغلاف الرقمي.
 - **Questa/Quartus:** ملفات التشغيل وإعدادات المشروع خضعت لفحص ساكن فقط. لم يثبت تشغيل `vlog/vsim` أو Quartus Analysis & Synthesis/Fitter/TimeQuest، ولم تتم برمجة لوحة فعلية.
 - **حالة الفروع:** لم أعدل `main` ولم أدمج PR #17؛ PR #17 يبقى Draft/Open/Not merged وعلى قاعدة `feature/mmio-i2c-controller`، وهو مستقل عن فرع العمل الحالي.
 - **نسبة الإنجاز:** 92.3% تقدير هندسي موزون للتصميم الرقمي، وليست شهادة اعتماد أو قياساً آلياً للتغطية.
 
-[تقرير التقدم وخطة الإكمال](docs/PROJECT_PROGRESS_AND_EXECUTION_PLAN_AR_2026-12-11.md) · [Quartus/Questa/DE10-Lite guide](quartus_simulation/README_AR.md) · [CI #852](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48719296527)
+[تقرير التقدم وخطة الإكمال](docs/PROJECT_PROGRESS_AND_EXECUTION_PLAN_AR_2026-12-11.md) · [Quartus/Questa/DE10-Lite guide](quartus_simulation/README_AR.md) · [CI #853](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48720524749)
 
 > الأقسام الأقدم أدناه تاريخية؛ اعتمد هذه اللقطة والتقرير المؤرخ 11 ديسمبر 2026 عند التعارض.
 
