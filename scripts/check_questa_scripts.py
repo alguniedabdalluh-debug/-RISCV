@@ -54,6 +54,7 @@ EXPECTED_RTL = {
         "rtl/i2c_master_mmio.sv",
         "rtl/uart_mmio.sv",
         "rtl/rv32_mmio_i2c_demo_top.sv",
+        "tb/i2c_sensor_register_bfm.sv",
     },
     "run_core_smoke.do": {
         "rtl/rv32m_booth_radix4.sv",
