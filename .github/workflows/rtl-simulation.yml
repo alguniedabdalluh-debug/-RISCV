@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate Questa DO scripts and repository-relative dependencies
         run: python3 scripts/check_questa_scripts.py
-      - name: Validate both board-neutral Quartus projects and ROM paths
+      - name: Validate generic and DE10-Lite Quartus projects, pins and ROM paths
         run: python3 scripts/check_quartus_project.py
       - name: Test UTF-8 archive and package builders
         run: python3 -m unittest discover -s tests -p 'test_package_builders.py' -v
