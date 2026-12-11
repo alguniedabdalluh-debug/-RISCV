@@ -1,5 +1,15 @@
-`timescale 1ns/1ps
-module pc_control_sensor_bfm(input logic scl,input logic sda,output logic sda_drive_low);
+timescale 1ns/1ps
+module pc_control_sensor_bfm(
+  input logic clk,
+  input logic scl,
+  input logic sda,
+  input logic nack_next_address,
+  input logic stretch_next_address,
+  output logic scl_drive_low,
+  output logic sda_drive_low,
+  output logic nack_seen,
+  output logic stretch_seen
+);
   logic [7:0] value;
   logic expect_write=0;
   task automatic wait_start;
@@ -28,22 +38,38 @@ module pc_control_sensor_bfm(input logic scl,input logic sda,output logic sda_dr
     end
   endtask
   initial begin
+    scl_drive_low=0;
     sda_drive_low=0;
+    nack_seen=0;
+    stretch_seen=0;
     forever begin
       wait_start();receive_byte(value);
       if(value!==8'hA0)$fatal(1,"sensor expected A0, got %02h",value);
-      ack();receive_byte(value);
-      if(value!==(expect_write?8'h03:8'h02))
-        $fatal(1,"sensor register mismatch expected %02h, got %02h",expect_write?8'h03:8'h02,value);
-      ack();
-      if(expect_write) begin
-        receive_byte(value);
-        if(value!==8'hC3)$fatal(1,"sensor expected write data C3, got %02h",value);
-        ack();wait_stop();expect_write=0;
+      if(nack_next_address) begin
+        // Deliberately withhold the address ACK; the CPU must return I2C_NACK.
+        nack_seen=1;
+        wait_stop();
+      end else if(stretch_next_address) begin
+        // Hold SCL beyond the controller timeout at the address ACK phase.
+        // No STOP is expected because the controller aborts and drops bus_active.
+        stretch_seen=1;
+        scl_drive_low=1;
+        repeat(101_000) @(posedge clk);
+        scl_drive_low=0;
       end else begin
-        wait_start();receive_byte(value);
-        if(value!==8'hA1)$fatal(1,"sensor expected A1, got %02h",value);
-        ack();send_byte(8'h5A);wait_stop();
+        ack();receive_byte(value);
+        if(value!==(expect_write?8'h03:8'h02))
+          $fatal(1,"sensor register mismatch expected %02h, got %02h",expect_write?8'h03:8'h02,value);
+        ack();
+        if(expect_write) begin
+          receive_byte(value);
+          if(value!==8'hC3)$fatal(1,"sensor expected write data C3, got %02h",value);
+          ack();wait_stop();expect_write=0;
+        end else begin
+          wait_start();receive_byte(value);
+          if(value!==8'hA1)$fatal(1,"sensor expected A1, got %02h",value);
+          ack();send_byte(8'h5A);wait_stop();
+        end
       end
     end
   end
@@ -57,12 +83,14 @@ module tb_pc_control;
   logic [7:0] led;
   logic [31:0] pc_debug,retired_count_debug;
   logic trap_debug,i2c_irq_debug,uart_irq_debug,core_irq_debug;
-  wire sensor_sda_drive_low;
   tri1 scl;tri1 sda;
   logic [7:0] tx_bytes[0:23],rx_bytes[0:23];
   integer tx_length,trap_count=0;
   logic [7:0] uart_rx_sample;
-  assign scl=scl_drive_low?1'b0:1'bz;
+  logic nack_next_address=0,stretch_next_address=0;
+  logic sensor_scl_drive_low,sensor_nack_seen,sensor_stretch_seen;
+  wire sensor_sda_drive_low;
+  assign scl=(scl_drive_low||sensor_scl_drive_low)?1'b0:1'bz;
   assign sda=(sda_drive_low||sensor_sda_drive_low)?1'b0:1'bz;
   always #10 clk=~clk;
   always @(posedge clk)if(trap_debug)trap_count=trap_count+1;
@@ -81,7 +109,12 @@ module tb_pc_control;
     .retired_count_debug(retired_count_debug),.trap_debug(trap_debug),
     .i2c_irq_debug(i2c_irq_debug),.uart_irq_debug(uart_irq_debug),.core_irq_debug(core_irq_debug)
   );
-  pc_control_sensor_bfm sensor(.scl(scl),.sda(sda),.sda_drive_low(sensor_sda_drive_low));
+  pc_control_sensor_bfm sensor(
+    .clk(clk),.scl(scl),.sda(sda),
+    .nack_next_address(nack_next_address),.stretch_next_address(stretch_next_address),
+    .scl_drive_low(sensor_scl_drive_low),.sda_drive_low(sensor_sda_drive_low),
+    .nack_seen(sensor_nack_seen),.stretch_seen(sensor_stretch_seen)
+  );
 
   function automatic [15:0] crc_tx(input integer count);
     integer n,b;reg [15:0] c;
@@ -142,6 +175,30 @@ module tb_pc_control;
     expect_response(8'h11,8'h16,1,0,0);
     if(sensor.expect_write!==0)$fatal(1,"PC WRITE_REG BFM did not observe STOP");
 
+    // NACK the next sensor address and verify the framed I2C_NACK response.
+    nack_next_address=1;
+    send_frame(8'h10,8'h18,2,8'h50,8'h02,0,0);
+    wait(sensor_nack_seen);
+    nack_next_address=0;
+    expect_response(8'h10,8'h18,1,3,0);
+    if(scl!==1||sda!==1)$fatal(1,"I2C bus not released after address NACK");
+
+    // Prove that the controller and sensor BFM recover after NACK.
+    send_frame(8'h10,8'h19,2,8'h50,8'h02,0,0);
+    expect_response(8'h10,8'h19,2,0,8'h5A);
+
+    // Stretch SCL through the controller's 100,000-cycle timeout.
+    stretch_next_address=1;
+    send_frame(8'h10,8'h1A,2,8'h50,8'h02,0,0);
+    wait(sensor_stretch_seen);
+    stretch_next_address=0;
+    expect_response(8'h10,8'h1A,1,4,0);
+    if(scl!==1||sda!==1)$fatal(1,"I2C bus not released after controller timeout");
+
+    // The next valid I2C command must still succeed after timeout recovery.
+    send_frame(8'h10,8'h1B,2,8'h50,8'h02,0,0);
+    expect_response(8'h10,8'h1B,2,0,8'h5A);
+
     // Leave a valid-looking request header incomplete, then verify timeout resynchronization.
     send_uart_byte(8'hA5);
     send_uart_byte(8'h5A);
@@ -150,14 +207,14 @@ module tb_pc_control;
     send_uart_byte(8'h55);
     send_uart_byte(8'h03);
     repeat(250_100)@(posedge clk);
-    send_frame(8'h01,8'h17,0,0,0,0,0);
-    expect_response(8'h01,8'h17,1,0,0);
+    send_frame(8'h01,8'h1C,0,0,0,0,0);
+    expect_response(8'h01,8'h1C,1,0,0);
     repeat(10)@(posedge clk);
     if(sensor.expect_write!==0)$fatal(1,"PC WRITE_REG BFM did not observe STOP");
     if(trap_count!=0)$fatal(1,"unexpected trap count %0d",trap_count);
     if(uart_irq_debug!==0||core_irq_debug!==0)$fatal(1,"polling profile unexpectedly asserted IRQ");
     if(scl!==1||sda!==1)$fatal(1,"I2C bus not released after PC request");
-    $display("PASS PC CONTROL: PING/INFO, CRC/length/command rejection, READ_REG=0x5A, WRITE_REG[0x03]=0xC3 ACK/STOP, truncated-frame timeout resynchronization, CRC-checked responses");
+    $display("PASS PC CONTROL: PING/INFO, CRC/length/command rejection, READ_REG/WRITE_REG, I2C_NACK status=3 with recovery, I2C_TIMEOUT status=4 with recovery, truncated-frame resynchronization, CRC-checked responses");
     $finish;
   end
   initial begin #200_000_000;$fatal(1,"PC-control E2E timeout pc=%08h retired=%0d",pc_debug,retired_count_debug);end
