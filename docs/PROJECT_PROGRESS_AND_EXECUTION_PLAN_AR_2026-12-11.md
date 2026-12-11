@@ -1,17 +1,17 @@
 # تقرير الحالة الهندسية ونسبة الإنجاز وخطة الإكمال — RV32IM
 
 **التاريخ:** 11 ديسمبر 2026  
-**مرجع أدلة RTL/CI:** \`f8c6b1117a7f2226f78e0a3d5af4131f2695ad71\` — CI #807، سبع وظائف ناجحة من سبع على هذا الرأس.  
-**فرع العمل:** \`audit/engineering-audit-2026-12-08\`  
-**PR #17:** Draft / Open / Not merged، والقاعدة \`feature/mmio-i2c-controller\` وليست \`main\`.
+**مرجع أدلة RTL/CI:** \`ec3548439ac11a9ecd813671c58856b4c460ea97\` — CI #842، ثماني وظائف تحقق ناجحة؛ وظيفة إصدار الحزمة skipped.  
+**فرع العمل:** \`hardening/hdl-cross-simulator-20261211\`  
+**PR #17:** Draft / Open / Not merged، وهو PR مستقل على فرع audit/engineering-audit-2026-12-08 وقاعدته \`feature/mmio-i2c-controller\` وليست \`main\`.
 
-> هذه نسبة هندسية موزونة للتصميم الرقمي، وليست شهادة اعتماد أو قياساً آلياً للتغطية. نتيجة CI #807 تخص مرجع RTL المذكور؛ commits الأحدث تضيف فحوص Quartus وأدوات الحزم ووثائق، ولا تعني تلقائياً إعادة تشغيل محاكيات HDL على تلك التعديلات. لم يُثبت تشغيل Questa أو Quartus الفعلي في هذه الجولة.
+> هذه نسبة هندسية موزونة للتصميم الرقمي، وليست شهادة اعتماد أو قياساً آلياً للتغطية. نتيجة CI #842 تخص رأس المصدر المذكور، وأعادت تشغيل اختبارات Icarus وVerilator وYosys والتكامل ومرجعيات DII/Sail. فحوص Quartus وQuesta ما زالت ساكنة؛ لم يثبت تشغيل vlog/vsim أو Quartus Analysis & Synthesis/Fitter/TimeQuest فعلياً. لم يُثبت تشغيل Questa أو Quartus الفعلي في هذه الجولة.
 
 ## 1. الملخص التنفيذي
 
-وصل التصميم الرقمي إلى مرحلة متقدمة: نواة RV32IM/Zicsr، Machine-mode traps/interrupts/MRET، I²C وUART عبر MMIO، تكامل النظام، firmware C مبني فعلياً بـGNU RISC-V GCC، وبروتوكول PC-control خضعت لاختبارات رقمية. اجتازت وظائف CI #807 كلّها، بما فيها Icarus، Verilator، Yosys، إثبات Booth CSA المحدود، FPGA demo simulation، DII وSail tandem.
+وصل التصميم الرقمي إلى مرحلة متقدمة: نواة RV32IM/Zicsr، Machine-mode traps/interrupts/MRET، I²C وUART عبر MMIO، تكامل النظام، firmware C مبني فعلياً بـGNU RISC-V GCC، وبروتوكول PC-control خضعت لاختبارات رقمية. اجتازت وظائف التحقق الثماني في CI #842: Icarus، Verilator، Yosys، إثبات Booth CSA المحدود، محاكاة FPGA demo وغلاف DE10-Lite، ومرجعيات DII وSail. وظيفة package-release كانت skipped لأن شرط تشغيلها لا ينطبق على هذا الحدث.
 
-تمت مراجعة نتائج الاختبارات المرفوعة من CI، وإعادة تشغيل فحوص Python وPC-control محلياً. أضيف فاحص ساكن لمشروعي Quartus الاثنين، وتصحيح لمسار تهيئة ROM في QSF المتداخل، وأدوات أرشفة UTF-8 وبناء حزمة ZIP تضم RTL وtestbenches والبرمجيات والوثائق وأدلة CI. لا يُدّعى تشغيل \`vsim/vlog\` أو Quartus Analysis & Synthesis/Fitter/TimeQuest؛ لا توجد WLF أو تقارير Quartus جديدة من تشغيل فعلي.
+تمت مراجعة نتائج CI #842. أضيف فاحص ساكن للمشروعين العامّين ولمشروع DE10-Lite، مع فحص الجهاز و17 تعييناً للأرجل ومعايير I/O وSDC ومصادر RTL وصورة firmware. أضيف اختبار مرشح I2C لرفض نبضات 20ns و40ns واختبار غلاف DE10-Lite، وأعيد تشغيلهما في CI. لا يُدّعى تشغيل \`vsim/vlog\` أو Quartus Analysis & Synthesis/Fitter/TimeQuest؛ لا توجد WLF أو تقارير Quartus جديدة من تشغيل فعلي.
 
 ## 2. النطاق المعتمد
 
@@ -47,7 +47,7 @@
 ### 3.7 التحكم من PC وبرمجيات C
 \`host/rv32pc/\` يحتوي client/protocol. Firmware على المعالج يقبل أوامر محددة ضمن whitelist ويتعامل مع المستشعر عبر I²C MMIO. بروتوكول v1 يستخدم framing وCRC16 CCITT-FALSE؛ CRC لا يوفر مصادقة تشفيرية، ولا يتيح البروتوكول الوصول العشوائي إلى MMIO أو التحكم المباشر في SCL/SDA.
 
-## 4. ما تم اختباره — CI #807
+## 4. ما تم اختباره — CI #842
 
 | المجال | نتيجة الاختبار الموثقة |
 |---|---|
@@ -72,12 +72,12 @@
 | Waveforms | VCD/FST من CI، وفحص تحويل Booth VCD→FST→VCD؛ هذه ليست Questa WLF |
 | independent jobs | Verilator lint، Yosys structural، CSA invariant، FPGA demo، DII وSail reference: نجحت وظائف CI السبعة |
 
-**روابط الأدلة:** [CI #807](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48445295494)، artifact سجل ومحاكاة Icarus رقم \`16354024187\`، ولقطة المكتبة رقم \`16354197152\`.
+**روابط الأدلة:** [CI #807](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48717216793)، artifact سجل ومحاكاة Icarus رقم \`16354024187\`، ولقطة المكتبة رقم \`16354197152\`.
 
 ## 5. حالة Questa وQuartus
 
 ### Questa
-أصلح اعتماد UART المفقود في \`run_integration.do\`، وعُزلت مكتبات الاختبارات الأربعة وأضيفت فحوص PASS/transcript/WLF. static checker اجتاز CI #807. المشغل التجميعي ينفذ أربعة smoke/integration testbenches: I²C unit، CPU/I²C integration، core smoke وFPGA demo. هذا ليس تشغيل الـ29 testbench كلها في Questa؛ التغطية الرقمية الأوسع موجودة في Icarus/CI.
+أصلح اعتماد UART المفقود في \`run_integration.do\`، وعُزلت مكتبات الاختبارات الأربعة وأضيفت فحوص PASS/transcript/WLF. static checker اجتاز CI #807. المشغل التجميعي يتضمن خمسة اختبارات smoke/integration مستقلة: I²C unit، CPU/I²C integration، core smoke وFPGA demo. هذا ليس تشغيل الـ29 testbench كلها في Questa؛ التغطية الرقمية الأوسع موجودة في Icarus/CI.
 
 المتبقي إثباتياً: تشغيل \`vlog\` ثم \`vsim\` و\`run -all\` على بيئة Questa حقيقية، حفظ transcripts، فتح WLF وفحص clock/reset وواجهات I/O والإشارات الداخلية.
 
@@ -88,7 +88,7 @@
 
 تم إضافة top-level \`IMEM_INIT_FILE\` override لمسار صورة ROM في QSF المتداخل، وأداة \`scripts/check_quartus_project.py\` تفحص QPF/QSF/top ومصادر RTL وHEX ومسار parameter في المشروعين. هذا preflight ساكن فقط، وليس دليلاً على أن Quartus قبل الإعداد أو نفذ synthesis.
 
-لا توجد device/pin/I/O-standard/SDC assignments عمداً. لا تشغّل Fitter/TimeQuest/SOF قبل تحديد لوحة وpart number وpinout والجهد وملف SDC. تقارير Quartus التاريخية التي تستهدف Cyclone V لا تُنسب إلى هذه الحزمة ولا إلى MAX 10.
+تمت إضافة هدف DE10-Lite مستقل يحدد الجهاز 10M50DAF484C7G و17 pin assignments ومعايير I/O وملف SDC. فاحص Quartus الساكن يتحقق من ذلك ومن ستة مصادر RTL وصورة firmware. هذا لا يثبت تشغيل Quartus أو نجاح Analysis & Synthesis/Fitter/TimeQuest؛ يجب مراجعة تقارير TimeQuest للمسارات غير المقيدة وإضافة قيود I/O الخارجية وفق مواصفات المستشعر وUSB-UART. لا تعتبر إعدادات QSF/SDC إثباتاً لنجاح Fitter أو TimeQuest أو SOF؛ شغّلها محلياً وراجع unconstrained I/O paths. تقارير Quartus التاريخية التي تستهدف Cyclone V لا تُنسب إلى هذه الحزمة ولا إلى MAX 10.
 
 ## 6. نسبة الإنجاز وطريقة حسابها
 
@@ -116,7 +116,7 @@
 1. على محطة Questa: تحقق من \`vsim -version\`، ثم \`python3 scripts/check_questa_scripts.py\` ثم \`vsim -c -do quartus_simulation/sim/questa/run_all.do\`.
 2. احتفظ بـ\`build/questa_run_all.log\` وملفات logs الأربعة وdriver logs وWLF.
 3. معيار القبول: خروج كل عملية برمز صفر، PASS marker لكل testbench، لا Fatal/Error/assertion failures، وفتح WLF وفحص إشارات الساعة والreset والواجهات.
-4. افتح مشروع Quartus المتداخل ثم المشروع compact في إصدار Quartus المحدد؛ نفذ Analysis & Synthesis واحتفظ بالـreport ونسخة QSF وإصدار الأداة. لا تشغّل Fitter/TimeQuest قبل تحديد الهدف الفيزيائي.
+4. افتح مشروع Quartus المتداخل ثم المشروع compact في إصدار Quartus المحدد؛ نفذ Analysis & Synthesis واحتفظ بالـreport ونسخة QSF وإصدار الأداة. شغّل Fitter وTimeQuest للهدف DE10-Lite المحدد، واحتفظ بالتقارير وإصدار الأداة، وافحص كل التحذيرات وunconstrained I/O paths وclock slack.
 
 ### P1 — تقوية وقرارات التصميم
 1. توثيق capability discovery مع سياسة \`misa=0\` واعتمادها من المشرف.
@@ -126,7 +126,7 @@
 5. مراجعة timeout/recovery وwaveforms للـI²C/UART بعد تشغيل Questa.
 
 ### P2 — FPGA اختياري
-بعد تحديد board/part: pins، clock/reset، I/O standards، voltage، SDC وopen-drain pad wrapper وpull-ups. بعدها Fitter/TimeQuest/SOF وبرمجة اللوحة وقياس I²C/UART مع المستشعر/USB-UART الحقيقي.
+تم إعداد board target والـpinout وSDC والغلاف الرقمي. المتبقي تشغيل Quartus الفعلي ومراجعة Fitter/TimeQuest، ثم بعد نجاح التقارير والتأكد من pull-ups و3.3V levels وUSB-UART المتوافق: برمجة DE10-Lite واختبار I²C/UART مع حساس فعلي. لا توجد حالياً نتائج bring-up مادي.
 
 | البوابة | معيار القبول | المخرج |
 |---|---|---|
@@ -144,5 +144,5 @@
 - Icarus/Verilator/Yosys/DII/Sail هي أدلة على الاختبارات المحددة فقط، وليست RISC-V ACT.
 - CSA formal يثبت invariant جمع مرحلة compressor لا صحة النواة كلها.
 - لا يوجد توقيت FPGA أو formal proof كامل للنواة.
-- CI #807 لم يشغّل Questa ولا Quartus.
+- CI #842 شغّل Icarus/Verilator/Yosys والاختبارات المرجعية ومحاكاة غلاف اللوحة؛ لم يشغّل Questa ولا Quartus.
 - لم يُعدل \`main\` ولم يدمج PR #17.
