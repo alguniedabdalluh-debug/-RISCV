@@ -39,7 +39,7 @@ FILES = [
     "docs/INSTRUCTION_MATRIX_54.csv",
     "docs/VALIDATION_TEST_MATRIX.csv",
     "docs/IMPLEMENTATION_STATUS.md",
-    "docs/VERFICATION_PLAN.md",
+    "docs/VERIFICATION_PLAN.md",
     "docs/VERIFICATION_RESULTS.md",
     "docs/QUESTA_FIX_CLOSEOUT_AR_2026-12-10.md",
     "docs/PROJECT_PROGRESS_AND_EXECUTION_PLAN_AR_2026-12-11.md",
@@ -99,7 +99,7 @@ def build_package(root: Path, output: Path, evidence_dir: Path | None, head_sha:
             archive.write(path, arcname=rel.as_posix())
         archive.writestr("PACKAGE_MANIFEST.json", json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
     digest = hashlib.sha256(output.read_bytes()).hexdigest()
-    output.with_suffix(ut.suffix + ".sha256").write_text(
+    output.with_suffix(output.suffix + ".sha256").write_text(
         f"{digest}  {output.name}\n", encoding="ascii"
     )
     return digest, len(files) + 1
@@ -114,7 +114,7 @@ def main() -> None:
     args = parser.parse_args()
     digest, count = build_package(args.root.resolve(), args.output.resolve(), args.evidence_dir, args.head_sha)
     print(f"PASS Quartus/Questa package: {count} files")
-    print(f"SHA256 {digest}  args.output.resolve()}")
+    print(f"SHA256 {digest}  {args.output.resolve()}")
 
 
 if __name__ == "__main__":
