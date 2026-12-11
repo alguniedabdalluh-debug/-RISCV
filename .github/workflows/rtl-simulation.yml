@@ -587,7 +587,7 @@ jobs:
           timeout 60s build/verilator_uart/Vtb_uart_mmio | tee build/verilator-uart.log
       - name: Build I2C MMIO regression with Verilator
         run: |
-          verilator --binary --timing -Wno-fatal --top-module tb_i2c_master_mmio \
+          verilator --binary --timing --trace -Wno-fatal --top-module tb_i2c_master_mmio \
             --Mdir build/verilator_i2c \
             rtl/i2c_master_mmio.sv tb/tb_i2c_master_mmio.sv
       - name: Run I2C MMIO regression with Verilator
