@@ -1,17 +1,21 @@
 # أحدث لقطة حالة — 11 ديسمبر 2026
 
-- فرع التدقيق الحالي: \`audit/engineering-audit-2026-12-08\` — رأس التحديث الوثائقي والحزمي الحالي \`8e6fcd3bd3554d90bc561a0aaa37aa80a1fedc75\`.
-- مرجع أدلة RTL/المحاكاة الرقمية: \`f8c6b1117a7f2226f78e0a3d5af4131f2695ad71\`، CI #807: سبع وظائف ناجحة من سبع، بما فيها Icarus وVerilator وYosys وCSA invariant وDII/Sail وFPGA demo.
-- مصفوفة ISA: 54 مدخلاً (40 RV32I بما فيها FENCE + 8 RV32M + 6 Zicsr). مكتبة المشروع: 13 ملفاً مطلوباً و121 صف تحقق.
-- أضيف فاحص ساكن لمشروعي Quartus، ومسار top-level \`IMEM_INIT_FILE\` لصورة ROM في المشروع المتداخل، وأدوات أرشفة ZIP تحتفظ بأسماء UTF-8 وتختبر ثبات البناء.
-- أضيف workflow لبناء حزمة إصدار من نفس تشغيل CI بعد نجاح كل وظائف التحقق، مع سجلات Icarus وموجاته وmanifest وSHA-256.
-- تقدير إكمال التصميم الرقمي الموزون: **92.3%**؛ المنهجية التفصيلية في \`docs/PROJECT_PROGRESS_AND_EXECUTION_PLAN_AR_2026-12-11.md\`.
-- **لم يثبت تشغيل Questa الفعلي أو Quartus Analysis & Synthesis/Fitter/TimeQuest** في هذه اللقطة. نتائج Icarus/VCD/FST ليست Questa/WLF.
-- \`main\` لم يُستهدف بأي commit في هذه المهمة؛ وPR #17 بقي Draft/Open/Not merged وقاعدته ليست \`main\`.
+- فرع العمل: hardening/trap-illegal-mei-priority-20261211.
+- رأس التصحيحات والمراجعة: 1fd346bddd62a7ff02ebc93db3e745d23843421d.
+- آخر تحقق رقمي كامل: CI #876، 9/9 وظائف ناجحة على SHA 31a9644c49ca0c24abbd63ba56a93abfb44eae26.
+- شمل Icarus وVerilator وYosys وFormal وDII/Sail وFPGA demo وDE10 wrapper وحزمة الإصدار.
+- إصلاح سباق أخذ عينة UART IRQ في testbench؛ دون تغيير RTL لمعالجة السباق.
+- مزامنة خمس نسخ RTL/testbench في المكتبة العربية وإضافة فحص byte-for-byte.
+- إحكام مهلة SerialClient للقراءة والكتابة؛ Python محلياً 17/17، وينتظر الرأس الحالي CI.
+- مصفوفة ISA ثابتة عند 54 مدخلاً؛ مصفوفة التحقق 123 سجلاً.
+- لم يثبت تشغيل Questa vlog/vsim أو Quartus Analysis & Synthesis/Fitter/TimeQuest. لا يوجد إثبات مادي للوحة أو الحساس.
+- main لم يتغير. PR #17 ما زال Draft/Open/Not merged وقاعدته feature/mmio-i2c-controller.
 
-[تقرير التقدم والخطة التفصيلية](../docs/PROJECT_PROGRESS_AND_EXECUTION_PLAN_AR_2026-12-11.md) · [CI #807](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48445295494)
+[التقرير الهندسي التفصيلي](../docs/DEEP_AUDIT_2026-12-11.md) · [CI #876](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48741680206)
 
 > الأقسام الأقدم أدناه تاريخية؛ اعتمد هذه اللقطة والتقرير المؤرخ 11 ديسمبر 2026 عند التعارض.
+
+
 
 ---
 
@@ -28,6 +32,10 @@
 - سجل Icarus في CI #760 يؤكد PASS FENCE وUART MMIO وCPU/MMIO/I²C/الحساس/المقاطعة وCPU UART polling، وبرامج GCC C الثلاثة G1/G2/G3، واختبار تزامن external+I²C+UART RX.
 - طلب PR #17 ما زال Draft وغير مدمج؛ لا تنسب هذا الرأس إلى `main`.
 - مصفوفة ISA: **54 مدخلاً** = 40 RV32I (تشمل FENCE) + 8 RV32M + 6 Zicsr. MRET خارج العد، وFENCE.I غير مدعوم لأنه من Zifencei.
+
+## تقرير المراجعة الهندسية الحالي
+
+التقرير التفصيلي المؤرخ 11 ديسمبر 2026: [DEEP_AUDIT_2026-12-11.md](../docs/DEEP_AUDIT_2026-12-11.md). يتضمن نتائج CI #876، العيوب المصححة، اختبارات Python المحلية، وما ينتظر CI #877.
 
 ## فهرس المكتبة
 

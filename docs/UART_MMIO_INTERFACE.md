@@ -1,9 +1,9 @@
 # UART MMIO Peripheral — Interface and Verification Specification
-**Status date:** 8 December 2026  
+**Status date:** 11 December 2026  
 **RTL:** `rtl/uart_mmio.sv`  
 **Unit test:** `tb/tb_uart_mmio.sv`  
 **Top integration:** `rtl/rv32_mmio_i2c_demo_top.sv`  
-**Latest full-system checkpoint:** CI #749, tested SHA `db08937aac2aa71e05133dd114a162e7bba3ad66` (run `48014136690`, 7/7 PASS).
+**Latest full-system checkpoint:** CI #876, tested SHA `31a9644c49ca0c24abbd63ba56a93abfb44eae26` (run `48741680206`, 9/9 PASS).
 
 ## 1. Scope and verified boundary
 
@@ -197,3 +197,14 @@ The full [CI #800 run](https://github.com/alguniedabdalluh-debug/-RISCV/actions/
 The same run passed CPU UART polling, simultaneous external/I²C/UART RX service, and the GNU RISC-V GCC UART Machine-ISR application: RX/TX_DONE/framing/overrun/config/TX-overrun causes, DATA read-clear, sticky W1C, seven Machine traps and 17 UART TX bytes. This supersedes the earlier RX-ISR-only historical status. Full Icarus log artifact: `16325765932`; GCC UART ISR evidence: `16325470773`.
 
 This is RTL simulation with serial BFM, not a physical USB-to-UART link. It does not prove short external IRQ pulse capture or event FIFO.
+
+
+## 14. Back-to-back RX and mid-frame reset hardening — CI #876 (11 December 2026)
+
+[CI #876](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48741680206) completed 9/9 jobs on exact SHA 31a9644c49ca0c24abbd63ba56a93abfb44eae26.
+
+The UART unit regression passed in both Icarus and Verilator, including two back-to-back 8N1 RX frames 0x96 then 0x69 with exactly one stop bit and no extra idle gap; RX_VALID/IRQ clear and re-arm; reset during a partial RX frame with no phantom byte followed by valid RX 0x6D; reset during TX_BUSY with idle-high TX and no false TX_DONE followed by valid TX 0x96. Existing 8N1, overrun retention, framing recovery, glitch rejection, busy TX rejection, BAUD_DIV and IRQ/W1C checks remained passing.
+
+CI #875 failed at the immediate IRQ sample after RX_VALID changed. The captured VCD showed rx_valid and its derived continuous irq changing at the same timestamp 24595000. The testbench resumed after the nonblocking assignment but before the continuous expression settled in Icarus. A 1 ns sampling delay after each RX_VALID wait fixed the simulator scheduling race. No UART RTL change was made for this issue. CI #876 confirms the test passes in both simulators.
+
+The same run passed the GCC bare-metal UART Machine ISR, concurrent external/I2C/UART source service, PC-control RTL end-to-end regression and remaining CI jobs. These are digital BFM results, not physical USB-UART or sensor bring-up.

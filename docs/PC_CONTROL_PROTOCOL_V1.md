@@ -105,3 +105,12 @@ The PC-control stack passed on exact tested head `98a3fa941a988ce31aee968a8a981a
 - Parser robustness: a partial request is discarded after the 250,000-cycle inter-byte timeout; the following PING is parsed and its response passes sequence/status/CRC checks.
 
 Icarus prints `PASS PC CONTROL`. Evidence package `rv32im-pc-control-evidence`: artifact ID `16323672747`. This proves the host client at FakeSerial/unit level and the CPU/UART/I²C data path in RTL simulation. It does **not** prove an actual PC/USB-to-UART cable, physical sensor, or FPGA board deployment.
+
+
+## 11. SerialClient deadline hardening — commit 1fd346b (11 December 2026)
+
+The deeper host-library audit found that a request timeout did not bound pySerial calls when the serial port used blocking defaults (timeout=None or write_timeout=None). The CLI configured finite values, but direct users of SerialClient were not protected. The corrected implementation validates a finite positive timeout, starts the deadline before the write, temporarily limits both write_timeout and read timeout to the remaining budget, restores the caller's original settings in a finally block, and avoids busy spinning when a non-blocking read returns no data.
+
+New tests cover blocking read, blocking write and rejection of zero, negative, infinite and NaN timeout arguments. Local Python verification passes 17/17 (12 SerialClient cases plus five protocol tests). This update is pending exact-head CI #877 and must not be represented as a CI PASS before that run succeeds.
+
+The latest prior full-system digital evidence is [CI #876](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48741680206), successful 9/9 on exact SHA 31a9644c49ca0c24abbd63ba56a93abfb44eae26. It covers the CPU/UART/I2C BFM path, not a physical USB-UART connection or real sensor.
