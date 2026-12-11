@@ -79,15 +79,15 @@ module tb_top;
   imem[33]={20'h12345,5'd29,7'b0110111}; // LUI
   imem[34]={20'h00001,5'd30,7'b0010111}; // AUIPC
   imem[35]={20'h00002,5'd24,7'b0110111}; // LUI x24,0x2 -> 0x2000
-  imem[36]=I(12'h800,24,3'b000,24,7'b0010011); // ADDI x24,x24,-2048 -> 0x1800
-  imem[37]=I(12'h300,24,3'b001,0,7'b1110011); // CSRRW x0,mstatus,x24
-  imem[38]=I(12'h300,0,3'b010,31,7'b1110011); // CSRRS x31,mstatus,x0
-  imem[39]=I(12'h340,1,3'b001,0,7'b1110011); // CSRRW mscratch,x1
-  imem[40]=I(12'h340,0,3'b010,2,7'b1110011); // CSRRS x2,mscratch,x0
-  imem[41]=I(12'h340,2,3'b011,3,7'b1110011); // CSRRC x3,mscratch,x2
-  imem[42]=I(12'h340,5,3'b101,4,7'b1110011); // CSRRWI x4,mscratch,5
-  imem[43]=I(12'h340,2,3'b110,5,7'b1110011); // CSRRSI x5,mscratch,2
-  imem[44]=I(12'h340,1,3'b111,6,7'b1110011); // CSRRCI x6,mscratch,1
+  imem[36]=I(32'h00000800,24,3'b000,24,7'b0010011); // ADDI x24,x24,-2048 -> 0x1800
+  imem[37]=I(32'h00000300,24,3'b001,0,7'b1110011); // CSRRW x0,mstatus,x24
+  imem[38]=I(32'h00000300,0,3'b010,31,7'b1110011); // CSRRS x31,mstatus,x0
+  imem[39]=I(32'h00000340,1,3'b001,0,7'b1110011); // CSRRW mscratch,x1
+  imem[40]=I(32'h00000340,0,3'b010,2,7'b1110011); // CSRRS x2,mscratch,x0
+  imem[41]=I(32'h00000340,2,3'b011,3,7'b1110011); // CSRRC x3,mscratch,x2
+  imem[42]=I(32'h00000340,5,3'b101,4,7'b1110011); // CSRRWI x4,mscratch,5
+  imem[43]=I(32'h00000340,2,3'b110,5,7'b1110011); // CSRRSI x5,mscratch,2
+  imem[44]=I(32'h00000340,1,3'b111,6,7'b1110011); // CSRRCI x6,mscratch,1
   #12 reset_n=1;
   repeat(35) @(posedge clk);
   #1;
