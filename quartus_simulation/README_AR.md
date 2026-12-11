@@ -99,3 +99,5 @@ https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47953609231
 - لا يوجد ادعاء بتشغيل Quartus أو نجاح Fitter/TimeQuest أو برمجة لوحة حقيقية. يلزم فحص تقارير Quartus على جهاز المستخدم، خصوصًا unconstrained I/O paths وpull-ups الخارجية.
 
 ملاحظة مرجعية: عند ساعة DE10-Lite البالغة 50MHz يستخدم مرشح SDA/SCL أربع عينات متتالية (80ns) لضمان رفض النبضات الأقصر من 50ns، وفق متطلب tSP لوضع Fast-mode في NXP UM10204. اختبار هذا المرشح مستقل ويعمل في Icarus وVerilator.
+
+فاحص ما قبل Quartus يتحقق الآن من المشروعين العامّين ومن مشروع DE10-Lite المستهدف: رقم الجهاز، 17 تعيينًا للأرجل، معايير I/O، مسار SDC، مصادر RTL وصورة firmware، بالإضافة إلى وجود سمات مزامنة CDC ومرشح I2C الرقمي.
