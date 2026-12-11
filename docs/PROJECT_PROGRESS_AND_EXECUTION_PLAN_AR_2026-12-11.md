@@ -1,17 +1,17 @@
 # تقرير الحالة الهندسية ونسبة الإنجاز وخطة الإكمال — RV32IM
 
 **التاريخ:** 11 ديسمبر 2026  
-**مرجع أدلة RTL/CI:** \`5bbb9de16d19884f1bc564e4c94a9d59a89d8929\` — CI #852، ثماني وظائف تحقق ناجحة؛ وظيفة إصدار الحزمة skipped.  
+**مرجع أدلة RTL/CI:** \`7096755fcf20a8c6c6ba3ae8d95d46f3d2b1c910\` — CI #853، ثماني وظائف تحقق ناجحة ووظيفة package-release ناجحة.  
 **فرع العمل:** \`hardening/hdl-cross-simulator-20261211\`  
 **PR #17:** Draft / Open / Not merged، وهو PR مستقل على فرع audit/engineering-audit-2026-12-08 وقاعدته \`feature/mmio-i2c-controller\` وليست \`main\`.
 
-> هذه نسبة هندسية موزونة للتصميم الرقمي، وليست شهادة اعتماد أو قياساً آلياً للتغطية. نتيجة CI #852 تخص رأس المصدر المذكور، وأعادت تشغيل اختبارات Icarus وVerilator وYosys والتكامل ومرجعيات DII/Sail. فحوص Quartus وQuesta ما زالت ساكنة؛ لم يثبت تشغيل vlog/vsim أو Quartus Analysis & Synthesis/Fitter/TimeQuest فعلياً.
+> هذه نسبة هندسية موزونة للتصميم الرقمي، وليست شهادة اعتماد أو قياساً آلياً للتغطية. نتيجة CI #853 تخص رأس المصدر المذكور، وأعادت تشغيل اختبارات Icarus وVerilator وYosys والتكامل ومرجعيات DII/Sail. فحوص Quartus وQuesta ما زالت ساكنة؛ لم يثبت تشغيل vlog/vsim أو Quartus Analysis & Synthesis/Fitter/TimeQuest فعلياً.
 
 ## 1. الملخص التنفيذي
 
-وصل التصميم الرقمي إلى مرحلة متقدمة: نواة RV32IM/Zicsr، Machine-mode traps/interrupts/MRET، I²C وUART عبر MMIO، تكامل النظام، firmware C مبني فعلياً بـGNU RISC-V GCC، وبروتوكول PC-control خضعت لاختبارات رقمية. اجتازت وظائف التحقق الثماني في CI #852: Icarus، Verilator، Yosys، إثبات Booth CSA المحدود، محاكاة FPGA demo وغلاف DE10-Lite، ومرجعيات DII وSail. وظيفة package-release كانت skipped لأن شرط تشغيلها لا ينطبق على هذا الحدث.
+وصل التصميم الرقمي إلى مرحلة متقدمة: نواة RV32IM/Zicsr، Machine-mode traps/interrupts/MRET، I²C وUART عبر MMIO، تكامل النظام، firmware C مبني فعلياً بـGNU RISC-V GCC، وبروتوكول PC-control خضعت لاختبارات رقمية. اجتازت وظائف التحقق الثماني في CI #853: Icarus، Verilator، Yosys، إثبات Booth CSA المحدود، محاكاة FPGA demo وغلاف DE10-Lite، ومرجعيات DII وSail. وظيفة package-release نجحت بعد تفعيلها على فروع hardening/*.
 
-تمت مراجعة نتائج CI #852. أضيف فاحص ساكن للمشروعين العامّين ولمشروع DE10-Lite، مع فحص الجهاز و17 تعييناً للأرجل ومعايير I/O وSDC ومصادر RTL وصورة firmware. أضيف اختبار مرشح I2C لرفض نبضات 20ns و40ns واختبار غلاف DE10-Lite، وأعيد تشغيلهما في CI. لا يُدّعى تشغيل \`vsim/vlog\` أو Quartus Analysis & Synthesis/Fitter/TimeQuest؛ لا توجد WLF أو تقارير Quartus جديدة من تشغيل فعلي.
+تمت مراجعة نتائج CI #853. أضيف فاحص ساكن للمشروعين العامّين ولمشروع DE10-Lite، مع فحص الجهاز و17 تعييناً للأرجل ومعايير I/O وSDC ومصادر RTL وصورة firmware. أضيف اختبار مرشح I2C لرفض نبضات 20ns و40ns واختبار غلاف DE10-Lite، وأعيد تشغيلهما في CI. لا يُدّعى تشغيل \`vsim/vlog\` أو Quartus Analysis & Synthesis/Fitter/TimeQuest؛ لا توجد WLF أو تقارير Quartus جديدة من تشغيل فعلي.
 
 ## 2. النطاق المعتمد
 
@@ -51,7 +51,7 @@
 ### 3.7 التحكم من PC وبرمجيات C
 \`host/rv32pc/\` يحتوي client/protocol. Firmware على المعالج يقبل أوامر محددة ضمن whitelist ويتعامل مع المستشعر عبر I²C MMIO. بروتوكول v1 يستخدم framing وCRC16 CCITT-FALSE؛ CRC لا يوفر مصادقة تشفيرية، ولا يتيح البروتوكول الوصول العشوائي إلى MMIO أو التحكم المباشر في SCL/SDA.
 
-## 4. ما تم اختباره — CI #852
+## 4. ما تم اختباره — CI #853
 
 | المجال | نتيجة الاختبار الموثقة |
 |---|---|
@@ -78,12 +78,14 @@
 | Waveforms | VCD/FST من CI، وفحص تحويل Booth VCD→FST→VCD؛ هذه ليست Questa WLF |
 | independent jobs | Verilator lint، Yosys structural، CSA invariant، FPGA demo، DII وSail reference: نجحت وظائف التحقق الثماني |
 
-**روابط الأدلة:** [CI #852](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48719296527)، artifact سجل ومحاكاة Icarus رقم \`16489215135\`، ولقطة المكتبة رقم \`16488133661\`.
+**روابط الأدلة:** [CI #853](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48720524749)، [حزمة Quartus/Questa (222 ملفاً)](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48720524749/artifacts/16490122875)، [Icarus simulation log](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48720524749/artifacts/16490067404)، [Verilator evidence](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48720524749/artifacts/16489577819)، [DE10-Lite wrapper evidence](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48720524749/artifacts/16489947098)، [Sail reference log](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48720524749/artifacts/16490840206)، و[project library snapshot](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48720524749/artifacts/16490057527).
+
+**حزمة الإصدار:** `RV32IM_QUARTUS_QUESTA_CI_7096755fcf20a8c6c6ba3ae8d95d46f3d2b1c910.zip`، 222 ملفاً، SHA-256: `d7520d1863a84804b60e8dcb01cf96ed3d3b2a563f19424e93dc37d73feef3bb`. ملف SHA-256 مرفق داخل Artifact نفسه. الحزمة تضم ملفات RTL وtestbench وfirmware وملفات Questa وQuartus وقيود DE10-Lite وأدلة Icarus والمكتبة. لا تعني الحزمة أن Questa أو Quartus شُغّلا فعلياً.
 
 ## 5. حالة Questa وQuartus
 
 ### Questa
-أصلح اعتماد UART المفقود في \`run_integration.do\`، وعُزلت مكتبات اختبارات Questa الخمسة وأضيفت فحوص PASS/transcript/WLF. static checker اجتاز CI #852 (6 ملفات DO، مع إغلاق اعتماديات RTL وtestbench والـfirmware). المشغل التجميعي يتضمن خمسة اختبارات smoke/integration مستقلة: I²C unit، I²C input filter، CPU/I²C integration، core smoke وFPGA demo. وهذا لا يعني تشغيل جميع testbenches في Questa؛ التغطية الرقمية الأوسع موجودة في Icarus/CI.
+أصلح اعتماد UART المفقود في \`run_integration.do\`، وعُزلت مكتبات اختبارات Questa الخمسة وأضيفت فحوص PASS/transcript/WLF. static checker اجتاز CI #853 (6 ملفات DO، مع إغلاق اعتماديات RTL وtestbench والـfirmware). المشغل التجميعي يتضمن خمسة اختبارات smoke/integration مستقلة: I²C unit، I²C input filter، CPU/I²C integration، core smoke وFPGA demo. وهذا لا يعني تشغيل جميع testbenches في Questa؛ التغطية الرقمية الأوسع موجودة في Icarus/CI.
 
 المتبقي إثباتياً: تشغيل \`vlog\` ثم \`vsim\` و\`run -all\` على بيئة Questa حقيقية، حفظ transcripts، فتح WLF وفحص clock/reset وواجهات I/O والإشارات الداخلية.
 
@@ -150,5 +152,5 @@
 - Icarus/Verilator/Yosys/DII/Sail هي أدلة على الاختبارات المحددة فقط، وليست RISC-V ACT.
 - CSA formal يثبت invariant جمع مرحلة compressor لا صحة النواة كلها.
 - لا يوجد توقيت FPGA أو formal proof كامل للنواة.
-- CI #852 شغّل Icarus/Verilator/Yosys والاختبارات المرجعية ومحاكاة غلاف اللوحة؛ لم يشغّل Questa ولا Quartus.
+- CI #853 شغّل Icarus/Verilator/Yosys والاختبارات المرجعية ومحاكاة غلاف اللوحة؛ لم يشغّل Questa ولا Quartus.
 - لم يُعدل \`main\` ولم يدمج PR #17.
