@@ -46,6 +46,7 @@ class PackageBuilderTests(unittest.TestCase):
             (root / "formal" / "proof.sv").write_text("module proof; endmodule", encoding="utf-8")
             (root / "constraints" / "DE10_LITE.sdc").write_text("create_clock -period 20.000", encoding="utf-8")
             (root / "مشروع RISC" / "README.md").write_text("توثيق", encoding="utf-8")
+            (root / "docs" / "DEEP_AUDIT_2026-12-11.md").write_text("تقرير التدقيق", encoding="utf-8")
             for rel in [
                 "scripts/check_instruction_matrix.py", "scripts/check_risc_library.py", "scripts/check_questa_scripts.py",
                 "scripts/check_quartus_project.py", "scripts/check_rv32_baremetal_image.py", "scripts/check_pc_control_image.py",
@@ -58,6 +59,7 @@ class PackageBuilderTests(unittest.TestCase):
                 "docs/ADR-003_COMPACT_ASYNC_LOGIC_MEMORIES.md", "docs/INSTRUCTION_MATRIX_54.csv", "docs/VALIDATION_TEST_MATRIX.csv",
                 "docs/IMPLEMENTATION_STATUS.md", "docs/VERIFICATION_PLAN.md", "docs/VERIFICATION_RESULTS.md",
                 "docs/QUESTA_FIX_CLOSEOUT_AR_2026-12-10.md", "docs/PROJECT_PROGRESS_AND_EXECUTION_PLAN_AR_2026-12-11.md",
+                "docs/DEEP_AUDIT_2026-12-11.md",
                 "docs/superpowers/specs/2026-12-11-quartus-questa-package.md", "docs/superpowers/plans/2026-12-11-rv32im-package-and-validation.md",
                 "host/README.md", "host/rv32pc/__init__.py", "host/rv32pc/client.py", "host/rv32pc/cli.py", "host/rv32pc/protocol.py",
                 "tests/pc_control/test_client.py", "tests/pc_control/test_protocol.py",
@@ -79,6 +81,7 @@ class PackageBuilderTests(unittest.TestCase):
                 self.assertIn("مشروع RISC/README.md", names)
                 self.assertIn("CI_EVIDENCE/uart_mmio.log", names)
                 self.assertIn("PACKAGE_MANIFEST.json", names)
+                self.assertIn("docs/DEEP_AUDIT_2026-12-11.md", names)
                 self.assertIn("RISCV_DE10_LITE.qpf", names)
                 self.assertIn("RISCV_DE10_LITE.qsf", names)
                 self.assertIn("constraints/DE10_LITE.sdc", names)

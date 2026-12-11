@@ -44,6 +44,7 @@ FILES = [
     "docs/VERIFICATION_RESULTS.md",
     "docs/QUESTA_FIX_CLOSEOUT_AR_2026-12-10.md",
     "docs/PROJECT_PROGRESS_AND_EXECUTION_PLAN_AR_2026-12-11.md",
+    "docs/DEEP_AUDIT_2026-12-11.md",
     "docs/superpowers/specs/2026-12-11-quartus-questa-package.md",
     "docs/superpowers/plans/2026-12-11-rv32im-package-and-validation.md",
     "host/README.md",

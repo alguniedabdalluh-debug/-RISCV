@@ -1,70 +1,49 @@
 # التدقيق الهندسي الشامل RV32IM — 11 ديسمبر 2026
 
-## نطاق المراجعة
-المستودع: alguniedabdalluh-debug/-RISCV
-فرع العمل: hardening/trap-illegal-mei-priority-20261211
-رأس التعديلات: 1fd346bddd62a7ff02ebc93db3e745d23843421d
-آخر CI مكتمل: #876، تسع وظائف ناجحة من تسع على SHA 31a9644c49ca0c24abbd63ba56a93abfb44eae26.
+## مرجعية التدقيق
+- الفرع: hardening/trap-illegal-mei-priority-20261211
+- الرأس الذي اجتاز CI: 44e3cbd0af9bbe40a9809b1f221884fcf65e176a
+- CI #878: 9/9 وظائف ناجحة؛ التشغيل 48744339468.
+- حزمة Quartus/Questa: Artifact 16500669059، SHA-256 للأرشيف الداخلي 43884a81c896da6c55e7d4f2082a1e040ab42b47b9b72d33a724d1e168489270.
+- main بقي عند 3ebd421cc42d95a366114b762c5703d357612b34.
+- PR #17 بقي Draft/Open/Not merged وقاعدته feature/mmio-i2c-controller.
 
-هذا التدقيق يخص RV32IM بعرض 32 بت فقط. مصفوفة ISA المعتمدة ما زالت 54 مدخلاً: 40 RV32I بما فيها FENCE، و8 RV32M، و6 Zicsr. MRET مسار privileged إضافي خارج العد، وFENCE.I خارج النطاق. لا يخلط هذا العمل بمشروع CPU16 المنفصل.
+هذا التدقيق خاص بمشروع RV32IM بعرض 32 بت، ولا يخلطه بمشروع CPU16 المنفصل. مصفوفة ISA المعتمدة 54 مدخلاً: 40 RV32I بما فيها FENCE، و8 RV32M، و6 Zicsr. MRET خارج العد وFENCE.I خارج النطاق.
 
-## الخلاصة التنفيذية
-راجعت ملفات RTL الأساسية، top-level، UART وI2C وBooth، testbenches الرئيسة، firmware C، PC-control client/protocol، سكربتات البناء والتحقق، مصفوفات ISA والاختبارات، مشاريع Quartus وقيود DE10-Lite وسكربتات Questa، إضافة إلى سجلات وأرشيف CI #876. لم يظهر في هذه الجولة عيب RTL وظيفي جديد مثبت يستدعي تغييرات تخمينية في النواة أو I2C أو Booth. ثبتت ثلاثة عيوب في testbench وتسليم المكتبة وطبقة PC-client، وعولجت.
+## الخلاصة
+تمت مراجعة RTL الأساسية وtop-level وUART وI2C وBooth وtestbenches وFirmware C/Assembly وPC-control client/protocol وسكربتات البناء والتحقق ومصفوفات ISA والتحقق ومشاريع Quartus وقيود DE10-Lite وسكربتات Questa وسجلات CI #876 و#878. لم يظهر عيب RTL وظيفي جديد مثبت يستدعي تعديلاً تخمينياً للنواة أو I2C أو Booth.
 
 ## العيوب المؤكدة والإصلاحات
+1. سباق أخذ عينة UART IRQ في testbench: أضيف تأخير عينة 1 ns بعد RX_VALID لتفادي sampling قبل استقرار continuous IRQ في Icarus. لا تغيير RTL لهذا الإصلاح. CI #876 و#878 أثبتا نجاح UART في Icarus وVerilator.
+2. اختلاف نسخ RTL/testbench في المكتبة العربية: تمت مزامنة خمس نسخ، وأضيف byte-for-byte guard. CI #878 أكد تطابق النسخ الخمس.
+3. مهلة SerialClient: أصبحت deadline واحدة تشمل write/read مع استعادة timeout settings في finally، ورفض timeout غير الموجبة وغير المحدودة، ومنع busy-spin. CI #878 اجتاز 17/17 اختبار Host/Protocol بما فيها blocking read/write.
+4. نقص تقرير التدقيق في حزمة ZIP: فحص artifact CI #878 كشف أن README المكتبة يشير إلى docs/DEEP_AUDIT_2026-12-11.md لكن package builder لم يكن يدرجه. أضيف الملف إلى قائمة package builder واختبار regression يفرض وجوده. يجب أن تجتاز هذه المعالجة CI التالي قبل اعتماد حزمة إصدار جديدة.
 
-### 1. سباق أخذ عينة UART IRQ بين المحاكيات — أُصلح واختُبر
-فشل CI #875 في tb/tb_uart_mmio.sv عند فحص IRQ فور انتظار rx_valid. أظهر VCD أن rx_valid وirq ارتفعتا عند timestamp 24595000. السبب أن testbench استأنف بعد تحديث NBA وقبل استقرار continuous assignment في Icarus. أضيف تأخير عينة 1 ns بعد كل انتظار RX_VALID. لم يتغير RTL. CI #876 نجح 9/9، واختبار UART اجتاز Icarus وVerilator.
+## مراجعة الوحدات
+- Core RV32IM/Zicsr: decode والتحكم وALU والفروع والقفز وload/store وbyte lanes والمحاذاة وCSR write-intent/read-only والعدادات وtrap entry وMRET وأولوية synchronous exception على MEI. تغطي الاختبارات illegal instruction وECALL وEBREAK وCSR/fetch/load/store faults والمحاذاة وMRET. سياسة misa=0 لا توفر وحدها آلية platform capability discovery؛ هذا القبول لا يزال مفتوحاً.
+- RV32M/Booth: 401,024 مقارنة signedness لوحدة Booth و100,000 حالة full-core عبر العمليات الثماني، مع Yosys وformal CSA invariant محدود. هذا ليس formal proof كاملاً.
+- I2C: START وRepeated START وSTOP و7-bit address وREAD/WRITE وACK/NACK وclock stretching وtimeout/recovery وIRQ/W1C وreset وseeded writes وspike filter. لا إثبات multi-master arbitration أو حساس فعلي.
+- UART: 8N1 وLSB-first وread-clear وoverrun/framing recovery وglitch rejection وbusy TX وBAUD_DIV وIRQ/W1C وback-to-back RX وreset mid-frame. GCC C Machine ISR لحالات RX/TX_DONE/errors اجتاز.
+- Top-level: MMIO decode وbyte strobes وfault path وتجميع ext_irq/i2c_irq/uart_irq ومسارات reset وIMEM/DMEM. المقاطعة level-sensitive؛ لا إثبات التقاط النبضات القصيرة أو event FIFO.
+- PC-control: CI #878 أثبت PING/INFO ورفض CRC/length/command غير الصحيح وREAD_REG/WRITE_REG وNACK/TIMEOUT recovery وtruncated-frame resynchronization وCRC-checked replies باستخدام Sensor BFM. لا إثبات USB-UART أو sensor مادي.
 
-### 2. اختلاف نسخ RTL/testbench داخل المكتبة العربية — أُصلح محلياً وعلى الفرع، CI ينتظر
-كانت نسخ 03_RTL_والتنفيذ متقادمة ولا تطابق المصدر الجذري في UART MMIO وtop التكامل وtestbench التكامل وtestbench UART؛ كما كانت نسخة BFM المنفصلة غائبة. تمت مزامنة خمسة ملفات: rv32_mmio_i2c_demo_top.sv وuart_mmio.sv وi2c_sensor_register_bfm.sv وtb_rv32_mmio_i2c_demo_top.sv وtb_uart_mmio.sv. أضيف فحص byte-for-byte إلى scripts/check_risc_library.py. اختبار محلي أكد تطابق النسخ الخمس. هذه الإضافة تنتظر CI على الرأس 1fd346b.
+## نتائج CI #878
+Icarus وVerilator وYosys وFormal CSA invariant وDII/Sail وFPGA demo وDE10-Lite wrapper نجحت. Icarus نفّذ core/CSR/trap/RV32I/RV32M/FENCE/UART/I2C/CPU integration/GCC C/PC-control end-to-end. Host tests 17/17. Package release نجح لكن كشف نقص ملف التدقيق المذكور أعلاه، ويجري إصلاحه في المصدر.
 
-### 3. مهلة SerialClient لا تشمل عمليات serial.read/write الحاجبة — أُصلح واختُبر محلياً، CI ينتظر
-كانت المهلة تبدأ بعد serial.write ولا تضع حدوداً فعلية على serial.read؛ لذلك يمكن أن يحجب pySerial إلى ما لا نهاية عند timeout=None. إعداد CLI كان يحد المشكلة لكنه لا يحمي مستخدم المكتبة مباشرة. أصبح deadline يبدأ قبل الكتابة، وتضبط مؤقتاً read timeout وwrite timeout بما لا يتجاوز الزمن المتبقي، ثم تستعاد إعدادات المنفذ الأصلية داخل finally. رُفضت timeout غير الموجبة أو غير المحدودة، وأضيف تأخير قصير عند القراءة non-blocking الفارغة لمنع busy-spin. أضيفت اختبارات حجب القراءة والكتابة واختبار 0 والسالب وinf وNaN. النتيجة المحلية 17/17 PASS، وCI على الرأس الحالي مطلوب.
+## مصفوفة التحقق
+123 سجل تحقق غير فارغ. الصفان 119 و120 PASS على CI #876. الصف 106 PC-HOST-CONTROL والصفوف 113 و121 و122 PASS على CI #878. صفوف Quartus synthesis/Fitter/TimeQuest لم تصبح PASS.
 
-## مراجعة التصميم حسب الوحدة
-
-### RV32IM/Zicsr core
-راجعت decode والتحكم، ALU والفروع والقفز، load/store وbyte lanes والمحاذاة، CSR write-intent/read-only، machine counters، trap entry وMRET، وأولوية synchronous exception على MEI. تغطي الاختبارات illegal instruction وECALL وEBREAK وCSR access faults وfetch/load/store faults والمحاذاة وMRET. لا يوجد عيب RTL جديد مثبت في هذه الجولة. سياسة misa=0 قرار محدود يجب وصفه بوضوح؛ لا تعتبر اكتشافاً ديناميكياً كاملاً للخصائص.
-
-### RV32M / Booth
-أدلة CI تتضمن 401024 مقارنة signedness لوحدة Booth و100000 حالة full-core عبر العمليات الثماني RV32M، إضافة إلى Yosys وformal invariant محدود لحفظ مجموع CSA. هذا البرهان لا يثبت كامل المضاعف أو النواة.
-
-### I2C MMIO
-اختبارات I2C تغطي START وRepeated START وSTOP و7-bit addressing وREAD/WRITE وACK/NACK وclock stretching وtimeout وrecovery وIRQ/W1C وreset أثناء المعاملة وseeded writes. يوجد filter regression لنبضات قصيرة في إعداد CI المحدد. لا تدّعي هذه الأدلة multi-master arbitration أو اختبار حساس حقيقي.
-
-### UART MMIO
-CI #876 اجتاز 8N1 وLSB-first وDATA read-clear وoverrun retention وframing recovery وglitch rejection وbusy TX وBAUD_DIV وIRQ/W1C والإطارات المتتالية وإعادة الضبط وسط RX/TX. كما اجتاز GCC C Machine ISR لحالات RX وTX_DONE والأخطاء.
-
-### Top-level وذاكرة
-راجعت decode لـMMIO وbyte strobes وfault path وتجميع ext_irq وi2c_irq وuart_irq ومسارات reset وIMEM/DMEM. إشارة المقاطعة المجمعة level-sensitive؛ لا يوجد إثبات التقاط نبضات خارجية قصيرة أو event FIFO. قراءة الذاكرة asynchronous قد تمنع استنتاج block RAM synchronous دون تغيير latency؛ لا يمكن حسم utilization أو Fmax قبل Quartus الحقيقي.
-
-### PC-control وFirmware C
-CI #876 يثبت المسار الرقمي PC-control frame إلى UART MMIO ثم CPU firmware ثم I2C BFM ثم استجابة UART، إضافة إلى بناء GCC bare-metal وELF/image checks. هذا لا يثبت كابل USB-UART فعلياً أو مستشعراً أو لوحة مبرمجة.
-
-## الاختبارات المحلية المتاحة
-- Python host/client tests: 17/17 PASS على النسخة المعدلة محلياً.
-- package builder tests: 2/2 PASS.
-- check_risc_library.py: PASS، 13 ملفاً مطلوباً، 54 ISA، و121 صف تحقق في حزمة المصدر الأساسية وقت الفحص، CSV synchronized، وخمس نسخ RTL/test byte-synchronized.
-- check_instruction_matrix.py: PASS، 54 مدخلاً فريداً.
-- check_pc_control_image.py: PASS، ELF32 RISC-V، entry 0x80000000، IMEM 512 وDMEM 64.
-- check_quartus_project.py: PASS static preflight لمشروعي Quartus وDE10-Lite، بما فيها device و17 pin assignments وI/O standards وSDC ومصادر RTL والfirmware.
-- check_questa_scripts.py: PASS static validation لستة DO files واعتماديات RTL/testbench/firmware.
-- py_compile لملفات host/tests/scripts: PASS.
-هذه نتائج Python وstatic validation. لا تتوفر في runtime الحالي برامج Icarus أو Verilator أو Yosys أو Questa أو Quartus لتشغيل محاكاة HDL محلياً؛ أدلة HDL المعتمدة هي CI #876.
-
-## مصفوفة الاختبار
-المصفوفة تتحدث إلى 123 صف تحقق غير فارغ. الصفان 119 و120 أصبحا PASS استناداً إلى CI #876 على SHA 31a9644. الصف 113 واختبارا 121 و122 ينتظرون CI على الرأس 1fd346b: 17 اختبار عميل، bounded SerialClient deadline، وتطابق نسخ RTL/testbench الخمس.
-
-## الحدود غير المثبتة
-- لم يتم تشغيل Questa vlog/vsim فعلياً ولم ينتج WLF من Questa.
-- لم يتم تشغيل Quartus Analysis & Synthesis أو Fitter أو TimeQuest ولم يصدر SOF من تشغيل فعلي.
-- لم تبرمج لوحة DE10-Lite ولم يوصل حساس حقيقي أو USB-UART.
-- لا يوجد إثبات ACT أو formal proof كامل للنواة.
-- external IRQ level-sensitive ويجب إبقاؤه حتى الخدمة؛ نبضات قصيرة/event FIFO خارج الإثبات الحالي.
-
-## حماية المستودع
-main بقي عند 3ebd421cc42d95a366114b762c5703d357612b34. PR #17 بقي Draft/Open/Not merged وقاعدته feature/mmio-i2c-controller.
+## حدود الإثبات المفتوحة
+- Questa vlog/vsim الفعلي لم يثبت تشغيله؛ الموجود static DO-script validation.
+- Quartus Analysis & Synthesis/Fitter/TimeQuest لم يثبت تشغيله على هدف DE10-Lite؛ لا SOF معتمد.
+- هدف DE10-Lite محدد إلى MAX 10 10M50DAF484C7G مع 17 pin assignments وSDC 50 MHz، لكن timing/resource mapping غير محسوم.
+- SDC لا يخترع output-delay لواجهات UART/I2C؛ يجب مراجعة unconstrained I/O بعد تحديد العتاد الخارجي.
+- لا FPGA أو sensor أو USB-UART physical bring-up.
+- لا RISC-V ACT ولا formal proof كامل للنواة.
+- external IRQ level-sensitive؛ short-pulse capture غير مثبت.
+- misa=0 مع platform capability discovery مفتوح.
+- single-cycle contract لا يملك اختباراً آلياً مستقلاً شاملاً لغياب FSM/wait states.
+- async memory compatibility مع block RAM تظل OPEN BLOCKER حتى إثبات mapping/latency على الجهاز.
 
 ## الخطوة التالية
-يجب نجاح CI على الرأس 1fd346b لإغلاق اختبارات مهلة SerialClient ومزامنة مكتبة التسليم. بعد ذلك تنشأ حزمة إصدار جديدة من نفس SHA. ثم تكون بوابة العمل المحلية تنفيذ Questa وQuartus فعلياً ومراجعة WLF وFitter/TimeQuest؛ اللوحة والحساس الفعليان يظلان مشروطين بتوفر العتاد.
+بعد نجاح CI على إصلاح package builder، اعتمد artifact الجديد exact-head. ثم شغّل Questa فعلياً وQuartus Analysis & Synthesis/Fitter/TimeQuest على الكمبيوتر، وراجع logs/WLF وتقارير timing/utilization وunconstrained paths. لا يعتمد إغلاق FPGA قبل حسم async memory والقيود الخارجية.

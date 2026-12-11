@@ -1,20 +1,19 @@
 # أحدث لقطة حالة — 11 ديسمبر 2026
 
-- فرع العمل: hardening/trap-illegal-mei-priority-20261211.
-- رأس التصحيحات والمراجعة: 1fd346bddd62a7ff02ebc93db3e745d23843421d.
-- آخر تحقق رقمي كامل: CI #876، 9/9 وظائف ناجحة على SHA 31a9644c49ca0c24abbd63ba56a93abfb44eae26.
-- شمل Icarus وVerilator وYosys وFormal وDII/Sail وFPGA demo وDE10 wrapper وحزمة الإصدار.
-- إصلاح سباق أخذ عينة UART IRQ في testbench؛ دون تغيير RTL لمعالجة السباق.
-- مزامنة خمس نسخ RTL/testbench في المكتبة العربية وإضافة فحص byte-for-byte.
-- إحكام مهلة SerialClient للقراءة والكتابة؛ Python محلياً 17/17، وينتظر الرأس الحالي CI.
-- مصفوفة ISA ثابتة عند 54 مدخلاً؛ مصفوفة التحقق 123 سجلاً.
-- لم يثبت تشغيل Questa vlog/vsim أو Quartus Analysis & Synthesis/Fitter/TimeQuest. لا يوجد إثبات مادي للوحة أو الحساس.
-- main لم يتغير. PR #17 ما زال Draft/Open/Not merged وقاعدته feature/mmio-i2c-controller.
+- الفرع: hardening/trap-illegal-mei-priority-20261211
+- الرأس الذي اجتاز CI: 44e3cbd0af9bbe40a9809b1f221884fcf65e176a
+- CI #878: 9/9 وظائف ناجحة.
+- حزمة Quartus/Questa المطابقة: Artifact ID 16500669059، SHA-256 الداخلي 43884a81c896da6c55e7d4f2082a1e040ab42b47b9b72d33a724d1e168489270.
+- 17/17 اختبار Host/Protocol نجح، بما فيها bounded SerialClient deadline.
+- PC-control end-to-end نجح بمحاكاة Icarus مع Sensor BFM: READ/WRITE، CRC، رفض الرسائل غير الصحيحة، NACK/TIMEOUT recovery واستعادة التزامن.
+- حارس المكتبة: 13 ملفاً، 54 تعليمة، 123 صف تحقق، وخمس نسخ RTL/testbench متطابقة بايتاً ببايت.
+- ISA ثابتة عند 54 مدخلاً؛ MRET خارج العد وFENCE.I خارج النطاق.
+- Questa الفعلي وQuartus Synthesis/Fitter/TimeQuest لم تُثبت بعد. لا توجد نتائج لوحة أو حساس أو USB-UART فيزيائية.
+- main لم يتغير؛ PR #17 Draft/Open/Not merged وقاعدته feature/mmio-i2c-controller.
 
-[التقرير الهندسي التفصيلي](../docs/DEEP_AUDIT_2026-12-11.md) · [CI #876](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48741680206)
+[التقرير الهندسي الشامل](../docs/DEEP_AUDIT_2026-12-11.md) · [CI #878](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48744339468)
 
 > الأقسام الأقدم أدناه تاريخية؛ اعتمد هذه اللقطة والتقرير المؤرخ 11 ديسمبر 2026 عند التعارض.
-
 
 
 ---

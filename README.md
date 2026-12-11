@@ -1,3 +1,26 @@
+# مشروع التخرج — RV32IM: أحدث حالة موثقة (11 ديسمبر 2026)
+
+- الفرع: hardening/trap-illegal-mei-priority-20261211
+- الرأس الذي اجتاز CI: 44e3cbd0af9bbe40a9809b1f221884fcf65e176a
+- CI #878: 9/9 وظائف ناجحة: https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48744339468
+- حزمة Quartus/Questa المطابقة: Artifact 16500669059، SHA-256 للأرشيف الداخلي 43884a81c896da6c55e7d4f2082a1e040ab42b47b9b72d33a724d1e168489270.
+- اختبارات Host/Protocol: 17/17 PASS.
+- PC-control end-to-end: PC إلى CPU ثم UART وI2C Sensor BFM، مع CRC ورفض الرسائل غير الصحيحة وNACK/TIMEOUT recovery.
+- حارس المكتبة: 13 ملفاً، 54 تعليمة، 123 صف تحقق، وخمس نسخ RTL/testbench متطابقة بايتاً ببايت.
+- UART وI2C وGCC bare-metal C وVerilator وYosys وFormal CSA invariant وDII/Sail وFPGA demo وDE10-Lite wrapper: PASS.
+- ISA ثابتة عند 54 مدخلاً: 40 RV32I بما فيها FENCE + 8 RV32M + 6 Zicsr؛ MRET خارج العد وFENCE.I خارج النطاق.
+- main لم يتغير. PR #17 بقي Draft/Open/Not merged وقاعدته feature/mmio-i2c-controller.
+
+## بوابات غير مغلقة
+لم يثبت تشغيل Questa vlog/vsim أو Quartus Analysis & Synthesis/Fitter/TimeQuest. هدف DE10-Lite يستهدف MAX 10 10M50DAF484C7G مع ساعة 50 MHz و17 pin assignments، لكن توقيت FPGA وموارد الذاكرة لم تُحسم. لا توجد تجربة مادية للوحة أو الحساس أو USB-UART.
+
+التقرير: docs/DEEP_AUDIT_2026-12-11.md
+دليل الكمبيوتر: quartus_simulation/README_AR.md
+
+---
+## لقطات تاريخية
+الأقسام التالية تاريخية؛ اعتمد CI #878 والتقرير أعلاه عند التعارض.
+
 # أحدث لقطة حالة — 11 ديسمبر 2026
 
 - **فرع العمل:** `hardening/hdl-cross-simulator-20261211`؛ رأس المصدر الذي اجتاز CI #853 وبُنيت منه الحزمة: `7096755fcf20a8c6c6ba3ae8d95d46f3d2b1c910`.
