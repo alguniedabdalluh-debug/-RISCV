@@ -1,6 +1,6 @@
 # تحديث 11 ديسمبر 2026 — إضافة هدف DE10-Lite
 
-- CI #807 اجتاز 7/7 وظائف على مرجع المصدر \`f8c6b1117a7f2226f78e0a3d5af4131f2695ad71\`.
+- CI #853 اجتاز ثماني وظائف تحقق ووظيفة package-release بنجاح على الرأس \`7096755fcf20a8c6c6ba3ae8d95d46f3d2b1c910\`.
 - يفحص preflight الساكن المشروعين العامّين وهدف DE10-Lite: top وRTL وHEX وIMEM_INIT_FILE والجهاز و17 pin assignments ومعايير I/O وSDC.
 - يحدد QSF المتداخل \`IMEM_INIT_FILE="../../firmware/i2c_mmio_demo.hex"\`.
 - static checker لا يشغّل Quartus. لا يوجد هنا سجل Analysis & Synthesis/Fitter/TimeQuest جديد، ولا يثبت تشغيل Questa أو وجود WLF.
@@ -122,3 +122,13 @@ https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47953609231
 - اجتاز Yosys وBooth CSA invariant وDII وSail RVFI-DII.
 - وظيفة package-release كانت skipped لأن شرطها يقتصر على PR من فرع التدقيق القديم؛ لم تُنشأ ZIP جديدة في هذا التشغيل.
 - لم يُشغّل Questa أو Quartus فعلياً. يلزم تشغيل `run_all.do` على Questa، وفتح `RISCV_DE10_LITE.qpf` وتشغيل Analysis & Synthesis/Fitter/TimeQuest على محطة Quartus.
+
+
+## حزمة الإصدار المعتمدة من CI #853
+
+- [CI #853 — جميع الوظائف ناجحة](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48720524749).
+- [حزمة Quartus/Questa ZIP (222 ملفاً) مع SHA-256](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48720524749/artifacts/16490122875).
+- اسم الملف: `RV32IM_QUARTUS_QUESTA_CI_7096755fcf20a8c6c6ba3ae8d95d46f3d2b1c910.zip`.
+- SHA-256: `d7520d1863a84804b60e8dcb01cf96ed3d3b2a563f19424e93dc37d73feef3bb`.
+- الحزمة مبنية من نفس رأس الفرع الذي اجتاز Icarus وVerilator وYosys وDII وSail وغلاف DE10-Lite؛ package-release نجح.
+- هذا يثبت إنشاء الحزمة وفحوصها الساكنة فقط؛ لا يثبت تشغيل Questa أو Quartus فعلياً ولا برمجة DE10-Lite.
