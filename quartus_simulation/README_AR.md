@@ -1,10 +1,10 @@
 # تحديث 11 ديسمبر 2026 — إضافة هدف DE10-Lite
 
 - CI #807 اجتاز 7/7 وظائف على مرجع المصدر \`f8c6b1117a7f2226f78e0a3d5af4131f2695ad71\`.
-- تم إضافة فحص ساكن لمشروعي Quartus الاثنين، ويتأكد من top وRTL sources وHEX وIMEM_INIT_FILE.
+- يفحص preflight الساكن المشروعين العامّين وهدف DE10-Lite: top وRTL وHEX وIMEM_INIT_FILE والجهاز و17 pin assignments ومعايير I/O وSDC.
 - يحدد QSF المتداخل \`IMEM_INIT_FILE="../../firmware/i2c_mmio_demo.hex"\`.
 - static checker لا يشغّل Quartus. لا يوجد هنا سجل Analysis & Synthesis/Fitter/TimeQuest جديد، ولا يثبت تشغيل Questa أو وجود WLF.
-- أبقِ المشاريع board-neutral حتى تحديد FPGA/device/pins/I/O standards/SDC.
+- يوجد هدف DE10-Lite محدد بالجهاز 10M50DAF484C7G؛ لا تزال المشاريع العامة الأخرى board-neutral.
 
 التقرير: \`docs/PROJECT_PROGRESS_AND_EXECUTION_PLAN_AR_2026-12-11.md\`.
 
@@ -12,7 +12,7 @@
 
 # حزمة إعداد Quartus ومحاكاة Questa
 
-هذه الحزمة موجودة على فرع التدقيق فقط. لم يتم تعديل ملفات RTL أو دمج أي تغيير في `main`.
+هذه الملفات والتحديثات موجودة على فرع العمل `hardening/hdl-cross-simulator-20261211`. لم أجر أي تعديل على `main` ولم أدمج PR #17.
 
 ## متطلبات التشغيل
 
@@ -63,7 +63,7 @@ python3 scripts/check_questa_scripts.py
 
 - مراجعة ساكنة لمسارات الملفات واعتماديات الترجمة: أُنجزت.
 - إصلاح إنشاء مجلد `build/` وحفظ Transcript وWLF منفصل لكل اختبار: أُضيف إلى scripts.
-- فحص CI للاتساق الساكن: اجتاز CI #741 بنتيجة 7/7 على رأس `b6c854d1814ca5eb5656cff1c74ec10380f51942`. يظل هذا فحصًا ساكنًا ولا يعني تشغيل Questa فعليًا.
+- فحص CI للاتساق الساكن: اجتاز CI #842 بنتيجة 8 وظائف تحقق ناجحة على رأس `b6c854d1814ca5eb5656cff1c74ec10380f51942`. يظل هذا فحصًا ساكنًا ولا يعني تشغيل Questa فعليًا.
 - تشغيل Questa الفعلي: **لم يُنفّذ بعد**؛ لا توجد في جلسة العمل الحالية أداة `vsim/vlog/vlib` ولا جهاز متصل عبر SentinelX ولا Droplet متاح. لا تُعامل هذه الحزمة على أنها اجتازت Questa قبل تشغيلها فعليًا.
 
 ## فتح Quartus
@@ -89,7 +89,7 @@ https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47953609231
 
 ## تحديث رأس التدقيق — CI #741
 
-اكتمل [CI #741 بنتيجة 7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48009461881). كما أُصلح QSF الخاص بمشروع I²C بإضافة `../../rtl/uart_mmio.sv` و`../../firmware/i2c_mmio_demo.hex`. لم يجر تشغيل Questa أو Quartus فعليًا. لا يزال DEVICE وPIN وI/O standards وSDC غير محددة حتى اختيار اللوحة.
+اكتمل [CI #741 بنتيجة 7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48009461881). كما أُصلح QSF الخاص بمشروع I²C بإضافة `../../rtl/uart_mmio.sv` و`../../firmware/i2c_mmio_demo.hex`. لم يجر تشغيل Questa أو Quartus فعليًا. هذا النص يصف الحالة التاريخية قبل إضافة هدف DE10-Lite؛ راجع تحديث هدف اللوحة في نهاية الملف.
 
 
 ## تحديث هدف DE10-Lite — 11 ديسمبر 2026
