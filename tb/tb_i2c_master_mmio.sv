@@ -11,8 +11,11 @@ module tb_i2c_master_mmio;
   logic scl_drive_low, sda_drive_low, irq;
   logic slave_scl_drive_low = 1'b0;
   logic slave_sda_drive_low = 1'b0;
-  tri1 scl;
-  tri1 sda;
+  // Explicit ideal pull-up model: both agents can only pull LOW.
+  // This is equivalent to tri1 + Z release for the open-drain BFM, but avoids
+  // simulator-dependent net-strength resolution in cross-simulator runs.
+  wire scl;
+  wire sda;
   logic [31:0] status_value;
   logic [31:0] rx_value;
   integer start_count = 0;
@@ -21,8 +24,8 @@ module tb_i2c_master_mmio;
   logic [31:0] prng;
   logic [7:0] random_byte;
 
-  assign scl = (scl_drive_low || slave_scl_drive_low) ? 1'b0 : 1'bz;
-  assign sda = (sda_drive_low || slave_sda_drive_low) ? 1'b0 : 1'bz;
+  assign scl = (scl_drive_low || slave_scl_drive_low) ? 1'b0 : 1'b1;
+  assign sda = (sda_drive_low || slave_sda_drive_low) ? 1'b0 : 1'b1;
 
   always #5 clk = ~clk;
 
@@ -281,6 +284,7 @@ module tb_i2c_master_mmio;
     if (irq)
       $fatal(1, "IRQ did not clear after W1C of WRITE-before-START error");
 
+    $display("INFO I2C phase: START and active bus ownership");
     // START: SDA falls while SCL is high; the controller then holds SCL low
     // and releases SDA during the active transaction.
     issue_command(32'hFFFF_FF01); // reserved CMD bits must be read back as zero
@@ -317,6 +321,7 @@ module tb_i2c_master_mmio;
       $fatal(1, "CLKDIV update while BUS_ACTIVE did not raise CMD_ERR");
     mmio_write(8'h20, 32'h00000010);
 
+    $display("INFO I2C phase: address write and clock stretch");
     // Send the programmed 7-bit address plus W bit (0x50 << 1 = 0xA0).
     // The target stretches SCL during the ACK clock.
     fork
@@ -350,6 +355,7 @@ module tb_i2c_master_mmio;
     if (irq)
       $fatal(1, "IRQ remained asserted after clearing BUSY write-reject status");
 
+    $display("INFO I2C phase: payload byte write");
     // Write a payload byte without STOP; the bus must remain active.
     mmio_write(8'h08, 32'h000000A5);
     fork
@@ -360,6 +366,7 @@ module tb_i2c_master_mmio;
     if (scl !== 1'b0 || sda !== 1'b1)
       $fatal(1, "Byte completion incorrectly released the bus / generated STOP");
 
+    $display("INFO I2C phase: repeated START blocked by stuck SDA");
     // A repeated START is not valid while the target still holds SDA LOW.
     // The master must wait for SDA release and time out rather than reporting
     // a successful START without the required HIGH-to-LOW SDA transition.
@@ -394,6 +401,7 @@ module tb_i2c_master_mmio;
                status_value, start_count);
     end
 
+    $display("INFO I2C phase: repeated START and address read");
     // Repeated START followed by the programmed address plus R bit (0xA1).
     issue_command(32'd1);
     wait_done();
@@ -406,6 +414,7 @@ module tb_i2c_master_mmio;
     join
     wait_done();
 
+    $display("INFO I2C phase: receive and ACK byte");
     // Receive one byte and ACK because another byte follows.
     fork
       issue_command(32'h00000104);
@@ -416,6 +425,7 @@ module tb_i2c_master_mmio;
     if (rx_value[7:0] !== 8'h5A)
       $fatal(1, "Read data mismatch: expected 5A, got %h", rx_value);
 
+    $display("INFO I2C phase: receive final byte and NACK");
     // Receive the final byte and NACK it as required before STOP.
     fork
       issue_command(32'h00000004);
@@ -426,6 +436,7 @@ module tb_i2c_master_mmio;
     if (rx_value[7:0] !== 8'hC3)
       $fatal(1, "Second read data mismatch: expected C3, got %h", rx_value);
 
+    $display("INFO I2C phase: STOP timeout and recovery");
     // A STOP is not complete until both released open-drain lines resolve HIGH.
     // Hold SDA LOW through STOP_RELEASE and ensure the controller times out
     // rather than clearing BUS_ACTIVE without a physical STOP edge.
@@ -457,6 +468,7 @@ module tb_i2c_master_mmio;
         $fatal(1, "Fresh START after STOP timeout did not recover; STATUS=%h", status_value);
     end
 
+    $display("INFO I2C phase: successful STOP");
     // STOP: SDA rises while SCL is high and the controller releases the bus.
     issue_command(32'd2);
     wait_done();
@@ -468,6 +480,7 @@ module tb_i2c_master_mmio;
     if (stop_count != 1)
       $fatal(1, "Expected one STOP edge, observed %0d", stop_count);
 
+    $display("INFO I2C phase: deterministic 16-byte random write stress");
     // Deterministic 16-byte pseudo-random write stress with byte scoreboard.
     // Seed is fixed so any failing vector can be reproduced exactly.
     issue_command(32'd1);
@@ -497,6 +510,7 @@ module tb_i2c_master_mmio;
     issue_command(32'd2);
     wait_done();
 
+    $display("INFO I2C phase: NACK handling");
     // NACK handling: leave SDA released during the address ACK bit.
     issue_command(32'd1);
     wait_done();
@@ -508,6 +522,7 @@ module tb_i2c_master_mmio;
     issue_command(32'd2);
     wait_done();
 
+    $display("INFO I2C phase: stuck-SCL timeout");
     // A target holding SCL low prevents START and must trigger timeout.
     slave_scl_drive_low = 1'b1;
     issue_command(32'd1);
@@ -524,6 +539,7 @@ module tb_i2c_master_mmio;
     if (irq)
       $fatal(1, "IRQ did not deassert after clearing all sticky causes");
 
+    $display("INFO I2C phase: active-byte timeout abort");
     // Timeout during an active address-byte high phase must abort the
     // transaction, release the controller's open-drain outputs, clear BUS_ACTIVE,
     // and permit a clean new START/STOP after the target releases SCL.
@@ -557,6 +573,7 @@ module tb_i2c_master_mmio;
     if (irq)
       $fatal(1, "Completion IRQ remained asserted after recovery STOP/W1C");
 
+    $display("INFO I2C phase: reset mid-byte");
     // Reset during an active byte must asynchronously release both open-drain
     // outputs and clear all peripheral state without a forced STOP sequence.
     issue_command(32'd1);
@@ -582,6 +599,6 @@ module tb_i2c_master_mmio;
 
   initial begin
     #5_000_000;
-    $fatal(1, "Global I2C testbench timeout");
+    $fatal(1, "Global I2C testbench timeout: state=%0d busy=%b scl=%b sda=%b starts=%0d stops=%0d", dut.state, dut.busy, scl, sda, start_count, stop_count);
   end
 endmodule
