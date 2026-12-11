@@ -43,6 +43,7 @@ module uart_mmio #(
   logic [2:0] tx_bit_index, rx_bit_index;
   logic [31:0] tx_count, rx_count, baud_value;
   logic tx_busy, tx_line;
+  (* ASYNC_REG = "TRUE", altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED" *)
   logic rx_meta, rx_sync;
   logic rx_valid, rx_overrun_sticky, frame_error_sticky;
   logic tx_done_sticky, config_error_sticky, tx_overrun_sticky;

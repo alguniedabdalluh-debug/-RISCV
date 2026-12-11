@@ -17,11 +17,7 @@ module rv32_de10_lite_top (
   wire scl_drive_low;
   wire sda_drive_low;
   wire [7:0] core_led;
-  wire [31:0] pc_debug;
-  wire [31:0] retired_count_debug;
   wire trap_debug;
-  wire i2c_irq_debug;
-  wire uart_irq_debug;
   wire core_irq_debug;
 
   // I2C is open-drain: never drive logic HIGH. External pull-ups are required.
@@ -54,11 +50,11 @@ module rv32_de10_lite_top (
     .scl_drive_low(scl_drive_low),
     .sda_drive_low(sda_drive_low),
     .led(core_led),
-    .pc_debug(pc_debug),
-    .retired_count_debug(retired_count_debug),
+    .pc_debug(),
+    .retired_count_debug(),
     .trap_debug(trap_debug),
-    .i2c_irq_debug(i2c_irq_debug),
-    .uart_irq_debug(uart_irq_debug),
+    .i2c_irq_debug(),
+    .uart_irq_debug(),
     .core_irq_debug(core_irq_debug)
   );
 endmodule

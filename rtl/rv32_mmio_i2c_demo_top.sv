@@ -55,6 +55,7 @@ module rv32_mmio_i2c_demo_top #(
   logic [31:0] i2c_rdata, uart_rdata;
   logic i2c_irq, uart_irq, core_irq;
   logic trap_taken;
+  (* ASYNC_REG = "TRUE", altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED" *)
   logic [1:0] reset_release_sync;
   logic core_reset_n;
   logic ram_write_reset_n;

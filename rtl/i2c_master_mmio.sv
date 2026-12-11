@@ -54,6 +54,7 @@ module i2c_master_mmio #(
   logic bus_active, ack_after_read;
   logic mmio_write;
   logic wait_for_scl, wait_for_sda_high;
+  (* ASYNC_REG = "TRUE", altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED" *)
   logic scl_meta, scl_sync, sda_meta, sda_sync;
 
   function automatic [31:0] merge_bytes(

@@ -218,6 +218,19 @@ def check_de10_lite_project() -> None:
         if port not in standard_ports:
             fail(f"{label}: missing explicit I/O standard for {port}")
 
+
+    # Preserve synchronizer recognition for asynchronous FPGA pad inputs.
+    synchronizer_requirements = {
+        "rtl/rv32_mmio_i2c_demo_top.sv": ("ASYNC_REG = \"TRUE\"", "reset_release_sync"),
+        "rtl/uart_mmio.sv": ("ASYNC_REG = \"TRUE\"", "rx_meta, rx_sync"),
+        "rtl/i2c_master_mmio.sv": ("ASYNC_REG = \"TRUE\"", "scl_meta, scl_sync, sda_meta, sda_sync"),
+        "rtl/rv32im_zicsr_singlecycle_core.sv": ("ASYNC_REG = \"TRUE\"", "ext_irq_meta,ext_irq_sync"),
+    }
+    for rel, (attribute, signals) in synchronizer_requirements.items():
+        source = (ROOT / rel).read_text(encoding="utf-8")
+        if attribute not in source or signals not in source:
+            fail(f"{label}: missing FPGA synchronizer attribute/declaration in {rel}")
+
     print("PASS Quartus DE10-Lite static preflight: device, 17 pin assignments, I/O standards, SDC, six RTL sources and firmware")
     print("NOTE: static QSF/SDC validation only; no Quartus synthesis, fitter, timing analysis or physical programming was run.")
 
@@ -235,4 +248,4 @@ print(" - compact demo: rv32_fpga_demo_top; 3 RTL files and firmware/demo.hex re
 print(" - I2C demo: rv32_mmio_i2c_demo_top; 5 RTL files resolve, including uart_mmio.sv")
 print(" - HEX_FILE and IMEM_INIT_FILE resolve to the same I2C firmware image")
 print("NOTE: static path validation only; no Quartus process or synthesis was run.")
-print("NOTE: DEVICE, pins, I/O standards, and SDC remain intentionally unassigned.")
+print("NOTE: the two generic Quartus projects remain board-neutral; the separate DE10-Lite target carries its own device, pin, I/O-standard and SDC assignments.")
