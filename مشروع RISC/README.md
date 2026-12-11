@@ -9,7 +9,7 @@
 - **لم يثبت تشغيل Questa الفعلي أو Quartus Analysis & Synthesis/Fitter/TimeQuest** في هذه اللقطة. نتائج Icarus/VCD/FST ليست Questa/WLF.
 - \`main\` لم يُستهدف بأي commit في هذه المهمة؛ وPR #17 بقي Draft/Open/Not merged وقاعدته ليست \`main\`.
 
-[تقرير التقدم والخطة التفصيلية](docs/PROJECT_PROGRESS_AND_EXECUTION_PLAN_AR_2026-12-11.md) · [CI #807](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48445295494)
+[تقرير التقدم والخطة التفصيلية](../docs/PROJECT_PROGRESS_AND_EXECUTION_PLAN_AR_2026-12-11.md) · [CI #807](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48445295494)
 
 > الأقسام الأقدم أدناه تاريخية؛ اعتمد هذه اللقطة والتقرير المؤرخ 11 ديسمبر 2026 عند التعارض.
 
