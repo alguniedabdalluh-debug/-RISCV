@@ -1,38 +1,61 @@
 # مشروع التخرج — RISC-V RV32IM (32-bit)
 
-## أحدث حالة موثقة — 11 ديسمبر 2026
+## أحدث حالة تحقق مؤكدة — 11 ديسمبر 2026
+
 - الفرع: `hardening/trap-illegal-mei-priority-20261211`
-- آخر رأس اجتاز CI: `405010fccf5522f633a76e197905fb055bf1fbc5`
-- [CI #880 — 9/9 وظائف ناجحة](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48746732376).
-- حزمة CI #880 الوسيطة: Artifact `16501153210`، 224 ملفاً، SHA-256 داخلي `0c8151f37eb3d3c3665656e31cd8291fdd50f0c06968ed304e7a5fe5bc2a2bd1`. يجري توسيع آلية الإصدار لتضمين كل ملفات Git المتتبعة وكل أدلة الوظائف في ZIP واحد.
-- ISA: 54 مدخلاً = 40 RV32I بما فيها FENCE + 8 RV32M + 6 Zicsr؛ MRET خارج العد وFENCE.I خارج النطاق.
-- Host/Protocol: 17/17 PASS؛ PC-control end-to-end اجتاز Icarus مع Sensor BFM.
-- حارس المكتبة: 13 ملفاً مطلوباً، 54 تعليمة، 123 صف تحقق، وخمس نسخ RTL/testbench متطابقة بايتاً ببايت.
+- **آخر رأس اجتاز CI بالكامل:** `904f630c8fdaa55ebda44f9f7f9b28d1d7b75f19`
+- **CI #882 — 9/9 وظائف ناجحة:** [سجل التشغيل](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48751086206) — Run ID `48751086206`.
+- وظائف CI: Icarus simulation، Verilator lint، Yosys structural check، Formal CSA invariant، Direct DII، Sail RVFI-DII، FPGA demo simulation، DE10-Lite wrapper simulation، وpackage-release.
+- **حزمة الإصدار:** Artifact `16503712189`، باسم `rv32im-quartus-questa-package-904f630c8fdaa55ebda44f9f7f9b28d1d7b75f19`.
+- ZIP الداخلي المفحوص: 377 ملفاً (177 source + 199 CI evidence + manifest)، missing files = 0، SHA/size mismatches = 0، وZIP integrity = PASS.
+- SHA-256 للـZIP الداخلي: `f23d0663eff32322b12ce6a1ad8f8b17f1527a648965d8e18b3c0747c89f057a`.
+- SHA-256 لأرشيف Artifact الخارجي حسب GitHub: `28f9c0d4754a24e4d5468b3310f1e9f1612e189815c203da79a4925174276df2`.
+- هذا المشروع خاص بنواة RV32IM ذات 32 بت؛ لا تخلطه مع مشروع CPU16 ذي 14 تعليمة.
 
-## ما أثبته CI #880
-Icarus وVerilator وYosys وFormal Booth CSA invariant وDII/Sail وFPGA demo وDE10-Lite wrapper وpackage-release اجتازت جميعها. شملت اختبارات Icarus النواة وRV32I/RV32M/FENCE وCSR/traps وأولوية fetch fault على MEI وUART/I²C وGCC C bare-metal وMachine ISR وتزامن IRQ ومسار PC-to-CPU-to-I²C. [تفاصيل CI #880](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48746732376).
+## نطاق التصميم المعتمد
 
-## خريطة حزمة التسليم الشاملة
-آلية البناء الجديدة تجمع كل الملفات المتتبعة في Git: RTL، جميع testbenches، firmware C/Assembly وlinker/startup، formal وDII، مشاريع Quartus وقيود SDC، ملفات Questa DO، scripts وtests وhost client، جميع docs ومصفوفات CSV والمكتبة العربية وملفات الجذر. وتجمع أدلة الوظائف من التشغيل نفسه تحت `CI_EVIDENCE/<artifact-name>/`، مع SHA-256 وحجم لكل ملف في `PACKAGE_MANIFEST.json`.
+- RV32IM + Zicsr، نواة Single-Cycle بعرض 32 بت، وMachine-mode traps/interrupts.
+- ISA: **54 مدخلاً** = 40 RV32I بما فيها FENCE + 8 RV32M + 6 Zicsr. MRET خارج العد، وFENCE.I خارج النطاق. لا توسع العدد دون مراجعة واعتماد.
+- MMIO لـUART وI²C، مع واجهة PC-control فوق UART، وبرامج C bare-metal مبنية باستخدام GNU RISC-V GCC.
+- DE10-Lite والحساس الفيزيائي اختياريان/مشروطان بتوفر العتاد وفق الاستمارة؛ لا يمثلان شرط قبول أساسي للتصميم الرقمي.
 
-تُستبعد فقط بيانات Git الداخلية والـcache ومخرجات البناء المؤقتة غير المتتبعة. لا تُستبعد ملفات RTL أو الاختبارات أو firmware أو وثائق المشروع المتتبعة.
+## ما أثبته CI #882
 
-## حدود الإثبات
-- وجود Questa DO scripts وفحصها ساكناً لا يثبت تشغيل `vlog/vsim`.
-- وجود Quartus QPF/QSF/SDC وفحصها ساكناً لا يثبت Analysis & Synthesis/Fitter/TimeQuest.
-- لا يوجد إثبات برمجة DE10-Lite فعلية أو اختبار حساس أو USB-UART حقيقي.
-- توافق الذاكرة غير المتزامنة مع Block RAM وزمن الوصول ما زال OPEN BLOCKER.
-- `misa=0` واكتشاف قدرات المنصة، والتقاط النبضات القصيرة للمقاطعة الخارجية، واختبار single-cycle شامل، وRISC-V ACT/formal proof الكامل نقاط مفتوحة.
-- اللوحة والحساس الفيزيائي اختياريان/مشروطان بتوفر العتاد.
+- اختبارات RV32I/RV32M وTrap/CSR وFENCE وinterrupt masking وmemory access faults وdecoder X-safety.
+- UART MMIO وCPU polling TX/RX وبرنامج GCC C لـUART Machine ISR مع RX/TX_DONE/error cases.
+- I²C MMIO وinput spike filter وdivider rounding وتكامل CPU مع Sensor BFM وIRQ/W1C/MRET.
+- simultaneous external/I²C/UART IRQ regression.
+- بناء وتشغيل GNU RISC-V GCC C bare-metal، بما في ذلك برنامج C للتحكم بالحساس عبر I²C وMachine ISR.
+- PC-control framing/CRC/stream recovery، firmware، واختبار PC-to-CPU-to-I²C sensor protocol end-to-end.
+- Verilator cross-simulator regressions، Yosys structural checks، DII/Sail bounded reference checks، ومحاكاة FPGA demo وDE10-Lite wrapper.
+- Host protocol tests موثقة في مراجعة التسليم: 17/17 PASS. لا يعني ذلك اختبار USB-serial أو حساس مادي.
+
+## حدود الإثبات — يجب إبقاؤها صريحة
+
+- نجاح Icarus/Verilator لا يعني تشغيل Questa؛ ملفات DO واعتمادياتها خضعت لفحوص ساكنة، لكن `vlog/vsim` الفعليين لم يثبت تشغيلهما.
+- فحوص QPF/QSF/SDC الساكنة وYosys generic synthesis لا تثبت Quartus Analysis & Synthesis أو Fitter أو TimeQuest أو Fmax.
+- محاكاة DE10-Lite wrapper مع BFM ليست برمجة لوحة فعلية أو اختبار حساس/USB-UART مادي.
+- توافق قراءة الذاكرة غير المتزامنة مع Block RAM وزمن الوصول ما زال قراراً مفتوحاً لمسار FPGA.
+- `misa=0` واكتشاف قدرات المنصة يحتاجان عقداً برمجياً موثقاً.
+- عقد external IRQ الحالي level-sensitive؛ التقاط النبضات القصيرة لم يثبت.
+- يلزم checker مستقل أشمل لعقد Single-Cycle، وفهرس نهائي يربط المتطلبات بالموجات والسجلات.
+- Formal CSA invariant محدود بحفظ مجموع carry-save reduction في Booth؛ ليس إثباتاً كاملاً للمضاعف أو النواة.
+- Sail/DII يغطي traces/subsets محددة، وليس RISC-V ACT أو full-core formal proof.
+- لا تعلن اكتمالاً مطلقاً 100% أو خلو التصميم من الأخطاء.
+
+## مراجعة التسليم المستقلة
+
+التقرير الأحدث الذي يصنف البنود المغلقة والمفتوحة ومعايير الإغلاق وحكم التسليم:
+- [المراجعة الهندسية المستقلة قبل التسليم الجامعي — CI #882](docs/INDEPENDENT_ENGINEERING_REVIEW_CI882_AR.md)
+
+وثيقة [التدقيق الهندسي السابقة](docs/DEEP_AUDIT_2026-12-11.md) ولقطات الحالة القديمة في `IMPLEMENTATION_STATUS.md` و`VERIFICATION_PLAN.md` تحفظ كسجل تاريخي؛ لا تستخدم إشاراتها إلى CI #880 أو الفجوات القديمة كحالة حية بعد CI #882.
 
 ## حماية المستودع
-PR #17 ما زال Draft/Open/Not merged وقاعدته `feature/mmio-i2c-controller`. لا يتم تعديل `main` أو دمج PR تلقائياً. هذا مشروع RV32IM 32-bit مستقل عن CPU16 ذي 14 تعليمة.
 
-## مراجع
-- [التدقيق الهندسي](docs/DEEP_AUDIT_2026-12-11.md)
-- [حالة التنفيذ](docs/IMPLEMENTATION_STATUS.md)
-- [خطة التحقق](docs/VERIFICATION_PLAN.md) · [النتائج](docs/VERIFICATION_RESULTS.md)
-- [المتطلبات المعتمدة](docs/APPROVED_FORM_REQUIREMENTS_2026-12-08.md)
-- [المعمارية والواجهات](docs/ARCHITECTURE_AND_INTERFACE.md)
-- [مصفوفة ISA 54](docs/INSTRUCTION_MATRIX_54.csv) · [مصفوفة التحقق](docs/VALIDATION_TEST_MATRIX.csv)
-- [دليل Quartus/Questa](quartus_simulation/README_AR.md) · [مكتبة RISC العربية](مشروع%20RISC/README.md)
+- PR #17 يبقى Draft/Open/Not merged وقاعدته `feature/mmio-i2c-controller`; لا تدمجه أو تغيّر base branch تلقائياً.
+- لا تنسب نتائج الفرع الحالي إلى `main`.
+- لا تعدّل RTL أو توسع ISA لمجرد تحديث الوثائق.
+
+## ملاحظة تتبع
+
+CI #882 اختبر الرأس `904f630c8fdaa55ebda44f9f7f9b28d1d7b75f19`. أضيفت بعده وثيقة المراجعة المستقلة وتحديث README في commits توثيقية منفصلة؛ يجب انتظار CI على الرأس الوثائقي الجديد قبل وصف ذلك الرأس بأنه اجتاز CI. لا تغيّر هذه الوثائق وحدها نتائج CI #882 التاريخية.
