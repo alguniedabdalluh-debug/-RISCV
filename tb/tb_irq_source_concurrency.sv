@@ -17,14 +17,15 @@ module tb_irq_source_concurrency;
   wire sensor_sda_drive_low;
   logic sensor_done;
   integer trap_count = 0;
-  tri1 scl;
-  tri1 sda;
+  // Ideal external pull-ups for the open-drain sensor bus model.
+  wire scl;
+  wire sda;
 
-  assign scl = scl_drive_low ? 1'b0 : 1'bz;
-  assign sda = (sda_drive_low || sensor_sda_drive_low) ? 1'b0 : 1'bz;
+  assign scl = scl_drive_low ? 1'b0 : 1'b1;
+  assign sda = (sda_drive_low || sensor_sda_drive_low) ? 1'b0 : 1'b1;
   always #10 clk = ~clk;
   always @(posedge clk)
-    if (trap_debug) trap_count = trap_count + 1;
+    if (reset_n && trap_debug) trap_count = trap_count + 1;
 
   rv32_mmio_i2c_demo_top #(
     .RESET_PC(32'h80000000),
