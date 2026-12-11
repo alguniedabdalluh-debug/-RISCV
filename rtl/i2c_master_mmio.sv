@@ -57,11 +57,11 @@ module i2c_master_mmio #(
   (* ASYNC_REG = "TRUE", altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED" *)
   logic scl_meta, scl_sync, sda_meta, sda_sync;
 
-  // Three consecutive samples at 50 MHz suppress 40 ns glitches (60 ns
-  // qualification window), meeting the Fast-mode/Fast-mode Plus 50 ns tSP
-  // input-filter requirement. Scale the sample count for faster system clocks.
+  // Require enough consecutive samples that any pulse shorter than 50 ns
+  // spans fewer than INPUT_FILTER_CYCLES samples. At 50 MHz this is four
+  // samples (80 ns); scale upward for faster system clocks.
   localparam integer INPUT_FILTER_CYCLES =
-      (CLK_HZ >= 40_000_000) ? ((CLK_HZ + 19_999_999) / 20_000_000) : 2;
+      ((CLK_HZ + 19_999_999) / 20_000_000) + 1;
   localparam integer INPUT_FILTER_COUNT_WIDTH = $clog2(INPUT_FILTER_CYCLES + 1);
   localparam logic [INPUT_FILTER_COUNT_WIDTH-1:0] INPUT_FILTER_TERMINAL_COUNT =
       INPUT_FILTER_COUNT_WIDTH'(INPUT_FILTER_CYCLES - 1);
