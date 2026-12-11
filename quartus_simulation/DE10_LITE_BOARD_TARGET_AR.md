@@ -54,3 +54,7 @@ This regression runs in Icarus Verilog in CI. It is a digital pin-wrapper simula
 4. Run Fitter and inspect resource utilization and pin reports.
 5. Run TimeQuest; review unconstrained paths and clock slack, then add external I/O delays for the actual UART/I2C devices.
 6. Only after successful compilation and physical electrical review, generate the programming file and program a real board. This project does not claim that step has been performed.
+
+## Synchronizer implementation note
+
+The FPGA-target RTL marks the asynchronous reset-release chain, UART RX synchronizer, I2C SCL/SDA synchronizers, and core external-interrupt synchronizer with ASYNC_REG and Intel SYNCHRONIZER_IDENTIFICATION attributes. The QSF/SDC preflight checks these declarations. These attributes assist implementation tools in recognizing the chains; they do not replace CDC analysis or metastability MTBF review.
