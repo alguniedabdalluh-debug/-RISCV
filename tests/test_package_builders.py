@@ -45,6 +45,7 @@ class PackageBuilderTests(unittest.TestCase):
             (root / "firmware" / "demo.hex").write_text("prood", encoding="ascii")
             (root / "formal" / "proof.sv").write_text("module proof; endmodule", encoding="utf-8")
             (root / "constraints" / "DE10_LITE.sdc").write_text("create_clock -period 20.000", encoding="utf-8")
+            (root / "docs").mkdir(parents=True, exist_ok=True)
             (root / "مشروع RISC" / "README.md").write_text("توثيق", encoding="utf-8")
             (root / "docs" / "DEEP_AUDIT_2026-12-11.md").write_text("تقرير التدقيق", encoding="utf-8")
             for rel in [
