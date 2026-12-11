@@ -110,3 +110,5 @@ https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47953609231
 أضيف اختبار Questa مستقل لمرشح SDA/SCL باسم run_i2c_filter.do، وأُدرج ضمن run_all.do ليصبح عدد عمليات Questa المنفصلة خمسًا. يتحقق الاختبار من رفض نبضات 20ns و40ns عند 50MHz وقبول التحولات المستقرة. فاحص check_questa_scripts.py يتحقق من الاعتماديات والـtop والمكتبة وWLF لهذا الاختبار أيضًا.
 
 حزمة المصدر المجمعة تشمل الآن RISCV_DE10_LITE.qpf/.qsf وconstraints/DE10_LITE.sdc، بالإضافة إلى مشروعي Quartus العامّين. لا يزال تشغيل Questa الفعلي وQuartus Analysis & Synthesis/Fitter/TimeQuest على جهاز المستخدم مطلوبًا؛ لم تُنتج هذه التحديثات سجل WLF فعليًا.
+
+تم تضمين سكربت run_i2c_filter.do في الفحص الساكن وفي حزمة المصدر؛ تحقق CI من خمسة ملفات DO مستقلة، مع اعتماديات RTL وملفات testbench وWLF لكل اختبار.
