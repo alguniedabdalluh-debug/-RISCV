@@ -62,7 +62,6 @@ module rv32im_zicsr_singlecycle_core #(
   if(pc[1:0]!=0) begin exc=1;trap_cause=0;trap_value=pc;end
   // Project policy: a coincident instruction-fetch access fault wins over accepted MEI. This cross-class tie-break is tested in tb_trap_csr.sv.
   else if(imem_access_fault) begin exc=1;trap_cause=32'd1;trap_value=pc;end
-  else if(irq) begin exc=1;trap_cause=32'h8000000B;end
   else case(op)
    7'b0110011:begin
     regwe=1;
@@ -152,6 +151,15 @@ module rv32im_zicsr_singlecycle_core #(
    exc=1;
    trap_cause=(op==7'b0000011)?32'd5:32'd7;
    trap_value=ea;
+  end
+  // Synchronous exceptions from the current instruction take priority over
+  // a pending machine-external interrupt. Only take MEI after decode proves
+  // that the instruction itself has no exception (including misalignment and
+  // data access faults); all architectural side effects are then suppressed.
+  else if(!exc && irq) begin
+   exc=1;
+   trap_cause=32'h8000000B;
+   trap_value=0;
   end
   if(exc)begin regwe=0;csrwe=0;dmem_wstrb=0;trap_target={mtvec[31:2],2'b00};if(mtvec[1:0]==1&&trap_cause[31])trap_target={mtvec[31:2],2'b00}+{trap_cause[29:0],2'b00};npc=trap_target;end
   // Suppress debug trap indication while asynchronous reset is asserted.
