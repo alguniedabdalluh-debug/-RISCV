@@ -93,3 +93,8 @@ All seven workflow jobs passed on `1cd884c50cadc5cd65300092da6a8c3e23f579da`. Ic
 ## PC control interface — implementation baseline
 
 The PC-control requirement is being implemented as a framed UART/USB-serial command interface. The PC is a request initiator; RV32 firmware validates requests and performs bounded I2C register operations through the existing MMIO master. The CPU remains the sole I2C controller. Protocol v1, host CLI and verification plan: [PC_CONTROL_PROTOCOL_V1.md](docs/PC_CONTROL_PROTOCOL_V1.md). This is an in-progress implementation gate until the exact-head GCC build and end-to-end Icarus test pass; do not report PC-host acceptance before CI evidence.
+
+
+## DE10-Lite board target — exact device wrapper added
+
+The board-specific project is RISCV_DE10_LITE.qpf / RISCV_DE10_LITE.qsf, targeting Intel MAX 10 10M50DAF484C7G. The wrapper maps 50 MHz clock, active-low KEY0 reset, SW0 external IRQ, ten LEDs, Arduino UART D0/D1, and open-drain I2C SDA/SCL. A dedicated Icarus/Verilator regression exercises the board wrapper with the CPU sensor-read/interrupt/MRET scenario. Pin-level simulation is not a substitute for Quartus synthesis/Fitter/TimeQuest or physical board validation. See quartus_simulation/DE10_LITE_BOARD_TARGET_AR.md.

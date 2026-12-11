@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static preflight for both board-neutral Quartus project revisions.
+"""Static preflight for board-neutral Quartus projects and the DE10-Lite target.
 
 This checker validates QPF/QSF source and ROM paths. It does not execute
 Quartus, prove successful Analysis & Synthesis, estimate resources, or prove
@@ -125,6 +125,104 @@ check_project(
     "../../firmware/i2c_mmio_demo.hex",
     "../../firmware/i2c_mmio_demo.hex",
 )
+
+
+def check_de10_lite_project() -> None:
+    label = "DE10-Lite board target"
+    qpf = ROOT / "RISCV_DE10_LITE.qpf"
+    qsf = ROOT / "RISCV_DE10_LITE.qsf"
+    if not qpf.is_file():
+        fail(f"{label}: missing RISCV_DE10_LITE.qpf")
+    if not qsf.is_file():
+        fail(f"{label}: missing RISCV_DE10_LITE.qsf")
+        return
+
+    commands = parse_qsf(qsf)
+    tops = assignment(commands, "set_global_assignment", "TOP_LEVEL_ENTITY")
+    devices = assignment(commands, "set_global_assignment", "DEVICE")
+    if tops != ["rv32_de10_lite_top"]:
+        fail(f"{label}: unexpected top-level entity {tops}")
+    if devices != ["10M50DAF484C7G"]:
+        fail(f"{label}: expected DEVICE=10M50DAF484C7G; got {devices}")
+
+    expected_sources = {
+        "rtl/rv32m_booth_radix4.sv",
+        "rtl/rv32im_zicsr_singlecycle_core.sv",
+        "rtl/i2c_master_mmio.sv",
+        "rtl/uart_mmio.sv",
+        "rtl/rv32_mmio_i2c_demo_top.sv",
+        "rtl/rv32_de10_lite_top.sv",
+    }
+    sources = assignment(commands, "set_global_assignment", "SYSTEMVERILOG_FILE")
+    if set(sources) != expected_sources or len(sources) != len(expected_sources):
+        fail(f"{label}: SystemVerilog source list mismatch: {sources}")
+    for rel in sources:
+        if not (ROOT / rel).is_file():
+            fail(f"{label}: missing source {rel}")
+
+    hex_files = assignment(commands, "set_global_assignment", "HEX_FILE")
+    params = assignment(commands, "set_parameter", "IMEM_INIT_FILE")
+    words = assignment(commands, "set_parameter", "IMEM_INIT_WORDS")
+    if hex_files != ["firmware/i2c_mmio_demo.hex"]:
+        fail(f"{label}: unexpected HEX_FILE {hex_files}")
+    if params != ["firmware/i2c_mmio_demo.hex"] or words != ["66"]:
+        fail(f"{label}: firmware parameter mismatch: IMEM_INIT_FILE={params}, IMEM_INIT_WORDS={words}")
+    if not (ROOT / "firmware/i2c_mmio_demo.hex").is_file():
+        fail(f"{label}: firmware image missing")
+
+    sdc_files = assignment(commands, "set_global_assignment", "SDC_FILE")
+    if sdc_files != ["constraints/DE10_LITE.sdc"]:
+        fail(f"{label}: unexpected SDC_FILE {sdc_files}")
+    sdc = ROOT / "constraints/DE10_LITE.sdc"
+    if not sdc.is_file():
+        fail(f"{label}: SDC file missing")
+    else:
+        sdc_text = sdc.read_text(encoding="utf-8")
+        for required in (
+            "create_clock -name CLOCK_50 -period 20.000",
+            "KEY0_N", "SW0", "ARDUINO_IO0", "ARDUINO_IO14", "ARDUINO_IO15",
+        ):
+            if required not in sdc_text:
+                fail(f"{label}: SDC missing expected constraint text: {required}")
+
+    locations: dict[str, str] = {}
+    for tokens in commands:
+        if tokens and tokens[0] == "set_location_assignment" and "-to" in tokens:
+            target_index = tokens.index("-to")
+            if target_index + 1 < len(tokens) and len(tokens) > 1:
+                locations[tokens[target_index + 1]] = tokens[1]
+    expected_locations = {
+        "MAX10_CLK1_50": "PIN_P11",
+        "KEY0_N": "PIN_B8",
+        "SW0": "PIN_C10",
+        "LEDR[0]": "PIN_A8", "LEDR[1]": "PIN_A9",
+        "LEDR[2]": "PIN_A10", "LEDR[3]": "PIN_B10",
+        "LEDR[4]": "PIN_D13", "LEDR[5]": "PIN_C13",
+        "LEDR[6]": "PIN_E14", "LEDR[7]": "PIN_D14",
+        "LEDR[8]": "PIN_A11", "LEDR[9]": "PIN_B11",
+        "ARDUINO_IO0": "PIN_AB5", "ARDUINO_IO1": "PIN_AB6",
+        "ARDUINO_IO14": "PIN_AB21", "ARDUINO_IO15": "PIN_AA20",
+    }
+    for port, pin in expected_locations.items():
+        if locations.get(port) != pin:
+            fail(f"{label}: {port} must map to {pin}; got {locations.get(port)}")
+    if len(set(locations.values())) != len(locations):
+        fail(f"{label}: duplicate physical pin assignments detected")
+
+    standards = [
+        tokens for tokens in commands
+        if len(tokens) >= 6 and tokens[:3] == ["set_instance_assignment", "-name", "IO_STANDARD"]
+    ]
+    standard_ports = {tokens[-1] for tokens in standards if "-to" in tokens}
+    for port in expected_locations:
+        if port not in standard_ports:
+            fail(f"{label}: missing explicit I/O standard for {port}")
+
+    print("PASS Quartus DE10-Lite static preflight: device, 17 pin assignments, I/O standards, SDC, six RTL sources and firmware")
+    print("NOTE: static QSF/SDC validation only; no Quartus synthesis, fitter, timing analysis or physical programming was run.")
+
+
+check_de10_lite_project()
 
 if ERRORS:
     print("FAIL Quartus project static preflight")

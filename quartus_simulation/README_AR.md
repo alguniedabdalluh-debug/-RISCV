@@ -1,4 +1,4 @@
-# تحديث 11 ديسمبر 2026
+# تحديث 11 ديسمبر 2026 — إضافة هدف DE10-Lite
 
 - CI #807 اجتاز 7/7 وظائف على مرجع المصدر \`f8c6b1117a7f2226f78e0a3d5af4131f2695ad71\`.
 - تم إضافة فحص ساكن لمشروعي Quartus الاثنين، ويتأكد من top وRTL sources وHEX وIMEM_INIT_FILE.
@@ -66,7 +66,9 @@ python3 scripts/check_questa_scripts.py
 
 ## فتح Quartus
 
-افتح `quartus_simulation/quartus/RISCV_I2C_Demo.qpf`. المشروع محايد عن اللوحة ويحدد top-level ومصادر RTL. لا توجد `DEVICE` أو pin assignments أو I/O standards أو SDC لأن موديل اللوحة لم يُحسم. لا تشغّل Fitter أو TimeQuest ولا تولّد SOF قبل تحديد الجهاز وتوثيق القيود الفعلية.
+**للهدف المطلوب DE10-Lite:** افتح `RISCV_DE10_LITE.qpf` من جذر المستودع. يحدد المشروع الجهاز `10M50DAF484C7G`، وتوصيلات الساعة والأزرار والمفاتيح والـLEDs وArduino UART/I2C، وملف SDC بساعة 50MHz ومسارات الإدخال غير المتزامنة. راجع `quartus_simulation/DE10_LITE_BOARD_TARGET_AR.md` لتوصيلات الأرجل والاحتياطات الكهربائية وحدود التوقيت.
+
+يبقى المشروعان `RISCV_FPGA_Demo.qpf` و`quartus_simulation/quartus/RISCV_I2C_Demo.qpf` board-neutral كخيارات عامة. لا يعني وجود QSF/SDC أن Quartus قد شُغّل؛ يلزم على جهاز المستخدم تشغيل Analysis & Synthesis وFitter وTimeQuest ومراجعة كل التحذيرات والمسارات غير المقيدة.
 
 ## تحذيرات تقنية معروفة
 
@@ -86,3 +88,12 @@ https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/47953609231
 ## تحديث رأس التدقيق — CI #741
 
 اكتمل [CI #741 بنتيجة 7/7 PASS](https://github.com/alguniedabdalluh-debug/-RISCV/actions/runs/48009461881). كما أُصلح QSF الخاص بمشروع I²C بإضافة `../../rtl/uart_mmio.sv` و`../../firmware/i2c_mmio_demo.hex`. لم يجر تشغيل Questa أو Quartus فعليًا. لا يزال DEVICE وPIN وI/O standards وSDC غير محددة حتى اختيار اللوحة.
+
+
+## تحديث هدف DE10-Lite — 11 ديسمبر 2026
+
+- أضيف RISCV_DE10_LITE.qpf/.qsf والجهاز المحدد 10M50DAF484C7G.
+- أضيف top-level فعلي rv32_de10_lite_top يربط الساعة 50MHz وKEY0 reset وSW0 IRQ وLEDR وUART وI2C المفتوح المصرف.
+- أضيف constraints/DE10_LITE.sdc بساعة 20ns واستثناءات للمدخلات غير المتزامنة حتى أول مرحلة مزامنة فقط.
+- أضيف اختبار HDL مستقل للغلاف الفيزيائي مع BFM للمستشعر، ويُشغّل في Icarus/Verilator CI.
+- لا يوجد ادعاء بتشغيل Quartus أو نجاح Fitter/TimeQuest أو برمجة لوحة حقيقية. يلزم فحص تقارير Quartus على جهاز المستخدم، خصوصًا unconstrained I/O paths وpull-ups الخارجية.

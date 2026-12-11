@@ -742,6 +742,7 @@ jobs:
       - yosys-structural-check
       - formal-csa-invariant
       - fpga-demo-system
+      - de10-lite-board-wrapper
       - sail-rvfi-dii-reference
     runs-on: ubuntu-latest
     steps:
@@ -782,3 +783,51 @@ jobs:
             dist/*.zip.sha256
           if-no-files-found: error
           retention-days: 90
+
+
+  de10-lite-board-wrapper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Icarus Verilog and Verilator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog verilator
+      - name: Compile DE10-Lite physical pin wrapper and sensor BFM
+        run: |
+          mkdir -p build
+          iverilog -g2012 -Wall -s tb_de10_lite_top \
+            -o build/de10_lite_board_sim \
+            rtl/rv32m_booth_radix4.sv \
+            rtl/rv32im_zicsr_singlecycle_core.sv \
+            rtl/i2c_master_mmio.sv \
+            rtl/uart_mmio.sv \
+            rtl/rv32_mmio_i2c_demo_top.sv \
+            rtl/rv32_de10_lite_top.sv \
+            tb/i2c_sensor_register_bfm.sv \
+            tb/tb_de10_lite_top.sv
+      - name: Run DE10-Lite board wrapper end-to-end regression
+        run: |
+          set -o pipefail
+          vvp build/de10_lite_board_sim | tee build/de10_lite_board_wrapper.log
+          test -s build/de10_lite_board_wrapper.vcd
+      - name: Lint DE10-Lite wrapper with Verilator
+        run: |
+          verilator --lint-only --timing -Wall -Wno-fatal \
+            --top-module rv32_de10_lite_top \
+            rtl/rv32m_booth_radix4.sv \
+            rtl/rv32im_zicsr_singlecycle_core.sv \
+            rtl/i2c_master_mmio.sv \
+            rtl/uart_mmio.sv \
+            rtl/rv32_mmio_i2c_demo_top.sv \
+            rtl/rv32_de10_lite_top.sv
+      - name: Upload DE10-Lite board wrapper evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: de10-lite-board-wrapper-evidence
+          path: |
+            build/de10_lite_board_wrapper.log
+            build/de10_lite_board_wrapper.vcd
+          if-no-files-found: ignore
